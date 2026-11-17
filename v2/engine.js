@@ -374,7 +374,7 @@ function updateEproj(){for(let i=eproj.length;i--;){const p=eproj[i],m=p.m;m.pos
 
 function step(){
   pollInput();if(pressed('back'))location.href='../index.html';
-  if(G.over&&keys.enter)location.reload();
+  if(G.over&&!G.cine&&keys.enter)location.reload();
   if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic);
   if(G.cine)updateCine();else{updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
@@ -389,7 +389,7 @@ const sayEl=document.getElementById('say'),fadeEl=document.getElementById('fade'
 function say(who='',text='',col='#ffe14d'){sayEl.innerHTML=text?(who?'<b style="color:'+col+'">'+who+'</b><br>':'<i>')+text+(who?'':'</i>'):''}
 const fade=v=>{fadeEl.style.opacity=clamp(v,0,1)};
 function startCine(c){G.cine={t:0,...c};document.body.classList.add('cine')}
-function endCine(){const c=G.cine;G.cine=null;c.end?.();say();fade(0);msg('');document.body.classList.remove('cine')}
+function endCine(){const c=G.cine;G.cine=null;say();fade(0);msg('');c.end?.();document.body.classList.remove('cine')}
 function updateCine(){const c=G.cine;if(c.t>20&&(c.skip||pressed('attack')||pressed('jump')||keys.enter))return endCine();c.u(++c.t);if(c.t>=c.len)endCine()}
 /* ---------- music: tiny WebAudio step sequencer in 16th notes. song={bpm,root (midi),bass,lead,k,s,h}: notes are space-separated semitones from root or '.', drums 'x'/'.' ---------- */
 let AC=null,MG=null,song=null,stepN=0,nextT=0,muted=false,NOISE=null;try{muted=localStorage.getItem('mbMute')==='1'}catch(_){}

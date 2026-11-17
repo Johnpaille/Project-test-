@@ -12,13 +12,13 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 /* ---------- SkyCell: 4 zones along the screen-right axis ---------- */
 const ZONES=[
   {u0:0,u1:26,name:'HANGAR',hint:'Gare aux rafales : elles poussent vers le vide (robots compris)',wave:[[14,-3],[18,3],[22,0,'s']]},
   {u0:26,u1:52,name:'BLOC DES CELLULES',hint:'Frappe la console d’alarme pour libérer les détenus',wave:[[14,-4],[18,1,'s'],[10,4]]},
-  {u0:52,u1:78,name:'CŒUR DU RÉACTEUR',hint:'Projette les robots dans les lasers',wave:[[14,-4],[18,0,'s'],[12,4],[4,-4,'s']]},
+  {u0:52,u1:78,name:'CŒUR DU RÉACTEUR',hint:'Les barrières laser s’allument en cycle : projette les robots dedans · la console les coupe',wave:[[14,-4],[18,0,'s'],[12,4],[4,-4,'s']]},
   {u0:78,u1:100,name:'SALLE DE CONFINEMENT',hint:'Indigo imite les héros : sa couleur annonce l’attaque',boss:1}];
 function deckTexture(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
   g.fillStyle='#5a6274';g.fillRect(0,0,256,256);g.strokeStyle='#454c5c';g.lineWidth=3;for(let i=0;i<=256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}
@@ -53,6 +53,16 @@ backWall(52,78,8);const core=lc(.8,8,glowM('#ffd36a'),65,4,-6.2,{noShadow:1});lc
 for(const y of [.6,3.6,6.6]){const r=new THREE.Mesh(new THREE.TorusGeometry(1.45,.16,8,32),gold);r.rotation.x=Math.PI/2;r.position.set(65,y,-6.2);LV.add(r)}
 const vats=[];for(const u of [55,58.5,71.5,75]){lc(.7,.3,dark,u,.15,-5.6);vats.push(lc(.55,1.6,glowM('#ffc94a'),u,1.1,-5.6,{noShadow:1}));lc(.7,.25,dark,u,2,-5.6);for(const a of [0,2.1,4.2])lb(.1,1.7,.1,steel,u+Math.cos(a)*.62,1.1,-5.6+Math.sin(a)*.62)}
 for(const y of [5,5.8])lb(26,.5,.5,toon('#56607a'),65,y,-6.8);
+// zone 3: laser fences across the room, cycling (on 2.5 s, off 1.5 s, flicker = about to turn on); the console switches the cycle off/on
+const fences=[59,71].map(u=>{const g=new THREE.Group();g.position.x=u;LV.add(g);lb(.5,2,.5,dark,u,1,-6.2);lb(.5,2,.5,dark,u,1,6.2);
+  const beams=new THREE.Group();for(const y of [.4,.9,1.4]){const m=new THREE.Mesh(new THREE.BoxGeometry(.06,.06,12.4),glowM('#ff3048'));m.position.y=y;beams.add(m)}
+  const f=new THREE.Mesh(new THREE.BoxGeometry(.3,1.6,12.4),fieldM('#ff3048',.18));f.position.y=.9;beams.add(f);g.add(beams);return {u,beams,on:false}});
+let fenceCycle=true;lb(1,1.2,.6,dark,63,.6,-4.6);const fenceBtn=lb(.5,.12,.4,glowM('#ff3040'),63,1.26,-4.6);
+// breakable crates: 60 % drop a pickup (green = health, cyan = energy)
+const boxes=[[7,-3.6],[16,3.8],[24,-2.5],[33,3.6],[47,-3.8],[55,3.8],[76,-3.6]].map(([u,w])=>{const [x,z]=fromUW(u,w);return {m:lb(1,1,1,toon('#c86a2a'),u,.5,w),x,z}}),pickups=[];
+function hitBoxes(reach,fx_,fz){for(let i=boxes.length;i--;){const b=boxes[i],dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz);if(d>reach+.4||(d>.6&&(dx*fx_+dz*fz)/d<.45))continue;
+  boxes.splice(i,1);LV.remove(b.m);spark(b.x,.6,b.z,14,'#c86a2a',5,.5);
+  if(Math.random()<.6){const hp=Math.random()<.5,m=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.4),glowM(hp?'#5ad15a':CYAN));m.position.set(b.x,.4,b.z);m.userData.hp=hp;scene.add(m);pickups.push(m)}}}
 // zone 4, containment room: Olympian-metal pod, wide window on the sky, indigo pylons
 backWall(78,83.5);backWall(94.5,100);lb(11,1.3,1,steel,89,.65,-7.5);lb(11,1.5,1,steel,89,6.25,-7.5);const win=lb(11,4.2,.2,toon('#121a44'),89,3.4,-6.9);lb(11.6,.3,.4,gold,89,5.6,-6.8);lb(11.6,.3,.4,gold,89,1.2,-6.8);
 lc(2,.4,steel,89,.2,-3.2);const podRing=new THREE.Mesh(new THREE.TorusGeometry(1.7,.14,8,40),gold);podRing.position.set(89,2,-3.2);LV.add(podRing);
@@ -86,6 +96,12 @@ function blowOff(r,dx,dz,vy){kill(r);r.blow=[dx,dz,vy];spark(r.x,1,r.z,6,'#fffff
 function freePrisoners(){freed=1;for(const f of fields)f.visible=false;alarmBtn.material.color.set('#40ff70');
   for(const u of [35.7,41.9])spawnRobot(...fromUW(u,-5.6),'p');msg('DÉTENUS LIBÉRÉS','Ils se battent à tes côtés');G.msgT=100;G.shake=.2}
 function updateHazards(){const pu=toUW(P.x,P.z)[0];
+  {const c=G.T%240,live=fenceCycle&&c<150;for(const f of fences){f.on=live;f.beams.visible=live||fenceCycle&&c>=200&&G.T%6<3; // laser fences
+    if(live&&Math.abs(pu-f.u)<.45&&P.y<1.6){const s=Math.sign(pu-f.u)||-1;hurtPlayer(8,s*Math.SQRT1_2,-s*Math.SQRT1_2,null)}}}
+  if(pressed('attack')){const [cx,cz]=fromUW(63,-4.6);if(Math.hypot(P.x-cx,P.z-cz)<2){fenceCycle=!fenceCycle;fenceBtn.material.color.set(fenceCycle?'#ff3040':'#40ff70');
+    msg(fenceCycle?'LASERS RÉACTIVÉS':'LASERS COUPÉS','');G.msgT=60}}
+  for(let i=pickups.length;i--;){const m=pickups[i];m.rotation.y+=.05;m.position.y=.4+Math.sin(G.T/10)*.1;
+    if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<.9){if(m.userData.hp)P.hp=Math.min(100,P.hp+20);else P.en=Math.min(100,P.en+30);spark(m.position.x,.8,m.position.z,10,m.userData.hp?'#5ad15a':CYAN);scene.remove(m);pickups.splice(i,1)}}
   if(G.zone===1&&G.fighting&&!freed&&pressed('attack')){const [cx,cz]=fromUW(39,-5.4);if(Math.hypot(P.x-cx,P.z-cz)<2)freePrisoners()}
   if(G.zone===0&&G.fighting&&G.T%360<120){ // hangar gust: 2 s every 6 s toward the edge; a robot pushed to the edge goes over
     P.x+=WX*2*DT;P.z+=WZ*2*DT;
@@ -111,7 +127,7 @@ function endAtk(r){r.state='idle';r.st=0;r.cd=rand(55,95);unflash(r)}
 function bossAI(r){const R=r.ch,S=r.state;
   if(S==='sealed'){const [u,w]=toUW(r.x,r.z),k=Math.min(1,r.st/120);[r.x,r.z]=fromUW(u+(89-u)*.05,w+(-3.2-w)*.05);R.root.scale.setScalar(r.s0*(1-k*.85));R.root.position.y=k*1.4;
     if(r.st===120){R.root.visible=false;pod.material.opacity=.6;pod.material.color.set('#c8b8ff');spark(...fromUW(89,-3.2).flatMap((v,i)=>i?[2,v]:[v]),30,'#ffd36a',5,.8);G.shake=.3;
-      msg('INDIGO CONFINÉ','Enfermé dans le métal olympien · SkyCell est sécurisé · Entrée pour rejouer')}return}
+      startCine(portalCine())}return}
   if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
   if(r.st%4===0)mist(r);if(!r.p2&&r.hp<r.max/2)phase2(r);
   const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1;
@@ -141,13 +157,43 @@ function bossAI(r){const R=r.ch,S=r.state;
   else if(S==='punch'){r.face=Math.atan2(dx,dz);if(r.st===18&&d<2.4)hurtPlayer(10,dx/d,dz/d,r);if(r.st>=40)endAtk(r)}
   keep(r)}
 
+/* ---------- Ares' portal scene (V1 portalCut): he steps out of a fire portal, drags three prisoners in and leaves; the hero follows ---------- */
+const put=(o,u,w)=>{[o.x,o.z]=fromUW(u,w)},FACE_R=Math.PI*.75,FACE_L=-Math.PI/4,PU=95,PW=1;
+function makeAres(){const R=makeChar(ual,2.4/HEADY,()=>'#ffffff');dress(R,{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'});bulk(R,1.3);R.root.updateMatrixWorld(true);
+  const hand=R.bone('DEF-handR'),p=hand.getWorldPosition(V3()),dir=p.clone().sub(R.bone('DEF-forearmR').getWorldPosition(V3())).normalize(),blade=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,1.3),glowM('#ff8a2a'));
+  blade.geometry.translate(0,0,.7);blade.position.copy(p);blade.lookAt(p.clone().add(dir));scene.add(blade);hand.attach(blade);return R}
+function portalCine(){const portal=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,.18,10,40),glowM('#ff6a20')),disc=new THREE.Mesh(new THREE.CircleGeometry(1.5,40),fieldM('#a040ff',.55));
+  portal.add(ring,disc);portal.position.set(PU,2,PW);portal.scale.setScalar(.01);LV.add(portal);
+  let A,cast=[];const [px,pz]=fromUW(PU,PW),A0={x:0,z:0};
+  return {len:520,camU:89,u(t){
+    if(t===1){put(P,84,1.5);P.face=FACE_R;play(H,'Idle_Loop');
+      cast=[[88,3.3],[89.6,1.6],[91,3.6]].map(([u,w])=>{const r=spawnRobot(...fromUW(u,w),'p');r.face=FACE_L;play(r.ch,'Dance_Loop');return r})}
+    if(t===10)say('','Vaincu, Indigo fut scellé dans une cellule forgée de métaux olympiens : le seul alliage qu’il ne peut absorber.');
+    if(t===130){say();G.shake=.3;for(const r of cast){r.face=FACE_R;play(r.ch,'Idle_Loop')}}
+    if(t>=130){const k=Math.min(1,(t-130)/40);portal.scale.setScalar(Math.max(.01,k*(t>500?Math.max(0,1-(t-500)/20):1)));ring.rotation.z=t/10;if(t%3===0)spark(px+rand(-1,1),2+rand(-1,1),pz,2,t%2?'#ff6a20':'#a040ff',2,.4)}
+    if(t===180){A=makeAres();put(A0,PU,PW);A.root.position.set(A0.x,0,A0.z);A.root.rotation.y=FACE_L;play(A,'Walk_Loop');glow.position.set(px,2,pz);glow.intensity=40}
+    if(t>180&&t<220){const [u]=toUW(A0.x,A0.z);put(A0,u-.05,PW);A.root.position.set(A0.x,0,A0.z)}
+    if(t===220)play(A,'Idle_Loop');
+    if(t===225)say('ARÈS','Ces mortels feront de belles offrandes sur l’Olympe. Suis-moi… si tu l’oses !','#ff8a2a');
+    if(t===300){say();play(A,'Spell_Simple_Enter',{once:true});G.shake=.2;for(const r of cast)r.s0=r.ch.root.scale.x}
+    if(t>300&&t<360)for(const r of cast){r.x+=(px-r.x)*.05;r.z+=(pz-r.z)*.05;r.ch.root.position.y=Math.min(1.5,(t-300)*.04);r.ch.root.scale.setScalar(Math.max(.05,1-(t-300)/60)*r.s0)}
+    if(t===360){for(const r of cast)r.ch.root.visible=false;A.root.rotation.y=FACE_R;play(A,'Walk_Loop')}
+    if(t>360&&t<400){const [u]=toUW(A0.x,A0.z);put(A0,u+.05,PW);A.root.position.set(A0.x,0,A0.z)}
+    if(t===400){A.root.visible=false;spark(px,2,pz,20,'#ff6a20',5,.6)}
+    if(t===410){say('THUNDERSTRUCK','Lâche ces gens, Arès ! Portail ou pas, je te suis !',CYAN);play(H,'Punch_Enter',{once:true})}
+    if(t===470){say();play(H,'Sprint_Loop')}
+    if(t>470){const [u,w]=toUW(P.x,P.z);put(P,Math.min(PU,u+.2),w+(PW-w)*.1)}
+    fade(t>=490?(t-490)/30:0)},
+  end(){for(const r of cast){scene.remove(r.ch.root);robots.splice(robots.indexOf(r),1)}if(A)A.root.visible=false;LV.remove(portal);put(P,86,1.5);play(H,'Idle_Loop');
+    msg('À SUIVRE…','Niveau 4 · Temple en ruines · Entrée pour rejouer')}}}
+
 /* ---------- music: tense sci-fi arpeggios, D minor (Dm Bb C A) ---------- */
 const CH=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-1,2]],MUSIC={bpm:118,root:38,
   bass:CH.map(([r])=>`${r} . ${r} . `.repeat(4)).join(''),
   lead:CH.map(([a,b,c])=>`${a+24} ${b+24} ${c+24} ${b+24} `.repeat(4)).join(''),
   k:'x..x..x.x..x..x.',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},BOSS_MUSIC={...MUSIC,bpm:132,k:'x.x.x.x.x.x.x.x.',h:'xxxxxxxxxxxxxxxx'};
-start({music:MUSIC,bossMusic:BOSS_MUSIC,ZONES,gates,spawn:spawnRobot,spawnBoss,bossAI,bossDown:sealBoss,BOSS_COL,bossName:'INDIGO',bossColor:['#a99cff','#7a6cff'],
-  onKnock:r=>{if(r.pris)return false;const u=toUW(r.x,r.z)[0];if(gates.some(g=>g.beams.visible&&Math.abs(u-g.u)<1)){laserKill(r);return true}}, // thrown into a live laser
+start({music:MUSIC,bossMusic:BOSS_MUSIC,ZONES,gates,spawn:spawnRobot,spawnBoss,bossAI,bossDown:sealBoss,BOSS_COL,bossName:'INDIGO',bossColor:['#a99cff','#7a6cff'],onStrike:hitBoxes,
+  onKnock:r=>{if(r.pris)return false;const u=toUW(r.x,r.z)[0];if(gates.some(g=>g.beams.visible&&Math.abs(u-g.u)<1)||fences.some(f=>f.on&&Math.abs(u-f.u)<1)){laserKill(r);return true}}, // thrown into a live laser
   update:t=>{updateHazards();animDecor(t);for(const c of clouds){c.position.x-=DT*1.5;if(c.position.x<-110)c.position.x=110}}});
 </script>
 </body></html>

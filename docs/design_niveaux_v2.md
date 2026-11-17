@@ -106,7 +106,7 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 - À la fin, il est enfermé dans une prison en métal olympien. On ne le tue pas.
 - Puis vient la scène du portail d'Arès.
 
-**Fait (prototype)** : gardes et tireurs (mannequin repeint), vent, lasers mortels, détenus, vitre qui aspire, Indigo en 2 phases. Reste : cycle on/off des lasers et interrupteur, objets cassables, scène du portail d’Arès.
+**Fait (prototype)** : gardes et tireurs (mannequin repeint), vent, lasers mortels, détenus, vitre qui aspire, Indigo en 2 phases. Barrières laser en cycle dans le réacteur (console qui coupe le cycle), caisses cassables (soin ou énergie), scène du portail d’Arès qui enlève trois détenus.
 
 ## 4. Temple en ruines
 
