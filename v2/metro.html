@@ -121,7 +121,12 @@ function outro(D){return {len:330,u(t){
     fade(t>=280?(t-280)/40:0)},
   end(){location.href='index.html'}}} // SkyCell
 
-start({intro,ZONES,WD,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossName:'DEADEYE',bossColor:['#d8d8d8','#c0392b'],onKnock,
+/* ---------- music: fast driving bass, E minor (Em C D Bm) ---------- */
+const CH=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-2,2]],MUSIC={bpm:140,root:40,
+  bass:CH.map(([r])=>`${r} ${r} ${r+12} ${r} `.repeat(4)).join(''),
+  lead:CH.map(([a,b,c])=>[a,b,c,b,a,b,c,b+12].map(n=>(n+24)+' .').join(' ')).join(' '),
+  k:'x...x...x...x...',s:'....x.......x...',h:'..x...x...x...x.'},BOSS_MUSIC={...MUSIC,bpm:152,k:'x.x.x...x.x.x...',h:'x.xxx.xxx.xxx.xx'};
+start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,WD,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossName:'DEADEYE',bossColor:['#d8d8d8','#c0392b'],onKnock,
   update:()=>{updateScenery();updateRun()}});
 </script>
 </body></html>

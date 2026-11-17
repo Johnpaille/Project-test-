@@ -213,7 +213,11 @@ function outro(B){let hu,D,de,ride=0;const trainU=t=>hu+8+(t-375)/6,arc=(k,h)=>M
     fade(t>=500?(t-500)/30:0)},
   end(){location.href='metro.html'}}}
 
-start({intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossName:'THE BEAST',bossColor:['#ff6a50','#e0301a'],
+/* ---------- music: night synthwave, A minor (Am F C G) ---------- */
+const MUSIC={bpm:96,root:45,bass:[0,-4,3,-2].map(r=>`${r} . ${r} . ${r} . ${r+12} . ${r} . ${r} . ${r+7} . ${r+12} .`).join(' '),
+  lead:'24 . . 27 . . 31 . 29 . 27 . 24 . . . . . 20 . 24 . 27 . 26 . 24 . 22 . . . 27 . . 31 . . 34 . 31 . 29 . 27 . . . 26 . . 29 . 26 . 22 . 24 . . . . .',
+  k:'x.......x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},BOSS_MUSIC={...MUSIC,bpm:118,k:'x...x...x...x.x.',h:'xxxxxxxxxxxxxxxx'};
+start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossName:'THE BEAST',bossColor:['#ff6a50','#e0301a'],
   bossDmg:r=>r.state==='stunned'?1.5:.6,onLightning:r=>zapPuddles(r.x,r.z),onStrike:hitProps,update:t=>{updateHazards();animDecor(t)}});
 </script>
 </body></html>

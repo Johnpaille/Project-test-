@@ -160,7 +160,8 @@ const pressed=a=>pressedNow[a];
   for(const b of TOUCH.querySelectorAll('[data-k]')){const k=b.dataset.k;
     b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);vkey(k,true)});
     for(const ev of['pointerup','pointercancel'])b.addEventListener(ev,()=>vkey(k,false))}
-  let sx=0,sy=0;const moveStick=e=>{const dx=e.clientX-sx,dy=e.clientY-sy,d=16;vkey('arrowleft',dx<-d);vkey('arrowright',dx>d);vkey('arrowup',dy<-d);vkey('arrowdown',dy>d)};
+  let sx=0,sy=0;const moveStick=e=>{const dx=e.clientX-sx,dy=e.clientY-sy,on=Math.hypot(dx,dy)>16,s=Math.round(Math.atan2(dy,dx)/(Math.PI/4)); // 8 sectors of 45 deg: drifting thumb no longer turns into a diagonal
+    vkey('arrowright',on&&Math.abs(s)<=1);vkey('arrowleft',on&&Math.abs(s)>=3);vkey('arrowdown',on&&s>=1&&s<=3);vkey('arrowup',on&&s<=-1&&s>=-3)};
   stick.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();sx=r.left+r.width/2;sy=r.top+r.height/2;moveStick(e)});
   stick.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')moveStick(e)});
   for(const ev of['pointerup','pointercancel'])stick.addEventListener(ev,()=>{for(const k of['arrowleft','arrowright','arrowup','arrowdown'])vkey(k,false)});
@@ -236,7 +237,8 @@ function updateGrab(dir){const r=P.held;if(P.kn>0)P.kn--;
 function mindControl(r){P.en-=POW_COST;P.held=null;P.grabCd=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});
   Object.assign(r,{state:'walk',ally:480,cd:20,st:0});unflash(r);bolt(P.x,1.8,P.z,r.x,1.8,r.z,'#c6f',.3);glow.position.set(r.x,2,r.z);glow.intensity=20}
 function jump(dir,boost=0){Object.assign(P,{state:'jump',st:0,vy:11,y:.01,ja:0,at:99,jvx:dir.x*boost,jvz:dir.z*boost})}
-function startAtk(i){P.combo=i;P.state='atk';P.st=0;P.hits.clear();P.buf=false;P.hold=0;playAtk()}
+function startAtk(i){P.combo=i;if(document.body.classList.contains('touch')){const r=nearestRobot(P.x,P.z,2.6);if(r)P.face=Math.atan2(r.x-P.x,r.z-P.z)} // touch: no precise aiming, snap to the nearest enemy
+  P.state='atk';P.st=0;P.hits.clear();P.buf=false;P.hold=0;playAtk()}
 // power-up form (hold H at full gauge for 1 s): aura, harder hits that chain, static zaps
 function startForm(){Object.assign(P,{pow:600,en:0,state:'idle',st:0,inv:Math.max(P.inv,40)});G.shake=.4;glow.position.set(P.x,2,P.z);glow.intensity=50}
 function handArc(name){const a=H.bone(name).getWorldPosition(new THREE.Vector3()),pts=[a];for(let i=1;i<=3;i++)pts.push(a.clone().add(new THREE.Vector3(rand(-.25,.25),rand(-.25,.25),rand(-.25,.25))));
@@ -373,6 +375,7 @@ function updateEproj(){for(let i=eproj.length;i--;){const p=eproj[i],m=p.m;m.pos
 function step(){
   pollInput();if(pressed('back'))location.href='../index.html';
   if(G.over&&keys.enter)location.reload();
+  if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic);
   if(G.cine)updateCine();else{updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
@@ -388,14 +391,34 @@ const fade=v=>{fadeEl.style.opacity=clamp(v,0,1)};
 function startCine(c){G.cine={t:0,...c};document.body.classList.add('cine')}
 function endCine(){const c=G.cine;G.cine=null;c.end?.();say();fade(0);msg('');document.body.classList.remove('cine')}
 function updateCine(){const c=G.cine;if(c.t>20&&(c.skip||pressed('attack')||pressed('jump')||keys.enter))return endCine();c.u(++c.t);if(c.t>=c.len)endCine()}
+/* ---------- music: tiny WebAudio step sequencer in 16th notes. song={bpm,root (midi),bass,lead,k,s,h}: notes are space-separated semitones from root or '.', drums 'x'/'.' ---------- */
+let AC=null,MG=null,song=null,stepN=0,nextT=0,muted=false,NOISE=null;try{muted=localStorage.getItem('mbMute')==='1'}catch(_){}
+const toks=s=>!s?['.']:s.includes(' ')?s.trim().split(/s+/):[...s];
+function voice(type,midi,t,dur,vol,cut){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=440*2**((midi-69)/12);f.frequency.value=cut;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(f).connect(g).connect(MG);o.start(t);o.stop(t+dur+.02)}
+function hitDrum(k,t){if(k==='k'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(MG);o.start(t);o.stop(t+.16);return}
+  const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),d=k==='s'?.12:.04;n.buffer=NOISE;f.type='highpass';f.frequency.value=k==='s'?1500:7000;g.gain.setValueAtTime(k==='s'?.3:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(MG);n.start(t);n.stop(t+d)}
+function music(s){if(s===song)return;song=s;if(s&&!s.t)s.t={bass:toks(s.bass),lead:toks(s.lead),k:toks(s.k),s:toks(s.s),h:toks(s.h)};stepN=0;if(AC)nextT=AC.currentTime+.05}
+setInterval(()=>{if(!AC||!song||AC.state!=='running')return;const sp=60/song.bpm/4,T=song.t;
+  while(nextT<AC.currentTime+.12){const at=(a)=>a[stepN%a.length],b=at(T.bass),l=at(T.lead);
+    if(b!=='.')voice('sawtooth',song.root+ +b,nextT,sp*1.6,.22,700);if(l!=='.')voice('square',song.root+ +l,nextT,sp*2.2,.07,2400);
+    for(const k of ['k','s','h'])if(at(T[k])==='x')hitDrum(k,nextT);nextT+=sp;stepN++}},25);
+// browsers only allow audio after a user gesture
+const unlock=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=muted?0:.45;MG.connect(AC.destination);
+  NOISE=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const c=NOISE.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;nextT=AC.currentTime+.05}catch(_){}}else if(AC.state==='suspended')AC.resume()};
+addEventListener('keydown',unlock);addEventListener('pointerdown',unlock);
+const muteBtn=document.createElement('button');muteBtn.id='mute';muteBtn.title='Musique (P)';muteBtn.setAttribute('aria-label','Couper ou remettre la musique');
+muteBtn.style.cssText='position:fixed;right:16px;top:40px;z-index:5;background:#0008;color:#fff;border:1px solid #556;border-radius:6px;font-size:15px;padding:2px 8px;cursor:pointer';
+const setMute=m=>{muted=m;muteBtn.textContent=m?'♪ off':'♪';if(MG)MG.gain.value=m?0:.45;try{localStorage.setItem('mbMute',m?'1':'0')}catch(_){}};setMute(muted);document.body.appendChild(muteBtn);
+muteBtn.addEventListener('pointerdown',e=>e.stopPropagation());muteBtn.addEventListener('click',()=>{unlock();setMute(!muted)});addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p')setMute(!muted)});
 let acc=0,last=performance.now();
 function placeCam(){const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],-1.4),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
   cam.position.copy(tgt).add(CAM_OFF);if(G.shake>0){cam.position.x+=rand(-G.shake,G.shake);cam.position.y+=rand(-G.shake,G.shake);G.shake=Math.max(0,G.shake-DT)}
   cam.lookAt(tgt);sun.position.set(P.x+8,20,P.z+6);sun.target.position.set(P.x,0,P.z)}
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,cam);requestAnimationFrame(frame)}
 // level: {ZONES, gates, WD? (half width of the walkable strip), spawn(x,z,kind), spawnBoss(x,z), bossAI(r), bossDown(r), BOSS_COL, update(t), bossName, bossColor:[label,bar]}
-// optional: intro cutscene (see startCine); hooks bossDmg(r) damage factor, onLightning(r), onStrike(reach,fx,fz), onKnock(r) -> true if it killed r
-function start(level){L=level;if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
+// optional: music / bossMusic (see music()), intro cutscene (see startCine); hooks bossDmg(r) damage factor, onLightning(r), onStrike(reach,fx,fz), onKnock(r) -> true if it killed r
+function start(level){L=level;music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
