@@ -7,7 +7,7 @@ document.body.insertAdjacentHTML('afterbegin','<div id="fade" style="position:fi
   '<div id="say" style="position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);width:min(720px,92vw);text-align:center;font-size:clamp(15px,2.4vw,20px);text-shadow:0 2px 4px #000;pointer-events:none"></div>'+
   '<div id="skip" style="position:fixed;right:16px;bottom:3vh;font-size:12px;color:#889;display:none">J / Entrée / toucher : passer</div>');
 document.head.insertAdjacentHTML('beforeend','<style>body.cine #hud,body.cine #wave,body.cine #help,body.cine #back,body.cine #touch,body.cine #boss{display:none!important}body.cine #skip,body.cine #bars{display:block!important}</style>');
-document.body.insertAdjacentHTML('afterbegin',"<div id=\"hud\"><b>THUNDERSTRUCK</b> <span id=\"pow\" style=\"color:#3ef0ff;font-weight:bold\"></span><div class=\"bar\" id=\"hp\"><i style=\"width:100%\"></i></div><div class=\"bar\" id=\"en\"><i style=\"width:0\"></i></div></div>\n<div id=\"boss\" style=\"position:fixed;left:50%;top:12px;width:min(320px,60vw);transform:translateX(-50%);display:none;text-align:center;text-shadow:0 1px 2px #000\"><b style=\"letter-spacing:2px\"></b><div class=\"bar\"><i style=\"width:100%\"></i></div></div><div id=\"wave\"></div><div id=\"msg\"></div>\n<div id=\"help\">ZQSD/flèches : bouger (2× : sprint) · J : frapper (maintenir : coup chargé) · K/Espace : sauter · L : tempête · M : poings chargés · H maintenu : charger l'énergie (pleine + 1 s : power-up) · G : invisible · F/Maj : garde (+direction : téléport) · contre un robot : saisie (J, J+dir, K, G) · manette OK · Échap : menu</div>\n<div id=\"touch\"><!-- shown on first touch; each button holds the keyboard key of BIND -->\n  <div id=\"stick\" style=\"left:18px;bottom:18px;width:130px;height:130px\">◀ ▲ ▼ ▶</div>\n  <div data-k=\"j\" style=\"right:84px;bottom:16px;width:66px;height:66px\">FRAPPE</div>\n  <div data-k=\"k\" style=\"right:14px;bottom:66px\">SAUT</div>\n  <div data-k=\"f\" style=\"right:160px;bottom:16px\">GARDE</div>\n  <div data-k=\"l\" style=\"right:160px;bottom:88px\">TEMPÊTE</div>\n  <div data-k=\"m\" style=\"right:88px;bottom:94px\">POINGS</div>\n  <div data-k=\"h\" style=\"right:14px;bottom:138px\">CHARGE</div>\n  <div data-k=\"g\" style=\"right:88px;bottom:166px\">INVISIBLE</div>\n  <div data-k=\"escape\" style=\"right:16px;top:40px;width:60px;height:30px;border-radius:8px\">MENU</div>\n</div>\n<a id=\"back\" href=\"../index.html\">← Menu</a>\n");
+document.body.insertAdjacentHTML('afterbegin',"<div id=\"hud\"><b>THUNDERSTRUCK</b> <span id=\"pow\" style=\"color:#3ef0ff;font-weight:bold\"></span><div class=\"bar\" id=\"hp\"><i style=\"width:100%\"></i></div><div class=\"bar\" id=\"en\"><i style=\"width:0\"></i></div></div>\n<div id=\"boss\" style=\"position:fixed;left:50%;top:12px;width:min(320px,60vw);transform:translateX(-50%);display:none;text-align:center;text-shadow:0 1px 2px #000\"><b style=\"letter-spacing:2px\"></b><div class=\"bar\"><i style=\"width:100%\"></i></div></div><div id=\"wave\"></div><div id=\"msg\"></div>\n<div id=\"help\">ZQSD/flèches : bouger (2× : sprint) · J : frapper (maintenir : coup chargé) · K/Espace : sauter · L : tempête · M : poings chargés · H maintenu : charger l'énergie (pleine + 1 s : power-up) · G : invisible · F/Maj : garde (+direction : téléport) · contre un robot : saisie (J, J+dir, K, G) · manette OK · Échap : pause</div>\n<div id=\"touch\"><!-- shown on first touch; each button holds the keyboard key of BIND -->\n  <div id=\"stick\" style=\"left:18px;bottom:18px;width:130px;height:130px\">◀ ▲ ▼ ▶</div>\n  <div data-k=\"j\" style=\"right:84px;bottom:16px;width:66px;height:66px\">FRAPPE</div>\n  <div data-k=\"k\" style=\"right:14px;bottom:66px\">SAUT</div>\n  <div data-k=\"f\" style=\"right:160px;bottom:16px\">GARDE</div>\n  <div data-k=\"l\" style=\"right:160px;bottom:88px\">TEMPÊTE</div>\n  <div data-k=\"m\" style=\"right:88px;bottom:94px\">POINGS</div>\n  <div data-k=\"h\" style=\"right:14px;bottom:138px\">CHARGE</div>\n  <div data-k=\"g\" style=\"right:88px;bottom:166px\">INVISIBLE</div>\n  <div data-k=\"escape\" style=\"right:16px;top:40px;width:60px;height:30px;border-radius:8px\">MENU</div>\n</div>\n<a id=\"back\" href=\"../index.html\">← Menu</a>\n");
 // V2 prototype: same game ideas as V1 (x = right, z = depth, y = up), rendered in 3D with toon shading + outlines, isometric camera.
 
 let L,ZONES; // current level, set by start()
@@ -141,7 +141,7 @@ function metroCar(len,wid=2.6,hgt=2.6){const g=new THREE.Group(),add=(w,h,d,c,x,
 const fx=[];
 function spark(x,y,z,n,col,sp=6,life=.4){const g=new THREE.SphereGeometry(.08,6,4),m=new THREE.MeshBasicMaterial({color:col});
   for(let i=0;i<n;i++){const s=new THREE.Mesh(g,m);s.position.set(x,y,z);s.userData={v:new THREE.Vector3(rand(-sp,sp),rand(0,sp),rand(-sp,sp)),life,max:life};scene.add(s);fx.push(s)}}
-function bolt(x0,y0,z0,x1,y1,z1,col='#bfe8ff',life=.18){const pts=[],n=10;for(let i=0;i<=n;i++){const k=i/n,j=i&&i<n?.45:0;pts.push(new THREE.Vector3(x0+(x1-x0)*k+rand(-j,j),y0+(y1-y0)*k+rand(-j,j),z0+(z1-z0)*k+rand(-j,j)))}
+function bolt(x0,y0,z0,x1,y1,z1,col='#bfe8ff',life=.18){sfx('zap');const pts=[],n=10;for(let i=0;i<=n;i++){const k=i/n,j=i&&i<n?.45:0;pts.push(new THREE.Vector3(x0+(x1-x0)*k+rand(-j,j),y0+(y1-y0)*k+rand(-j,j),z0+(z1-z0)*k+rand(-j,j)))}
   const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col}));l.userData={life,max:life};scene.add(l);fx.push(l)}
 const glow=new THREE.PointLight('#9df',0,12);scene.add(glow);
 // power-up aura: short cyan arcs jumping between random points of the body
@@ -196,7 +196,7 @@ const unflash=r=>flash(r.ch,r.boss?L.BOSS_COL[r.state]||r.base||'#000000':r.ally
 function hurtRobot(r,dmg,nx,nz,kb,src='p'){if(r.hp<=0)return;if(src==='c')L.onLightning?.(r);
   if(src!=='x'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=1.5;kb*=1.3;chainPerk(r,dmg)}P.en=Math.min(100,P.en+6)}
   if(src==='p')bolt(P.x,1.5,P.z,r.x,1.4,r.z);
-  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;flash(r.ch,'#ffffff');r.fl=6;spark(r.x,1.4,r.z,8,'#bfe8ff');glow.position.set(r.x,2,r.z);glow.intensity=20;G.shake=.15;
+  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;sfx(kb>6||r.boss?'heavy':'hit');flash(r.ch,'#ffffff');r.fl=6;spark(r.x,1.4,r.z,8,'#bfe8ff');glow.position.set(r.x,2,r.z);glow.intensity=20;G.shake=.15;
   if(r.hp<=0){if(r.boss)return L.bossDown(r);if(P.held===r)releaseGrab();r.state='dead';r.st=0;r.ally=0;play(r.ch,'Death',{once:true});return}
   if(r.state==='grabbed')return; // a held robot takes the hit in place
   if(r.boss){r.kx=nx*kb*.2;r.kz=nz*kb*.2;return} // Indigo shrugs hits off and keeps his attack going
@@ -205,11 +205,11 @@ function chainPerk(r,dmg){const o=nearestRobot(r.x,r.z,7,r);if(o){bolt(r.x,1.4,r
 function nearestRobot(x,z,max,not){let best=null,bd=max;for(const r of robots)if(r!==not&&alive(r)&&r.state!=='grabbed'){const d=Math.hypot(r.x-x,r.z-z);if(d<bd){bd=d;best=r}}return best}
 function hurtPlayer(dmg,nx,nz,src){if(P.inv>0||P.hp<=0)return;
   if(P.state==='guard'&&src&&(src.x-P.x)*Math.sin(P.face)+(src.z-P.z)*Math.cos(P.face)>0){ // guarding, hit from the front
-    if(P.st<=10){P.en=Math.min(100,P.en+10);src.stun=70;src.state='walk';src.kx=-nx*4;src.kz=-nz*4;shield.material.color.set('#ffffff');glow.position.set(P.x,1.5,P.z);glow.intensity=30;G.shake=.15;return} // parry
+    if(P.st<=10){sfx('parry');P.en=Math.min(100,P.en+10);src.stun=70;src.state='walk';src.kx=-nx*4;src.kz=-nz*4;shield.material.color.set('#ffffff');glow.position.set(P.x,1.5,P.z);glow.intensity=30;G.shake=.15;return} // parry
     P.hp=Math.max(1,P.hp-dmg*.2);P.kx=nx*2;P.kz=nz*2;spark(P.x+Math.sin(P.face)*.7,1.3,P.z+Math.cos(P.face)*.7,4,'#fff');return}
   if(P.invis>0)setInvis(0);if(P.held)releaseGrab();
-  P.hp-=dmg;P.inv=40;P.kx=nx*5;P.kz=nz*5;flash(H,'#ff2222');G.shake=.2;spark(P.x,1.4,P.z,6,'#f55');
-  if(P.hp<=0){P.state='dead';play(H,ANIM.dead,{once:true});msg('K.O.','Entrée pour recommencer')}else if(P.state!=='cast'){P.state='hit';P.st=0;play(H,ANIM.hit,{once:true,speed:1.5})}}
+  P.hp-=dmg;sfx('hurt');P.inv=40;P.kx=nx*5;P.kz=nz*5;flash(H,'#ff2222');G.shake=.2;spark(P.x,1.4,P.z,6,'#f55');
+  if(P.hp<=0){sfx('ko');P.state='dead';play(H,ANIM.dead,{once:true});msg('K.O.','Entrée pour recommencer')}else if(P.state!=='cast'){P.state='hit';P.st=0;play(H,ANIM.hit,{once:true,speed:1.5})}}
 // special 1 (L): lightning from the sky on every robot around
 function storm(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,4,P.z);glow.intensity=40;G.shake=.3;
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10){bolt(r.x+rand(-1,1),14,r.z+rand(-1,1),r.x,0,r.z,'#fff7b0',.3);bolt(r.x,14,r.z,r.x,0,r.z,'#9df',.3);hurtRobot(r,28,Math.sign(r.x-P.x)||1,0,3,'c')}
@@ -252,11 +252,11 @@ function updateGrab(dir){const r=P.held;if(P.kn>0)P.kn--;
   if(P.knees>=3){P.held=null;P.grabCd=30;P.state='idle';r.state='walk';hurtRobot(r,5,Math.sin(P.face),Math.cos(P.face),8)}else hurtRobot(r,5,0,0,0)}
 function mindControl(r){P.en-=POW_COST;P.held=null;P.grabCd=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});
   Object.assign(r,{state:'walk',ally:480,cd:20,st:0});unflash(r);bolt(P.x,1.8,P.z,r.x,1.8,r.z,'#c6f',.3);glow.position.set(r.x,2,r.z);glow.intensity=20}
-function jump(dir,boost=0){Object.assign(P,{state:'jump',st:0,vy:11,y:.01,ja:0,at:99,jvx:dir.x*boost,jvz:dir.z*boost})}
-function startAtk(i){P.combo=i;if(document.body.classList.contains('touch')){const r=nearestRobot(P.x,P.z,2.6);if(r)P.face=Math.atan2(r.x-P.x,r.z-P.z)} // touch: no precise aiming, snap to the nearest enemy
+function jump(dir,boost=0){sfx('jump');Object.assign(P,{state:'jump',st:0,vy:11,y:.01,ja:0,at:99,jvx:dir.x*boost,jvz:dir.z*boost})}
+function startAtk(i){P.combo=i;sfx('swing');if(document.body.classList.contains('touch')){const r=nearestRobot(P.x,P.z,2.6);if(r)P.face=Math.atan2(r.x-P.x,r.z-P.z)} // touch: no precise aiming, snap to the nearest enemy
   P.state='atk';P.st=0;P.hits.clear();P.buf=false;P.hold=0;playAtk()}
 // power-up form (hold H at full gauge for 1 s): aura, harder hits that chain, static zaps
-function startForm(){Object.assign(P,{pow:600,en:0,state:'idle',st:0,inv:Math.max(P.inv,40)});G.shake=.4;glow.position.set(P.x,2,P.z);glow.intensity=50}
+function startForm(){sfx('power');Object.assign(P,{pow:600,en:0,state:'idle',st:0,inv:Math.max(P.inv,40)});G.shake=.4;glow.position.set(P.x,2,P.z);glow.intensity=50}
 function handArc(name){const a=H.bone(name).getWorldPosition(new THREE.Vector3()),pts=[a];for(let i=1;i<=3;i++)pts.push(a.clone().add(new THREE.Vector3(rand(-.25,.25),rand(-.25,.25),rand(-.25,.25))));
   const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0),8,.015,4),arcMat);m.userData={life:.06,max:.06};scene.add(m);fx.push(m)}
 const shield=new THREE.Mesh(new THREE.CircleGeometry(.75,28),new THREE.MeshBasicMaterial({color:CYAN,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));
@@ -389,7 +389,7 @@ function updateEproj(){for(let i=eproj.length;i--;){const p=eproj[i],m=p.m;m.pos
 
 
 function step(){
-  pollInput();if(pressed('back'))location.href='../index.html';
+  pollInput();if(pressed('back')&&!G.cine)setPause(!G.paused);if(G.paused)return;
   if(G.over&&!G.cine&&keys.enter)location.reload();
   if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic);
   if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
@@ -423,10 +423,28 @@ setInterval(()=>{if(!AC||!song||AC.state!=='running')return;const sp=60/song.bpm
 const unlock=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=muted?0:.45;MG.connect(AC.destination);
   NOISE=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const c=NOISE.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;nextT=AC.currentTime+.05}catch(_){}}else if(AC.state==='suspended')AC.resume()};
 addEventListener('keydown',unlock);addEventListener('pointerdown',unlock);
+let SG=null;const lastSfx={};
+function tone(type,f0,f1,dur,vol){const t0=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t0+dur);
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);o.connect(g).connect(SG);o.start(t0);o.stop(t0+dur+.02)}
+function noise(dur,freq,vol,type='lowpass'){const t0=AC.currentTime,n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=NOISE;n.loop=true;f.type=type;f.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);n.connect(f).connect(g).connect(SG);n.start(t0);n.stop(t0+dur)}
+const SFX={swing:()=>noise(.08,2500,.08,'bandpass'),hit:()=>{noise(.1,900,.25);tone('square',160,50,.1,.1)},heavy:()=>{noise(.2,600,.35);tone('square',120,30,.2,.15)},
+  hurt:()=>{noise(.15,700,.3);tone('square',220,60,.15,.12)},jump:()=>tone('square',220,440,.12,.05),zap:()=>{tone('sawtooth',900,80,.35,.1);noise(.35,4000,.15,'highpass')},
+  parry:()=>tone('square',880,1320,.12,.08),power:()=>tone('square',440,880,.3,.08),ko:()=>tone('triangle',300,40,.5,.18),pickup:()=>tone('square',523,1046,.15,.07),pause:()=>tone('square',660,660,.08,.07)};
+function sfx(k){if(!AC||AC.state!=='running')return;if(!SG){SG=AC.createGain();SG.gain.value=.5;SG.connect(AC.destination)}const t=performance.now();if(t-(lastSfx[k]||0)<45)return;lastSfx[k]=t;SFX[k]()}
 const muteBtn=document.createElement('button');muteBtn.id='mute';muteBtn.title='Musique (P)';muteBtn.setAttribute('aria-label','Couper ou remettre la musique');
 muteBtn.style.cssText='position:fixed;right:16px;top:40px;z-index:5;background:#0008;color:#fff;border:1px solid #556;border-radius:6px;font-size:15px;padding:2px 8px;cursor:pointer';
 const setMute=m=>{muted=m;muteBtn.textContent=m?'♪ off':'♪';if(MG)MG.gain.value=m?0:.45;try{localStorage.setItem('mbMute',m?'1':'0')}catch(_){}};setMute(muted);document.body.appendChild(muteBtn);
 muteBtn.addEventListener('pointerdown',e=>e.stopPropagation());muteBtn.addEventListener('click',()=>{unlock();setMute(!muted)});addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p')setMute(!muted)});
+const pauseEl=document.createElement('div');pauseEl.id='pause';pauseEl.setAttribute('role','dialog');pauseEl.setAttribute('aria-label','Pause');
+pauseEl.style.cssText='position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0a0820cc;font-family:system-ui,sans-serif';
+pauseEl.innerHTML='<h1 style="margin:0;font-size:48px;letter-spacing:6px;color:#ffe14d">PAUSE</h1><button data-a="go">Reprendre (Échap)</button><button data-a="menu">Retour au menu</button>';
+for(const b of pauseEl.querySelectorAll('button')){b.style.cssText='min-width:220px;padding:12px;font-size:17px;border-radius:10px;border:2px solid #556;background:#1d1838;color:#fff;cursor:pointer';
+  b.addEventListener('click',()=>b.dataset.a==='go'?setPause(false):location.href='../index.html')}
+document.body.appendChild(pauseEl);
+const pauseBtn=document.createElement('button');pauseBtn.textContent='⏸';pauseBtn.title='Pause (Échap)';pauseBtn.setAttribute('aria-label','Pause');pauseBtn.style.cssText=muteBtn.style.cssText+';right:70px';
+pauseBtn.addEventListener('pointerdown',e=>e.stopPropagation());pauseBtn.addEventListener('click',()=>{if(!G.cine)setPause(!G.paused)});document.body.appendChild(pauseBtn);
+function setPause(p){G.paused=p;pauseEl.style.display=p?'flex':'none';if(p){sfx('pause');pauseEl.querySelector('button').focus()}else last=performance.now();if(AC)p?AC.suspend():AC.resume()}
 let acc=0,last=performance.now();
 function placeCam(){const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],-1.4),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
   cam.position.copy(tgt).add(CAM_OFF);if(G.shake>0){cam.position.x+=rand(-G.shake,G.shake);cam.position.y+=rand(-G.shake,G.shake);G.shake=Math.max(0,G.shake-DT)}
@@ -438,5 +456,5 @@ function start(level){L=level;music(L.music);if(L.intro)startCine(L.intro);ZONES
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,handBlade,makePegasus,held};
+  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,handBlade,makePegasus,held,sfx};
 };
