@@ -263,6 +263,10 @@ function updateProj(){for(let i=proj.length;i--;){const p=proj[i],m=p.m;m.positi
   const r=robots.find(r=>alive(r)&&Math.hypot(r.x-m.position.x,r.z-m.position.z)<.9);
   if(r)hurtRobot(r,p.dmg,Math.sign(p.vx)||0,Math.sign(p.vz)||0,4,'c');
   if(r||--p.life<=0){scene.remove(m);proj.splice(i,1)}}}
+// beam core: white centre + two coloured additive sheaths, length 1 along +z (scaled to the beam length)
+const beamCore=new THREE.Group();{const g=new THREE.CylinderGeometry(1,1,1,10,1,true).rotateX(Math.PI/2);
+  for(const [r,c,o] of [[.06,'#ffffff',1],[.16,HC,.45],[.3,HC,.18]]){const m=new THREE.Mesh(g,noInk(new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false})));m.scale.set(r,r,1);beamCore.add(m)}}
+beamCore.visible=false;scene.add(beamCore);
 // charged fists: each combo hit is a real lightning strike on the nearest enemy in front
 function zapStrike(dmg){const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face);let best=null,bd=6;
   for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx_+dz*fz)/d>.5){bd=d;best=r}}
@@ -361,8 +365,10 @@ function updatePlayer(){G.T++;
   else if(S==='beam'){face(); // hold M with charged fists: continuous lightning while held and the fists last, rooted (aim only), damage every 4 frames
     if(!(P.zap>0)||!held('special2'))P.state='idle';else{const A=H.acts[ANIM.atk[1]];if(H.cur!==A){play(H,ANIM.atk[1],{once:true,fade:.08});A.time=.3;A.paused=true} // right arm held out (cross punch at full extension)
       const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=7;
-      if(P.st%2===0)bolt(h.x,h.y,h.z,h.x+fx_*R,h.y,h.z+fz*R,HC,.06,1);if(P.st%4===0)bolt(h.x,h.y,h.z,h.x+fx_*R,h.y,h.z+fz*R,'#ffffff',.05,1);
-      if(P.st%12===0)sfx('zap');glow.position.copy(h);glow.intensity=18;
+      const ex=h.x+fx_*R,ez=h.z+fz*R;for(let k=0;k<3;k++)bolt(h.x,h.y,h.z,ex,h.y+rand(-.3,.3),ez,k?HC:'#ffffff',.05,1); // dense strands around a solid pulsing core
+      beamCore.visible=true;beamCore.position.set((h.x+ex)/2,h.y,(h.z+ez)/2);beamCore.rotation.set(0,P.face,0);const w=1+Math.sin(P.st*.9)*.25+rand(-.1,.1);beamCore.scale.set(w,w,R);
+      if(P.st%2===0){spark(h.x,h.y,h.z,2,'#ffffff',3,.15);spark(ex,h.y,ez,3,HC,5,.25)}G.shake=Math.max(G.shake,.06);
+      if(P.st%12===0)sfx('zap');glow.position.copy(h);glow.intensity=30+rand(0,15);
       if(P.st%4===0)for(const r of robots)if(alive(r)){const dx=r.x-h.x,dz=r.z-h.z,t=dx*fx_+dz*fz;if(t>-.3&&t<R&&Math.abs(dx*fz-dz*fx_)<1){hurtRobot(r,3,fx_,fz,.5,'x');if(r.hp>0&&!r.boss)r.stun=Math.max(r.stun||0,8)}}}}
   else if(S==='guard'){
     if(!held('guard'))P.state='idle';
@@ -381,6 +387,7 @@ function updatePlayer(){G.T++;
   else if(S==='throw'&&P.st>=16)P.state='idle';
   else if(S==='cast'&&P.st>30)P.state=P.fists&&held('special2')?'beam':'idle';
   else if(S==='hit'&&P.st>18)P.state='idle';
+  if(P.state!=='beam')beamCore.visible=false;
   keep(P);
   if(P.pow>0){P.pow--;if(P.pow%3===0)aura();
     if(HERO.perk==='heal'){if(P.pow%20===0)P.hp=Math.min(100,P.hp+1)}else if(HERO.perk==='zap')P.zap=Math.max(P.zap,2);
