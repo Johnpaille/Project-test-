@@ -272,7 +272,7 @@ function makeCerberus(cols){const root=new THREE.Group(),mats=[],m=c=>{const t=t
   scene.add(root);return {root,mats,acts:{},mixer:{update(){}},heads,legs}}
 /* ---------- playable hero, picked in the menu (localStorage mbHero): look, effect colour, L special, power-up form. lock = progress needed (mbLevel) ---------- */
 const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWER-UP'},
-  hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'heal',look:{jacket:'#b4b8be',tee:'#2a2a30',pants:'#4a4030',boots:'#2a1a10',hair:'#141010',hairStyle:'buzzed+long',skin:'#c8946a'}},
+  hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'burn',look:{jacket:'#b4b8be',tee:'#2a2a30',pants:'#4a4030',boots:'#2a1a10',hair:'#141010',hairStyle:'buzzed+long',skin:'#c8946a'}},
   phantom:{name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'☾ OMBRE',sp:'shadow',perk:'speed',look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#111111',hairStyle:'buzzed',skin:'#fff0ea',skinK:1.3}},
   deadeye:{name:'DEADEYE',col:'#ff3030',fx:'#ff6a6a',form:'◎ ŒIL DE LYNX',sp:'laser',perk:'zap',look:DEADEYE,lock:3},
   ares:{name:'ARÈS',col:'#ff6a20',fx:'#ffa040',form:'⚔ FUREUR',sp:'spin',perk:'dmg',look:{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'},blade:'#ff8a2a',lock:5},
@@ -285,6 +285,8 @@ if(HERO.look){H.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false}
 else if(ubc){dress(H,THUNDER);thunderGear(0)}
 play(H,ANIM.idle);
 document.querySelector('#hud b').textContent=HERO.name;
+const FIRE=HERO.sp==='fire',FLY_T=180,TSTOP=240; // Hawkees: fire instead of lightning, flies (3 s of hover per jump) instead of teleporting, G stops time (4 s)
+if(FIRE){const h=document.getElementById('help');h.innerHTML=h.innerHTML.replace('G : invisible','G : arrêt du temps').replace(' (+direction : téléport)','').replace('poings chargés (maintenir : rayon','boule de feu (maintenir : lance-flammes').replace('K/Espace : sauter','K/Espace : sauter (maintenir en l’air : vol)').replace('L : tempête','L : gerbe de feu')}
 // Pegasus, built from primitives facing +z; g.wings flap (rotate z), g.legs
 // metro car of the Steel City elevated line, built along local x (use it inside LV); roof top at y = hgt
 function metroCar(len,wid=2.6,hgt=2.6){const g=new THREE.Group(),add=(w,h,d,c,x,y,z=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m};
@@ -377,12 +379,12 @@ function hitRobots(reach,dmg,kb,arc=.9){const fx_=Math.sin(P.face),fz=Math.cos(P
 const unflash=r=>flash(r.ch,r.boss?L.BOSS_COL[r.state]||r.base||'#000000':r.ally>0&&!r.pris?'#5a1f8a':'#000000'); // mind-controlled robots keep a violet tint, Indigo glows his telegraph
 // src: 'p' player strike, 'c' player lightning (no link bolt), 'x' side damage (perks, allies): no gauge, no invisibility bonus
 function hurtRobot(r,dmg,nx,nz,kb,src='p'){if(r.hp<=0)return;if(src==='c')L.onLightning?.(r);
-  if(src!=='x'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=HERO.perk==='dmg'?2:1.5;kb*=1.3;chainPerk(r,dmg)}P.en=Math.min(100,P.en+6)}
+  if(src!=='x'&&src!=='b'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=HERO.perk==='dmg'?2:1.5;kb*=1.3;chainPerk(r,dmg)}P.en=Math.min(100,P.en+6)}
   if(src==='p')bolt(P.x,1.5,P.z,r.x,1.4,r.z,HC);
   if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;if(kb>=1)sfx(kb>6||r.boss?'heavy':'hit');if(dmg>=.5)dmgNum(r.x,(r.boss?3:2.3),r.z,Math.round(dmg),kb>6||dmg>=20?'#ffd23a':'#ffffff');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':HC,big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);if(!r.boss)G.hs=Math.max(G.hs,big?6:kb>1?3:0); // shortcut: no hitstop on bosses (felt heavy), retune per boss later
   if(r.hp<=0){if(!r.boss)G.hs=10;G.shake=.4}
   if(r.hp<=0){if(r.boss)return L.bossDown(r);if(P.held===r)releaseGrab();r.state='dead';r.st=0;r.ally=0;play(r.ch,'Death',{once:true});return}
-  if(r.state==='grabbed')return; // a held robot takes the hit in place
+  if(r.state==='grabbed'||src==='b')return; // a held robot (or a burning one) takes the hit in place
   if(r.boss){r.kx=nx*kb*.2;r.kz=nz*kb*.2;return} // Indigo shrugs hits off and keeps his attack going
   if(r.heavy)kb*=.35;r.kx=nx*kb;r.kz=nz*kb;r.state='hit';r.st=0;play(r.ch,'Hit',{once:true,speed:1.5})}
 function chainPerk(r,dmg){const o=nearestRobot(r.x,r.z,7,r);if(o){bolt(r.x,1.4,r.z,o.x,1.4,o.z,'#bfe8ff',.2);hurtRobot(o,dmg*.5,0,0,1,'x')}}
@@ -410,13 +412,20 @@ function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state
 // special 2 (M): charged fists for 6 s, every combo hit fires a lightning shot
 const MHOLD=12,BEAM_DRAIN=.35; // frames before a press counts as a hold; gauge per frame (full bar = ~4.8 s of beam)
 function zapFists(){if(P.en<50)return;P.en-=50;P.zap=360;P.fists=1;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,2,P.z);glow.intensity=30}
-const proj=[],zapGeo=new THREE.SphereGeometry(.16,8,6),zapMat=new THREE.MeshBasicMaterial({color:HC});zapMat.userData.outlineParameters={visible:false};
+function fireball(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('power');shootZap(22);
+  const p=proj[proj.length-1];p.m.material=fireM;p.m.scale.setScalar(2.4);p.vx*=.7;p.vz*=.7;p.life=75;p.boom=1}
+function explode(x,z,skip){spark(x,1.2,z,24,'#ff6a20',7,.5);spark(x,1.2,z,12,'#ffe14d',4,.4);glow.position.set(x,1.5,z);glow.intensity=45;G.shake=Math.max(G.shake,.3);sfx('heavy');
+  for(const o of robots)if(alive(o)&&o!==skip&&Math.hypot(o.x-x,o.z-z)<2.6)hurtRobot(o,12,Math.sign(o.x-x)||1,Math.sign(o.z-z),6,'c')}
+// flame particle: fresh geometry each (fxMesh disposes it)
+const flame=(x,y,z,a,v,c)=>fxMesh(new THREE.SphereGeometry(rand(.18,.32),6,4),c,[x,y,z],rand(.3,.45),new THREE.Vector3(Math.sin(a)*v,rand(.3,1.5),Math.cos(a)*v),.75);
+const proj=[],zapGeo=new THREE.SphereGeometry(.16,8,6),zapMat=new THREE.MeshBasicMaterial({color:HC});zapMat.userData.outlineParameters={visible:false};const fireM=glowM('#ff7a1a');
 function shootZap(dmg,a=P.face){const m=new THREE.Mesh(zapGeo,zapMat);m.scale.set(1,1,2.5);const fx_=Math.sin(a),fz=Math.cos(a);
   m.position.set(P.x+fx_*.8,1.4,P.z+fz*.8);m.rotation.y=a;scene.add(m);proj.push({m,vx:fx_*16,vz:fz*16,life:50,dmg})}
 function updateProj(){for(let i=proj.length;i--;){const p=proj[i],m=p.m;m.position.x+=p.vx*DT;m.position.z+=p.vz*DT;
   const r=robots.find(r=>alive(r)&&Math.hypot(r.x-m.position.x,r.z-m.position.z)<.9);
+  if(p.boom&&G.T%2===0)spark(m.position.x,1.4,m.position.z,1,'#ffb347',2,.25);
   if(r)hurtRobot(r,p.dmg,Math.sign(p.vx)||0,Math.sign(p.vz)||0,4,'c');
-  if(r||--p.life<=0){scene.remove(m);proj.splice(i,1)}}}
+  if(r||--p.life<=0){if(p.boom)explode(m.position.x,m.position.z,r);scene.remove(m);proj.splice(i,1)}}}
 // beam core: white centre + two coloured additive sheaths, length 1 along +z (scaled to the beam length)
 const beamCore=new THREE.Group();{const g=new THREE.CylinderGeometry(1,1,1,10,1,true).rotateX(Math.PI/2);
   for(const [r,c,o] of [[.06,'#ffffff',1],[.16,HC,.45],[.3,HC,.18]]){const m=new THREE.Mesh(g,noInk(new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false})));m.scale.set(r,r,1);beamCore.add(m)}}
@@ -435,6 +444,7 @@ function chainLightning(f){const fx_=Math.sin(P.face),fz=Math.cos(P.face),hand=H
   let p0=hand;for(const r of chain){const p1=new THREE.Vector3(r.x,1.4,r.z);bolt(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z,HC,.3);p0=p1;hurtRobot(r,14*f,0,0,1,'c');if(r.hp>0)r.stun=110*f|0}}
 // G: invisibility (¼ gauge), robots lose track; the next strike does double damage
 function setInvis(on){P.invis=on?180:0;H.root.traverse(o=>{if(o.isMesh){const m=o.material;m.transparent=!!on;m.opacity=on?.3:1;m.userData.outlineParameters={visible:!on}}})}
+function timeStop(){if(P.en<50||G.stop>0)return;P.en-=50;G.stop=TSTOP;sfx('power');G.shake=.3;glow.position.set(P.x,2,P.z);glow.intensity=40;renderer.domElement.style.filter='grayscale(.85) contrast(1.1)'}
 function power(){if(P.en<POW_COST)return;P.en-=POW_COST;setInvis(1);glow.position.set(P.x,1.5,P.z);glow.intensity=20}
 function teleport(dir){const fx_=dir.lengthSq()?dir.x:Math.sin(P.face),fz=dir.lengthSq()?dir.z:Math.cos(P.face);let best=null,bd=12;
   for(const r of robots){if(!alive(r))continue;const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx_+dz*fz)/d>.3){bd=d;best=r}}
@@ -468,7 +478,7 @@ shield.material.userData.outlineParameters={visible:false};shield.visible=false;
 
 /* ---------- update ---------- */
 // shared mutable state (levels read and write it through G)
-const G={shake:0,hs:0,over:false,T:0,zone:0,cleared:-1,fighting:false,msgT:0},UB=[0,0];
+const G={stop:0,shake:0,hs:0,over:false,T:0,zone:0,cleared:-1,fighting:false,msgT:0},UB=[0,0];
 // keep a body inside the open part of the level (the locked zone during a fight)
 function keep(o){let [u,w]=toUW(o.x,o.z);const wd=L?.WD??WD;u=clamp(u,UB[0],UB[1]);w=clamp(w,-wd,wd);[o.x,o.z]=fromUW(u,w)}
 const msgEl=document.getElementById('msg');function msg(h,s=''){msgEl.innerHTML=h?`<h1>${h}</h1><div>${s}</div>`:''}
@@ -478,7 +488,7 @@ function updatePlayer(){G.T++;
   const dx=(held('right')?1:0)-(held('left')?1:0),dz=(held('down')?1:0)-(held('up')?1:0);
   const dir=new THREE.Vector3().addScaledVector(RIGHT,dx).addScaledVector(UP,-dz);if(dir.lengthSq())dir.normalize();
   const spd=P.pow>0?(HERO.perk==='speed'?8.5:7.2):6,face=()=>{if(dir.lengthSq())P.face=Math.atan2(dir.x,dir.z)};
-  P.st++;if(P.grabCd>0)P.grabCd--;if(P.invis>0&&--P.invis===0)setInvis(0);
+  P.st++;if(P.grabCd>0)P.grabCd--;if(P.y===0)P.fuel=FLY_T;if(P.invis>0&&--P.invis===0)setInvis(0);
   if(P.kx){P.x+=P.kx*DT;P.z+=P.kz*DT;P.kx*=.85;P.kz*=.85;if(Math.abs(P.kx)+Math.abs(P.kz)<.05)P.kx=P.kz=0}
   if(P.y>0||P.vy){P.vy-=30*DT;P.x+=P.jvx*DT;P.z+=P.jvz*DT;P.y=Math.max(0,P.y+P.vy*DT);if(P.y===0&&P.vy<0){P.vy=0;P.jvx=P.jvz=0;if(P.state==='jump')P.state='idle'}}
   // M: a tap (released before MHOLD frames) charges the fists as before; held, it fires the beam, draining the blue gauge
@@ -488,9 +498,9 @@ function updatePlayer(){G.T++;
   if(S==='idle'||S==='walk'){
     if(P.en>=50&&pressed('special'))return special();
     if(beamOn){P.state='beam';P.st=0;return}
-    if(P.en>=50&&P.mTap)return zapFists();
-    if(pressed('power'))return power();
-    if(pressed('guard')){if(dir.lengthSq())return teleport(dir);P.state='guard';P.st=0;shield.material.color.set('#ffffff');return}
+    if(P.en>=50&&P.mTap)return FIRE?fireball():zapFists();
+    if(pressed('power'))return FIRE?timeStop():power();
+    if(pressed('guard')){if(dir.lengthSq()&&!FIRE)return teleport(dir);P.state='guard';P.st=0;shield.material.color.set('#ffffff');return}
     if(held('charge')){P.state='power';P.st=0;P.pf=0;return}
     if(pressed('jump'))return jump(dir);
     if(pressed('attack'))return startAtk(0);
@@ -500,13 +510,14 @@ function updatePlayer(){G.T++;
     if(!dir.lengthSq()){P.state='idle';return}
     if(pressed('attack')){P.state='datk';P.st=0;P.hits.clear();play(H,ANIM.datk,{once:true,speed:1.3});return}
     if(pressed('jump'))return jump(dir,6);
-    if(pressed('guard'))return teleport(dir);
+    if(pressed('guard')&&!FIRE)return teleport(dir);
     face();P.x+=dir.x*11*DT;P.z+=dir.z*11*DT;
   }else if(S==='datk'){ // dash attack: flying strike that sends robots far
     if(P.st<12){const v=(12-P.st*.6);P.x+=Math.sin(P.face)*v*DT;P.z+=Math.cos(P.face)*v*DT;hitRobots(2.2,12,10)}
     if(P.st>=22)P.state='idle';
   }else if(S==='jump'){
-    if(dir.lengthSq()){P.x+=dir.x*5*DT;P.z+=dir.z*5*DT;face()}
+    const fly=FIRE&&held('jump')&&P.fuel>0;if(fly){P.fuel--;P.vy=(3.2-P.y)*4;if(P.st%3===0)spark(P.x,P.y+.3,P.z,1,'#ff8a2a',1.5,.3)}
+    if(dir.lengthSq()){P.x+=dir.x*(fly?7:5)*DT;P.z+=dir.z*(fly?7:5)*DT;face()}
     P.at++;if(pressed('attack')&&P.at>12&&P.ja<3){P.at=0;P.ja++;P.hits.clear();play(H,ANIM.air,{once:true,fade:.05,speed:1.8})} // up to 3 air attacks per jump
     if(P.at>=3&&P.at<10)hitRobots(2,10,5);
   }else if(S==='atk'){const a=COMBO[P.combo];if(pressed('attack'))P.buf=true;P.hold=held('attack')?P.hold+1:0;
@@ -522,21 +533,24 @@ function updatePlayer(){G.T++;
   }else if(S==='catk'){if(P.st===6)chainLightning(P.full?1.5:1);if(P.st>=26)P.state='idle';}
   else if(S==='beam'){face(); // hold M: continuous lightning while held, draining the blue gauge, rooted (aim only), damage every 4 frames
     P.en=Math.max(0,P.en-BEAM_DRAIN);if(P.en<=0||!held('special2'))P.state='idle';else{const A=H.acts[ANIM.atk[1]];if(H.cur!==A){play(H,ANIM.atk[1],{once:true,fade:.08});A.time=.3;A.paused=true} // right arm held out (cross punch at full extension)
-      const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=7;
+      const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=FIRE?4.2:7;
+      if(FIRE){for(let k=0;k<4;k++)flame(h.x,h.y,h.z,P.face+rand(-.5,.5),rand(8,11),['#ffe14d','#ff8a2a','#ff3a10'][k%3]); // cone: shorter, ~30° half-angle
+        G.shake=Math.max(G.shake,.04);if(P.st%12===0)sfx('swing');glow.position.copy(h);glow.intensity=25+rand(0,15);
+        if(P.st%4===0)for(const r of robots)if(alive(r)){const dx=r.x-h.x,dz=r.z-h.z,t=dx*fx_+dz*fz;if(t>-.3&&t<R&&Math.abs(dx*fz-dz*fx_)<.4+t*.6)hurtRobot(r,P.pow>0?4.5:3,fx_,fz,.5,'x')}}else{
       const ex=h.x+fx_*R,ez=h.z+fz*R;for(let k=0;k<3;k++)bolt(h.x,h.y,h.z,ex,h.y+rand(-.3,.3),ez,k?HC:'#ffffff',.05,1); // dense strands around a solid pulsing core
       beamCore.visible=true;beamCore.position.set((h.x+ex)/2,h.y,(h.z+ez)/2);beamCore.rotation.set(0,P.face,0);const w=1+Math.sin(P.st*.9)*.25+rand(-.1,.1);beamCore.scale.set(w,w,R);
       if(P.st%2===0){spark(h.x,h.y,h.z,2,'#ffffff',3,.15);spark(ex,h.y,ez,3,HC,5,.25)}G.shake=Math.max(G.shake,.06);
       if(P.st%12===0)sfx('zap');glow.position.copy(h);glow.intensity=30+rand(0,15);
-      if(P.st%4===0)for(const r of robots)if(alive(r)){const dx=r.x-h.x,dz=r.z-h.z,t=dx*fx_+dz*fz;if(t>-.3&&t<R&&Math.abs(dx*fz-dz*fx_)<1){hurtRobot(r,P.pow>0?4.5:3,fx_,fz,.5,'x');if(r.hp>0&&!r.boss)r.stun=Math.max(r.stun||0,8)}}}}
+      if(P.st%4===0)for(const r of robots)if(alive(r)){const dx=r.x-h.x,dz=r.z-h.z,t=dx*fx_+dz*fz;if(t>-.3&&t<R&&Math.abs(dx*fz-dz*fx_)<1){hurtRobot(r,P.pow>0?4.5:3,fx_,fz,.5,'x');if(r.hp>0&&!r.boss)r.stun=Math.max(r.stun||0,8)}}}}}
   else if(S==='guard'){
     if(!held('guard'))P.state='idle';
-    else if(dir.lengthSq()&&['left','right','up','down'].some(pressed))teleport(dir);
+    else if(!FIRE&&dir.lengthSq()&&['left','right','up','down'].some(pressed))teleport(dir);
     else if(P.st===11)shield.material.color.set(CYAN); // end of the parry window
   }else if(S==='power'){ // hold H: fill the gauge, keep holding at full for the power-up
     if(!held('charge')){P.state='idle';return}
     if(P.en>=50&&pressed('special'))return special();
     if(beamOn){P.state='beam';P.st=0;return}
-    if(P.en>=50&&P.mTap)return zapFists();
+    if(P.en>=50&&P.mTap)return FIRE?fireball():zapFists();
     const was=P.en;P.en=Math.min(100,P.en+.4);
     if(was<100&&P.en>=100){G.shake=.15;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
     if(P.en>=100&&!(P.pow>0)&&++P.pf>=60)return startForm();
@@ -548,10 +562,12 @@ function updatePlayer(){G.T++;
   if(P.state!=='beam')beamCore.visible=false;
   keep(P);
   if(P.pow>0){P.pow--;if(P.pow%3===0)aura();
-    if(HERO.perk==='heal'){if(P.pow%20===0)P.hp=Math.min(100,P.hp+1)}else if(HERO.perk==='zap')P.zap=Math.max(P.zap,2);
+    if(HERO.perk==='burn'){if(P.pow%4===0){const a=rand(0,6.3);spark(P.x+Math.sin(a)*2.5,.4,P.z+Math.cos(a)*2.5,2,'#ff6a20',2,.4)}
+      if(P.pow%15===0)for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<3.2){spark(r.x,1.2,r.z,4,'#ff6a20',3,.35);hurtRobot(r,3,0,0,0,'b')}}
+    else if(HERO.perk==='heal'){if(P.pow%20===0)P.hp=Math.min(100,P.hp+1)}else if(HERO.perk==='zap')P.zap=Math.max(P.zap,2);
     else if(!HERO.perk&&P.pow%40===0){const r=nearestRobot(P.x,P.z,10);if(r){bolt(P.x,1.6,P.z,r.x,1.4,r.z,HC,.2);hurtRobot(r,6,0,0,1,'x')}}} // form perk: static zaps by default
   if(P.zap>0){--P.zap;if(P.fists){if(P.zap%3===0){const h=H.bone(P.zap%6?'DEF-handL':'DEF-handR').getWorldPosition(V3());bolt(h.x,h.y,h.z,h.x+rand(-.6,.6),h.y+rand(-.4,.6),h.z+rand(-.6,.6),HC,.08,1)}}else if(P.zap%6===0)handArc(P.zap%12?'DEF-handL':'DEF-handR')}else P.fists=0;
-  document.getElementById('pow').textContent=[P.pow>0&&HERO.form+' '+Math.ceil(P.pow/60)+' s',P.invis>0&&'INVISIBLE',P.zap>0&&!(P.pow>0&&HERO.perk==='zap')&&'POINGS CHARGÉS',P.state==='power'&&P.en>=100&&!(P.pow>0)&&'transformation…'].filter(Boolean).join(' · ');
+  document.getElementById('pow').textContent=[P.pow>0&&HERO.form+' '+Math.ceil(P.pow/60)+' s',P.invis>0&&'INVISIBLE',G.stop>0&&'⏸ TEMPS FIGÉ '+Math.ceil(G.stop/60)+' s',P.zap>0&&!(P.pow>0&&HERO.perk==='zap')&&'POINGS CHARGÉS',P.state==='power'&&P.en>=100&&!(P.pow>0)&&'transformation…'].filter(Boolean).join(' · ');
   const LOOP={idle:ANIM.idle,walk:ANIM.walk,guard:ANIM.guard,power:ANIM.charge,dash:ANIM.dash};
   if(LOOP[P.state])play(H,LOOP[P.state]);else if(P.state==='jump'&&P.at>=14)play(H,ANIM.jump);else if(P.state==='grab'&&!P.kn)play(H,ANIM.grab);
 }
@@ -614,10 +630,10 @@ function step(){
   if(G.over&&!G.cine&&keys.enter)location.reload();
   if(P.hp<=0&&P.lives>0&&!G.cine&&G.T-P.deadT>40&&(pressed('attack')||keys.enter))revive();
   if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic);
-  if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
+  if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();if(G.stop>0){if(--G.stop===0)renderer.domElement.style.filter=''}else updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();if(!(G.stop>0))updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
-  H.mixer.update(DT);for(const r of robots){r.ch.mixer.update(DT);if(r.ch.post)r.ch.post(r)}
+  H.mixer.update(DT);if(!(G.stop>0))for(const r of robots){r.ch.mixer.update(DT);if(r.ch.post)r.ch.post(r)}
   H.root.position.set(P.x,P.y,P.z);H.root.rotation.y=P.face;H.root.visible=!(P.inv>0&&P.inv<30&&(P.inv>>2)%2);
   for(const r of robots){r.ch.root.position.x=r.x;r.ch.root.position.z=r.z;r.ch.root.rotation.y=r.face}
   document.querySelector('#hp i').style.width=Math.max(0,P.hp)+'%';const en=document.querySelector('#en i');en.style.width=P.en+'%';en.style.background=P.en>=50?'#9df':'#58a';
