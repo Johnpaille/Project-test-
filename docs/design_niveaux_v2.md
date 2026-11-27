@@ -189,7 +189,7 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 **Fin** : Pégase se pose et les portes d'or s'ouvrent sur le trône de Zeus.
 
 
-**Fait (`v2/pegase.html`)**, en vue isométrique (pas de rail) : vol libre à dos de Pégase, avance automatique entre les vagues, J tire la foudre ; harpies et lanceuses de plumes, rochers flottants, foudre annoncée ; portes d’or et voix de Zeus. Pas encore : tirs propres à Hawkees et Phantom.
+**Retiré (2026-11-27)** : le niveau Pégase ne servait à rien. Fin des Enfers : Thunderstruck téléporte les héros à la surface de l’Olympe dans un éclair (cinématique), puis l’Olympe devient le niveau 6.
 ## 7. L'Olympe
 
 **Rôle** : niveau final.

@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,dress,spawnGang,V3,GANG,makePegasus,makeCerberus,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,dress,spawnGang,V3,GANG,makeCerberus,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 scene.background.set('#0a0a18');scene.fog.color.set('#0a0a18');scene.fog.near=35;scene.fog.far=80;hemi.color.set('#6a7aa8');hemi.groundColor.set('#3a0a0a');hemi.intensity=1.2;sun.color.set('#ff8a5a');sun.intensity=1.3;
 const ZONES=[
@@ -106,19 +106,19 @@ function bossAI(r){const R=r.ch,S=r.state;if(S==='down')return;
       if(d<3.4&&P.y<.4)hurtPlayer(14,dx/d,dz/d,null)}
     if(r.st>=70)endAtk(r)}
   keep(r)}
-// V1: Cerberus is beaten, not killed: he flees, Pegasus comes down for the heroes
+// Cerberus is beaten, not killed: he flees, then Thunderstruck teleports the heroes up to the surface of Olympus in a lightning strike
 function bossDown(r){r.state='down';r.st=0;flash(r.ch,'#000000');G.shake=.5;for(const o of robots)if(o!==r&&alive(o))kill(o);Object.assign(P,{state:'idle',y:0,vy:0,kx:0,kz:0});startCine(outro(r))}
-function outro(C){let Pg;return {len:420,u(t){this.camU=toUW(P.x,P.z)[0]+2;this.camY=1.4+clamp((t-170)/60,0,1)*1.5;
+function outro(C){return {len:330,u(t){this.camU=toUW(P.x,P.z)[0]+2;
     if(t===1){P.face=Math.atan2(C.x-P.x,C.z-P.z);play(H,'Idle_Loop')}
     if(t>20&&t<120){C.face=Math.PI*.75;const [u,w]=toUW(C.x,C.z);[C.x,C.z]=fromUW(u+.2,w);C.ch.legs.forEach((l,i)=>l.rotation.x=Math.sin(t/3+i*1.6)*.5);if(u>98)C.ch.root.visible=false}
     if(t===30)say('','Cerbère s’enfuit en gémissant vers les profondeurs.');
-    if(t===150){say();Pg=makePegasus();const [x,z]=fromUW(toUW(P.x,P.z)[0]+3,1);Pg.position.set(x,9,z);Pg.rotation.y=-Math.PI/4}
-    if(Pg){Pg.flap(t);if(t<230)Pg.position.y=Math.max(0,9-(t-150)*.12)}
-    if(t===240)say('HAWKEES','Pégase ! Il vient de l’Olympe… il va nous y conduire.','#ff8a2a');
-    if(t===330){say();play(H,'Jump_Loop')}if(t>330&&t<360){const k=(t-330)/30;P.x+=(Pg.position.x-P.x)*.15;P.z+=(Pg.position.z-P.z)*.15;P.y=Math.sin(k*Math.PI)*1.5+k*1.6}
-    if(t>=360){P.x=Pg.position.x;P.z=Pg.position.z;P.y=1.6;Pg.position.y=(t-360)*.08;P.y+=Pg.position.y}
-    fade(t>=380?(t-380)/40:0)},
-  end(){location.href='pegase.html'}}}
+    if(t===140)say('THUNDERSTRUCK','L’Olympe est juste au-dessus. Accrochez-vous : je nous téléporte à la surface !',CYAN);
+    if(t===210){say();play(H,'Spell_Simple_Enter',{once:true})}
+    if(t>210&&t<265){if(t%3===0)aura();if(t%5===0){const a=rand(0,6.28);bolt(P.x+Math.cos(a)*2,6,P.z+Math.sin(a)*2,P.x+rand(-.5,.5),rand(.5,2),P.z+rand(-.5,.5),CYAN,.1,t%15)}G.shake=(t-210)/55*.35} // charging
+    if(t===265){for(const o of [P,alive(hk)?hk:null])if(o){for(let k=0;k<4;k++)bolt(o.x+rand(-.3,.3),14,o.z+rand(-.3,.3),o.x,0,o.z,k?CYAN:'#ffffff',.3,k);spark(o.x,1,o.z,40,CYAN,9,.8)}
+      glow.position.set(P.x,2,P.z);glow.intensity=90;G.shake=.7;H.root.visible=false;if(hk.ch)hk.ch.root.visible=false} // the strike takes them up
+    fade(t>=290?(t-290)/40:0)},
+  end(){location.href='olympe.html'}}}
 
 /* ---------- intro: the hero falls into the Underworld ---------- */
 const put=(o,u,w)=>{[o.x,o.z]=fromUW(u,w)};

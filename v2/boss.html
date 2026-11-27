@@ -40,7 +40,7 @@ const B=[ // name, level, colour, build, animation cycle [clip, once], per-frame
   ['ARÈS','Niveau 4 · Temple en ruines','#ff8a2a',()=>human(makeAres()),[['Sword_Idle'],['Sword_Attack',1],['Crouch_Idle_Loop'],['Spell_Simple_Shoot',1]]],
   ['CERBÈRE','Niveau 5 · Les Enfers','#ff6a20',()=>{const R=makeCerberus(EL.map(e=>e[0]));R.root.rotation.y=FACE;return R},[],
     (b,t)=>{const R=b.R;R.legs.forEach((l,i)=>l.rotation.x=Math.sin(t/6+i*1.6)*.4);R.heads.forEach((h,i)=>{h.rotation.x=Math.sin(t/15+i)*.1;if((t+i*60)%180<40&&t%3===0){const p=h.getWorldPosition(V3()),d=fromUW(0,1);spark(p.x+d[0]*.6,p.y,p.z+d[1]*.6,3,EL[i][0],3,.4)}})}],
-  ['ZEUS','Niveau 7 · L’Olympe','#fff7b0',()=>human(makeZeus()),[['Idle_Loop'],['Spell_Simple_Shoot',1],['Sword_Attack',1],['Spell_Simple_Idle_Loop']],
+  ['ZEUS','Niveau 6 · L’Olympe','#fff7b0',()=>human(makeZeus()),[['Idle_Loop'],['Spell_Simple_Shoot',1],['Sword_Attack',1],['Spell_Simple_Idle_Loop']],
     (b,t)=>{b.r={hp:1,p2:t%900>300,enr:t%900>600}; // gallery cycles calm, phase 2, enraged
       if(t%150===80){const h=b.R.bone('DEF-handR').getWorldPosition(V3());bolt(h.x,h.y,h.z,h.x+rand(-1,1),0,h.z+2,'#fff7b0',.25)}}]];
 const bosses=B.map(([name,lvl,col,make,cyc,extra],i)=>{const R=make(),[x,z]=fromUW(4+i*6,W);R.root.position.set(x,0,z);if(cyc[0])play(R,cyc[0][0]);

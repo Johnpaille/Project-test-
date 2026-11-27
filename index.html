@@ -34,8 +34,7 @@
     <a href="v2/index.html" id="v3"><b>Niveau 3 · SkyCell</b><span>Prison volante : gardes, tireurs, vent, lasers, détenus, vitre et boss Indigo</span></a>
     <a href="v2/temple.html" id="v8"><b>Niveau 4 · Temple en ruines</b><span>Squelettes, satyres, golem, otages enchaînés, colonnes à faire tomber, boss Arès et embuscade de Zeus</span></a>
     <a href="v2/enfers.html" id="v9"><b>Niveau 5 · Les Enfers</b><span>Lave, Styx et ses mains, Hawkees à libérer, boss Cerbère à trois têtes</span></a>
-    <a href="v2/pegase.html" id="v10"><b>Niveau 6 · Vers l’Olympe</b><span>Shoot’em up à dos de Pégase : harpies, débris flottants, foudre de Zeus</span></a>
-    <a href="v2/olympe.html" id="v11"><b>Niveau 7 · L’Olympe</b><span>Hoplites, archers, sentinelles, puits de puissance, boss Zeus en 2 phases et fin du jeu</span></a>
+    <a href="v2/olympe.html" id="v11"><b>Niveau 6 · L’Olympe</b><span>Hoplites, archers, sentinelles, puits de puissance, boss Zeus en 2 phases et fin du jeu</span></a>
   </div>
   <h2>V2 · personnages (vitrines)</h2>
   <div class="row">
@@ -51,11 +50,11 @@
   <small>Touches 1 à 8 : V1 puis les niveaux 1 à 7 de la V2 (s'ils sont débloqués)</small>
 </main>
 <script>
-// progress (mbLevel = highest V2 level reached, 8 = game finished), hero choice (mbHero), custom keys (mbKeys). Same ids as v2/engine.js
+// progress (mbLevel = highest V2 level reached, 7 = game finished), hero choice (mbHero), custom keys (mbKeys). Same ids as v2/engine.js
 const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
-const lvl=+(get('mbLevel')||1),LEVELS=['v2','v7','v3','v8','v9','v10','v11'];
+const lvl=+(get('mbLevel')||1),LEVELS=['v2','v7','v3','v8','v9','v11'];
 LEVELS.forEach((id,i)=>{if(i+1>lvl)document.getElementById(id).classList.add('locked')});
-const HEROES=[['thunder','Thunderstruck',0],['hawkees','Hawkees',0],['phantom','Phantom',0],['deadeye','Deadeye',3,'bats Deadeye (niveau 2)'],['ares','Arès',5,'bats Arès (niveau 4)'],['zeus','Zeus',8,'finis le jeu']];
+const HEROES=[['thunder','Thunderstruck',0],['hawkees','Hawkees',0],['phantom','Phantom',0],['deadeye','Deadeye',3,'bats Deadeye (niveau 2)'],['ares','Arès',5,'bats Arès (niveau 4)'],['zeus','Zeus',7,'finis le jeu']];
 let hero=get('mbHero')||'thunder';const hb=document.getElementById('heroes');
 for(const [id,name,lock,how] of HEROES){const b=document.createElement('button');b.className='hero';b.disabled=lvl<lock;b.textContent=(b.disabled?'🔒 ':'')+name;if(b.disabled)b.title='Pour débloquer : '+how;
   b.setAttribute('aria-pressed',hero===id);b.onclick=()=>{hero=id;set('mbHero',id);for(const o of hb.children)o.setAttribute('aria-pressed',o===b)};hb.appendChild(b)}
@@ -69,7 +68,7 @@ drawKeys();
 addEventListener('keydown',e=>{if(!waiting)return;e.preventDefault();e.stopImmediatePropagation();const k=e.key.toLowerCase();
   if(k!=='escape'){keys[waiting]=[k,...DEF[waiting].filter(d=>d.startsWith('arrow'))];set('mbKeys',JSON.stringify(keys))}waiting=null;drawKeys()},true); // arrows always kept for moving
 document.getElementById('resetKeys').onclick=()=>{keys={};set('mbKeys',null);drawKeys()};
-document.getElementById('unlock').onclick=()=>{set('mbLevel',8);location.reload()};
+document.getElementById('unlock').onclick=()=>{set('mbLevel',7);location.reload()};
 document.getElementById('wipe').onclick=()=>{if(confirm('Effacer la progression et le héros choisi ?')){set('mbLevel',null);set('mbHero',null);location.reload()}};
-addEventListener('keydown',e=>{const n=+e.key;if(n>=2&&n<=8&&n-1>lvl)return;const u={1:'v1.html',2:'v2/rue.html',3:'v2/metro.html',4:'v2/index.html',5:'v2/temple.html',6:'v2/enfers.html',7:'v2/pegase.html',8:'v2/olympe.html'}[e.key];if(u)location.href=u});document.getElementById('v1').focus()</script>
+addEventListener('keydown',e=>{const n=+e.key;if(n>=2&&n<=7&&n-1>lvl)return;const u={1:'v1.html',2:'v2/rue.html',3:'v2/metro.html',4:'v2/index.html',5:'v2/temple.html',6:'v2/enfers.html',7:'v2/olympe.html'}[e.key];if(u)location.href=u});document.getElementById('v1').focus()</script>
 </body></html>

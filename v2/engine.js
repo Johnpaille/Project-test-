@@ -276,7 +276,7 @@ const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWE
   phantom:{name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'☾ OMBRE',sp:'shadow',perk:'speed',look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#111111',hairStyle:'buzzed',skin:'#fff0ea',skinK:1.3}},
   deadeye:{name:'DEADEYE',col:'#ff3030',fx:'#ff6a6a',form:'◎ ŒIL DE LYNX',sp:'laser',perk:'zap',look:DEADEYE,lock:3},
   ares:{name:'ARÈS',col:'#ff6a20',fx:'#ffa040',form:'⚔ FUREUR',sp:'spin',perk:'dmg',look:{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'},blade:'#ff8a2a',lock:5},
-  zeus:{name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ ROI DES DIEUX',look:{jacket:'#eeeeee',tee:'#d4a82a',pants:'#eeeeee',boots:'#d4a82a',hair:'#f4f4f4'},blade:'#fff7b0',lock:8}};
+  zeus:{name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ ROI DES DIEUX',look:{jacket:'#eeeeee',tee:'#d4a82a',pants:'#eeeeee',boots:'#d4a82a',hair:'#f4f4f4'},blade:'#fff7b0',lock:7}};
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}}; // storage can be blocked (private mode)
 let HID=store('mbHero');if(!HEROES[HID]||(HEROES[HID].lock||0)>+(store('mbLevel')||1))HID='thunder';
 const HERO=HEROES[HID],HC=HERO.fx,THUNDER={jacket:'#1b1d2a',tee:'#1b1d2a',pants:'#1b1d2a',boots:'#1b1d2a',gloves:'#1b1d2a',joints:CYAN,hair:'#a07840'}; // Thunderstruck: black suit, cyan joints, short dark-blond hair
@@ -286,14 +286,6 @@ else if(ubc){dress(H,THUNDER);thunderGear(0)}
 play(H,ANIM.idle);
 document.querySelector('#hud b').textContent=HERO.name;
 // Pegasus, built from primitives facing +z; g.wings flap (rotate z), g.legs
-function makePegasus(){const g=new THREE.Group(),W=toon('#f4f4f8'),gold=toon('#d4a82a'),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
-  add(new THREE.CapsuleGeometry(.45,1.5,6,12),W,0,1.3,0).rotation.x=Math.PI/2;const neck=add(new THREE.CapsuleGeometry(.22,.7,4,8),W,0,1.9,.95);neck.rotation.x=.6;
-  add(new THREE.BoxGeometry(.3,.32,.65),W,0,2.3,1.35);add(new THREE.BoxGeometry(.08,.5,.6),gold,0,2.05,.75); // head, golden mane
-  g.legs=[[-.25,.7],[.25,.7],[-.25,-.7],[.25,-.7]].map(([x,z])=>add(new THREE.CylinderGeometry(.09,.07,1,8),W,x,.55,z));
-  const tail=add(new THREE.ConeGeometry(.15,.8,8),gold,0,1.2,-1.2);tail.rotation.x=-2.2;
-  g.wings=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.35,1.6,.1);const w=new THREE.Mesh(new THREE.BoxGeometry(1.8,.06,.9),W);w.position.x=s*.95;w.castShadow=true;p.add(w);
-    const tip=new THREE.Mesh(new THREE.BoxGeometry(.6,.07,.92),gold);tip.position.x=s*1.6;p.add(tip);g.add(p);p.s=s;return p});
-  g.flap=t=>{for(const p of g.wings)p.rotation.z=p.s*(.25+.45*Math.sin(t/7))};scene.add(g);return g}
 // metro car of the Steel City elevated line, built along local x (use it inside LV); roof top at y = hgt
 function metroCar(len,wid=2.6,hgt=2.6){const g=new THREE.Group(),add=(w,h,d,c,x,y,z=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m};
   add(len,hgt*.8,wid,toon('#b9c2cc'),0,hgt*.55);add(len,hgt*.05,wid*.96,toon('#8a929c'),0,hgt*.975);add(len+.02,hgt*.07,wid+.02,toon('#c0392b'),0,hgt*.33);
@@ -687,9 +679,9 @@ function placeCam(){const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],-1.4),tg
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,cam);requestAnimationFrame(frame)}
 // level: {ZONES, gates, WD? (half width of the walkable strip), spawn(x,z,kind), spawnBoss(x,z), bossAI(r), bossDown(r), BOSS_COL, update(t), bossName, bossColor:[label,bar]}
 // optional: camOff (world camera offset, e.g. a lower side view), music / bossMusic (see music()), intro cutscene (see startCine); hooks bossDmg(r) damage factor, onLightning(r), onStrike(reach,fx,fz), onKnock(r) -> true if it killed r
-function start(level){L=level;{const n={rue:1,metro:2,index:3,temple:4,enfers:5,pegase:6,olympe:7}[location.pathname.split('/').pop().replace('.html','')||'index'];if(n>+(store('mbLevel')||1))store('mbLevel',n)}music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
+function start(level){L=level;{const n={rue:1,metro:2,index:3,temple:4,enfers:5,olympe:6}[location.pathname.split('/').pop().replace('.html','')||'index'];if(n>+(store('mbLevel')||1))store('mbLevel',n)}music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,makeIndigo,makeUBC,makeRig,THUNDER,HEROES,handBlade,makePegasus,held,sfx,ambient,decal,HERO,HID,store};
+  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,makeIndigo,makeUBC,makeRig,THUNDER,HEROES,handBlade,held,sfx,ambient,decal,HERO,HID,store};
 };
