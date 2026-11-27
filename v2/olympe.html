@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mythic Brawl V2 · L'Olympe</title>
+<script src="models/ual1.js"></script>
+<script src="engine.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body style="margin:0;background:#0a0820">
+<div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0a0820">Chargement des modèles 3D…</div>
+<script type="module">
+// Level 7, L'Olympe (final): hoplites, archers, bronze sentinels, falling debris, 3 power wells that armour Zeus, boss Zeus in 2 phases, ending.
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,handArc,say,fade,startCine,spawnGang,V3,GANG,makeZeus,handBlade}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+
+scene.background.set('#bcd4f4');scene.fog.color.set('#d8e4f8');scene.fog.near=50;scene.fog.far=110;hemi.color.set('#ffffff');hemi.groundColor.set('#b0a090');hemi.intensity=1.2;sun.color.set('#fff4dd');sun.intensity=2.2;
+const ZONES=[
+  {u0:0,u1:26,name:'AGORA',hint:'Hoplites au contact, archers à distance : occupe-toi des archers d’abord',wave:[[16,-3,'ho'],[18,3,'ho'],[22,0,'ar'],[21,-4,'ar']]},
+  {u0:26,u1:52,name:'RUE DES TEMPLES',hint:'Zeus détruit la ville : une ombre au sol annonce un débris',wave:[[16,0,'se'],[18,-3,'ho'],[20,3,'ar']]},
+  {u0:52,u1:78,name:'PUITS DE PUISSANCE',hint:'Chaque puits encore actif protège Zeus : frappe-les pour les détruire',wave:[[16,-3,'ho'],[18,3,'se'],[21,0,'ar'],[2,0,'ho']]},
+  {u0:78,u1:100,name:'SALLE DU TRÔNE',hint:'Zeus : charge et foudre · en phase 2 bouclier, vol et tempête',boss:1}];
+const crest=r=>{const hb=r.ch.bone('DEF-head'),p=hb.getWorldPosition(V3()),c=new THREE.Mesh(new THREE.BoxGeometry(.06,.18,.4),toon('#c0202a'));c.position.set(p.x,p.y+.2,p.z);scene.add(c);hb.attach(c);handBlade(r.ch,1.6,'#d8d8e0')};
+GANG.ho={look:()=>({jacket:'#c99a20',tee:'#a8742a',skin:'#f1c27d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'}),hp:42,spd:2.4,dmg:9,make:crest};
+GANG.ar={look:()=>({jacket:'#eeeeee',tee:'#d8d2c4',skin:'#c68642',pants:'#2a6a4a',boots:'#5a3a1a',hair:'#111111'}),hp:24,spd:2.4,dmg:6,gun:1};
+GANG.se={look:()=>({jacket:'#a8742a',tee:'#c8943a',skin:'#a8742a',pants:'#8a5a1a',boots:'#6a4a1a'}),hp:110,spd:1.8,dmg:14,heavy:1,bulk:1.5,h:2.4};
+
+const canvasTex=(w,h,draw,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t};
+const slabT=canvasTex(256,256,g=>{g.fillStyle='#f0ece4';g.fillRect(0,0,256,256);g.strokeStyle='#d8d0c0';g.lineWidth=3;for(let i=0;i<=256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}g.strokeStyle='#d4a82a';g.lineWidth=2;g.strokeRect(20,20,216,216)},26,3.3);
+const marble=toon('#f4f0e8'),gold=toon('#d4a82a'),water=fieldM('#7ac8ff',.6);
+const U0=-2,U1=102,UM=(U0+U1)/2;
+lb(U1-U0,1,13.5,toon('#ffffff',{map:slabT}),UM,-.5,0);lb(1,8,14,marble,U0-.5,4,0);lb(1,8,14,marble,U1+.5,4,0);
+for(let u=1;u<U1;u+=3.5){lc(.4,8,marble,u,4,-7.2);lb(1,.4,1,gold,u,8.2,-7.2)}lb(U1-U0,1,1.6,marble,UM,8.9,-7.2);lb(U1-U0,.3,1.7,gold,UM,9.5,-7.2);
+for(const u of [8,20]){lc(1.6,.6,marble,u,.3,-4.5);lc(1.3,.1,water,u,.62,-4.5,{noShadow:1});lc(.2,1.6,marble,u,1,-4.5)} // agora fountains
+for(const u of [32,40,48]){lb(5,5,2,marble,u,2.5,-6.2);const t=new THREE.Mesh(new THREE.ConeGeometry(3.6,1.4,4),marble);t.rotation.y=Math.PI/4;t.scale.z=.4;t.position.set(u,5.7,-6.2);LV.add(t)} // little temples
+lb(3,4,1.4,gold,92,2,-6.4);lb(3.6,.6,2,gold,92,.3,-6);lb(2,1,1.2,toon('#8a1a2a'),92,1.2,-5.8); // throne
+const gates=ZONES.slice(1).map(Z=>{const g=new THREE.Group();g.position.x=Z.u0;LV.add(g);lc(.3,2,gold,Z.u0,1,-6.4);lc(.3,2,gold,Z.u0,1,6.2);
+  const beams=new THREE.Group();for(const y of [.5,1.1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,13),glowM('#ffe9a0'));m.position.y=y;beams.add(m)}
+  const f=new THREE.Mesh(new THREE.BoxGeometry(.2,1.4,13),fieldM('#ffe9a0',.14));f.position.y=.8;beams.add(f);g.add(beams);return {u:Z.u0,beams}});
+
+/* ---------- power wells: each one still active armours Zeus (-25 % damage each) ---------- */
+const wells=[[58,-4.4],[65,4.2],[72,-4.4]].map(([u,w])=>{const [x,z]=fromUW(u,w);lc(.9,.4,gold,u,.2,w);return {x,z,hp:4,beam:lc(.5,12,glowM('#ffe9a0'),u,6,w,{noShadow:1}),halo:lc(.9,12,fieldM('#ffe9a0',.2),u,6,w,{noShadow:1,open:1})}});
+const live=()=>wells.filter(w=>w.hp>0).length;
+function hitWells(reach,fx_,fz){for(const w of wells){if(w.hp<=0)continue;const dx=w.x-P.x,dz=w.z-P.z,d=Math.hypot(dx,dz);if(d>reach+.8||(d>.9&&(dx*fx_+dz*fz)/d<.4))continue;
+  w.hp--;spark(w.x,1.5,w.z,10,'#ffe9a0',5,.5);w.beam.scale.x=w.beam.scale.z=.4+.15*w.hp;
+  if(w.hp<=0){w.beam.visible=w.halo.visible=false;spark(w.x,2,w.z,40,'#ffe9a0',8,.8);G.shake=.4;glow.position.set(w.x,3,w.z);glow.intensity=50;msg('PUITS DÉTRUIT',(3-live())+'/3 · Zeus perd une armure');G.msgT=90}}}
+/* ---------- falling debris (zone 2): a shadow, then the block ---------- */
+const debris=[];
+function updateDebris(){if(!G.cine&&G.zone===1&&G.fighting&&G.T%60===0){const x=P.x+rand(-2,2),z=P.z+rand(-2,2),sh=fxMesh(new THREE.CircleGeometry(1.3,20),'#000000',[x,.05,z],1,null,.45);sh.rotation.x=-Math.PI/2;
+    const m=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.2),marble);m.position.set(x,14,z);m.rotation.set(rand(0,3),rand(0,3),0);scene.add(m);debris.push({m,x,z,t:0})}
+  for(let i=debris.length;i--;){const d=debris[i];d.t++;d.m.position.y=Math.max(.6,14-(d.t/50)**2*13.4);
+    if(d.t===50){G.shake=.3;spark(d.x,.4,d.z,14,'#f0ece4',6,.5);if(Math.hypot(P.x-d.x,P.z-d.z)<1.4&&P.y<1)hurtPlayer(15,0,0,null);for(const r of robots)if(alive(r)&&!r.boss&&Math.hypot(r.x-d.x,r.z-d.z)<1.4)hurtRobot(r,25,0,0,0,'x')}
+    if(d.t>200){scene.remove(d.m);debris.splice(i,1)}}}
+const SKY=['#bcd4f4','#9aaccc','#7a86a8','#3a4060'];function updateSky(){scene.background.lerp(new THREE.Color(SKY[G.zone]),.01);scene.fog.color.lerp(new THREE.Color(SKY[G.zone]),.01);sun.intensity+=((G.zone>2?1:2.2-G.zone*.4)-sun.intensity)*.01}
+
+/* ---------- boss: Zeus. Phase 1 charge, lightning, close strike; phase 2 (Roi de l'Olympe): shield, flight + rain of bolts, storm ---------- */
+const BOSS_COL={charge:'#ff3020',bolts:CYAN,strike:'#ffffff',shield:'#ffe14d',fly:'#bff8ff',storm:'#9df'};
+function spawnBoss(x,z){const R=makeZeus(),r={ch:R,x,z,face:-Math.PI/4,hp:340,max:340,boss:1,base:'#000000',state:'idle',st:0,cd:80,kx:0,kz:0};R.root.position.set(x,0,z);play(R,'Idle_Loop');robots.push(r);
+  if(live())msg('ZEUS EST PROTÉGÉ',live()+' puits encore actifs · ses dégâts reçus sont réduits');G.msgT=120;return r}
+function bossDmg(r){if(r.state==='shield'||r.state==='fly'){spark(r.x,2,r.z,6,'#ffe14d',4,.4);return 0}return Math.max(.25,1-.25*live())}
+function endAtk(r){r.state='idle';r.st=0;r.cd=rand(45,80)*(r.p2?.7:1);unflash(r);r.ch.root.position.y=0;r.rain=[];if(r.sh){scene.remove(r.sh);r.sh=null}}
+const mark=(x,z)=>fxMesh(new THREE.RingGeometry(1.1,1.4,32),CYAN,[x,.06,z],.8).rotation.x=-Math.PI/2;
+const strike=(x,z,dmg)=>{bolt(x,16,z,x,0,z,'#fff7b0',.3);bolt(x+rand(-1,1),16,z,x,0,z,CYAN,.3);spark(x,.3,z,8,CYAN);if(Math.hypot(P.x-x,P.z-z)<1.5&&P.y<1.5)hurtPlayer(dmg,0,0,null)};
+function bossAI(r){const R=r.ch,S=r.state;if(S==='down')return;
+  if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
+  const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1,face=()=>r.face=Math.atan2(dx,dz);
+  for(const q of r.rain||[])if(q[2]===r.st)strike(q[0],q[1],11); // bolts announced by a ring 30 frames earlier
+  if(!r.p2&&r.hp<r.max/2&&S==='idle'){r.p2=1;r.state='storm';r.st=0;flash(R,'#9df');msg('ROI DE L’OLYMPE !','Bouclier, vol et tempête');G.msgT=150;scene.background.set('#2a3050');return}
+  if(r.stun>0&&S!=='fly'){r.stun=Math.min(r.stun,30)-1;play(R,'Idle_Loop');if(r.stun===0)endAtk(r);keep(r);return}
+  if(!BOSS_COL[S])r.state='idle';
+  if(r.state==='idle'){face();r.cd--;if(P.hp<=0){play(R,'Idle_Loop');return}
+    if(d>2.4){r.x+=dx/d*(r.p2?3:2.4)*DT;r.z+=dz/d*(r.p2?3:2.4)*DT;play(R,'Walk_Loop')}else play(R,'Idle_Loop');
+    if(r.cd<=0){const m=d<2.6?(r.p2&&Math.random()<.4?'shield':'strike'):r.p2?['bolts','fly','storm','charge'][Math.random()*4|0]:Math.random()<.5?'bolts':'charge';Object.assign(r,{state:m,st:0,hit:0});flash(R,BOSS_COL[m]);
+      if(m==='bolts'){r.marks=[[P.x,P.z]];for(let i=0;i<(r.p2?3:1);i++)r.marks.push([P.x+rand(-3,3),P.z+rand(-3,3)]);for(const [x,z] of r.marks)mark(x,z);play(R,'Spell_Simple_Enter',{once:true})}
+      if(m==='shield'){r.sh=new THREE.Mesh(new THREE.SphereGeometry(1.8,20,14),fieldM('#ffe14d',.25));scene.add(r.sh)}
+      if(m==='strike')play(R,'Sword_Attack',{once:true})}}
+  else if(S==='bolts'){if(r.st===40){play(R,'Spell_Simple_Shoot',{once:true});G.shake=.3;for(const [x,z] of r.marks)strike(x,z,14)}if(r.st>=65)endAtk(r)}
+  else if(S==='strike'){face();if(r.st===16&&d<2.8)hurtPlayer(14,dx/d,dz/d,r);if(r.st>=40)endAtk(r)}
+  else if(S==='shield'){r.sh.position.set(r.x,1.4,r.z);if(r.st>=90){G.shake=.3;fxMesh(new THREE.RingGeometry(2.6,3,40),'#ffe14d',[r.x,.06,r.z],.4,null,.85).rotation.x=-Math.PI/2;if(d<3&&P.y<.4)hurtPlayer(12,dx/d,dz/d,null);endAtk(r)}}
+  else if(S==='fly'){ // rises out of reach and rains bolts, then lands with a shockwave
+    R.root.position.y=Math.min(4,r.st*.1);play(R,'Spell_Simple_Idle_Loop');
+    if(r.st%35===10&&r.st<150){const x=P.x+rand(-1,1),z=P.z+rand(-1,1);mark(x,z);(r.rain||(r.rain=[])).push([x,z,r.st+30])}
+    if(r.st>=170){R.root.position.y=Math.max(0,4-(r.st-170)*.3);if(r.st===184){G.shake=.5;fxMesh(new THREE.RingGeometry(3,3.4,48),'#9df',[r.x,.06,r.z],.4,null,.85).rotation.x=-Math.PI/2;if(d<3.4&&P.y<.4)hurtPlayer(12,dx/d,dz/d,null);endAtk(r)}}}
+  else if(S==='storm'){if(r.st%12===0&&r.st<120){const [u]=toUW(r.x,r.z),[x,z]=fromUW(clamp(u+rand(-10,10),79,99),rand(-4.5,4.5));mark(x,z);(r.rain||(r.rain=[])).push([x,z,r.st+30])} // marked spots across the room
+    if(r.st%12===0&&r.st>=24&&r.st<144)G.shake=.15;if(r.st>=150)endAtk(r)}
+  else if(S==='charge'){if(r.st<=5)face();
+    if(r.st===5){r.dx=dx/d;r.dz=dz/d;fxMesh(new THREE.BoxGeometry(.3,.02,16),'#ff3020',[r.x+r.dx*8,.06,r.z+r.dz*8],.6,null,.6).rotation.y=r.face}
+    if(r.st===30)play(R,'Sprint_Loop');
+    if(r.st>=30){const x0=r.x,z0=r.z;r.x+=r.dx*16*DT;r.z+=r.dz*16*DT;keep(r);if(r.st%3===0)bolt(r.x,1.5,r.z,r.x-r.dx,1,r.z-r.dz,'#bff8ff',.1);
+      if(!r.hit&&Math.hypot(P.x-r.x,P.z-r.z)<1.5&&P.y<1.2){r.hit=1;hurtPlayer(16,r.dx,r.dz,r)}if(Math.hypot(r.x-x0,r.z-z0)<.01||r.st>75)endAtk(r)}
+    return}
+  keep(r)}
+function bossDown(r){r.state='down';r.st=0;if(r.sh)scene.remove(r.sh);r.ch.root.position.y=0;play(r.ch,'Crouch_Idle_Loop');flash(r.ch,'#000000');G.shake=.5;for(const o of robots)if(o!==r&&alive(o))kill(o);
+  Object.assign(P,{state:'idle',y:0,vy:0,kx:0,kz:0});startCine(ending(r))}
+
+/* ---------- ending: lightning duel (V1 ending for Thunderstruck), Zeus jailed, sunrise over the city ---------- */
+function ending(Z){let beam;return {len:900,u(t){const zp=V3().set(Z.x,1.5,Z.z),pp=V3().set(P.x,1.5,P.z);this.camU=(toUW(P.x,P.z)[0]+toUW(Z.x,Z.z)[0])/2;
+    if(t===1){P.face=Math.atan2(Z.x-P.x,Z.z-P.z);play(H,'Idle_Loop')}
+    if(t===20)say('ZEUS','Un mortel… a vaincu le roi des dieux ? Non ! Ma foudre n’a pas dit son dernier mot !','#fff7b0');
+    if(t===140){say();play(Z.ch,'Spell_Simple_Shoot');play(H,'Spell_Simple_Shoot')}
+    if(t>=140&&t<330){const k=.5+.25*Math.sin((t-140)/40)*(1-(t-140)/190)-(t>280?(t-280)/50*.5:0),mid=zp.clone().lerp(pp,1-k); // the clash point drifts, then Zeus' bolt is pushed back
+      if(t%2===0){bolt(pp.x,pp.y,pp.z,mid.x,mid.y,mid.z,CYAN,.06);bolt(zp.x,zp.y,zp.z,mid.x,mid.y,mid.z,'#fff7b0',.06);spark(mid.x,mid.y,mid.z,3,'#ffffff',4,.3)}G.shake=.1;if(t%4===0)aura()}
+    if(t===200)say('THUNDERSTRUCK','La foudre, c’est moi qui la tiens maintenant !',CYAN);
+    if(t===330){say();glow.position.copy(zp);glow.intensity=90;G.shake=.8;spark(zp.x,zp.y,zp.z,50,CYAN,8,.8);play(Z.ch,'Death01',{once:true});play(H,'Idle_Loop')}
+    if(t===400)say('','Privé de sa foudre, Zeus fut enfermé dans les geôles du Tartare.');
+    if(t>=400&&t<520){scene.background.lerp(new THREE.Color('#ffd8a0'),.03);sun.intensity+=(2.4-sun.intensity)*.05}
+    if(t===520)say('THUNDERSTRUCK','On rentre à la maison.',CYAN);
+    if(t===620)say('','Le soleil se leva sur la ville. Ses nouveaux protecteurs veillaient.');
+    fade(t>=720&&t<780?(t-720)/60:t>=780?1:0);if(t===780){say();msg('FIN','Merci d’avoir joué à Mythic Brawl')}},
+  end(){location.href='../index.html'}}}
+
+/* ---------- intro: the golden gates open on the city ---------- */
+const intro={len:220,camU:6,u(t){if(t===1){[P.x,P.z]=fromUW(3,0);P.face=Math.PI*.75;play(H,'Idle_Loop')}fade(1-t/40);
+    if(t===40)say('','Les portes d’or s’ouvrirent sur la cité des dieux. Quelque part, Zeus attendait sur son trône.');if(t===140)say('THUNDERSTRUCK','Zeus est le dernier. Allons-y.',CYAN)}};
+
+const MUSIC={bpm:112,root:41,bass:'0 . . 0 . . 0 . 5 . . 5 . . 5 . 3 . . 3 . . 3 . 7 . . 7 . 5 . .',
+  lead:'24 . . 28 . . 31 . 36 . . . 35 . 31 . 29 . . 33 . . 36 . 33 . . . 31 . 29 . 27 . . 31 . . 34 . 39 . . . 38 . 34 . 31 . . 35 . . 38 . 36 . . . . . . .',
+  k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},BOSS_MUSIC={...MUSIC,bpm:140,k:'x.x.x.x.x.x.x.x.',h:'xxxxxxxxxxxxxxxx'};
+start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossDmg,onStrike:hitWells,bossName:'ZEUS',bossColor:['#fff7b0','#d4a82a'],
+  update:t=>{updateDebris();updateSky()}});
+</script>
+</body></html>

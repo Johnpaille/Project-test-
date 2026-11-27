@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3,makeAres}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 /* ---------- SkyCell: 4 zones along the screen-right axis ---------- */
 const ZONES=[
@@ -159,9 +159,7 @@ function bossAI(r){const R=r.ch,S=r.state;
 
 /* ---------- Ares' portal scene (V1 portalCut): he steps out of a fire portal, drags three prisoners in and leaves; the hero follows ---------- */
 const put=(o,u,w)=>{[o.x,o.z]=fromUW(u,w)},FACE_R=Math.PI*.75,FACE_L=-Math.PI/4,PU=95,PW=1;
-function makeAres(){const R=makeChar(ual,2.4/HEADY,()=>'#ffffff');dress(R,{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'});bulk(R,1.3);R.root.updateMatrixWorld(true);
-  const hand=R.bone('DEF-handR'),p=hand.getWorldPosition(V3()),dir=p.clone().sub(R.bone('DEF-forearmR').getWorldPosition(V3())).normalize(),blade=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,1.3),glowM('#ff8a2a'));
-  blade.geometry.translate(0,0,.7);blade.position.copy(p);blade.lookAt(p.clone().add(dir));scene.add(blade);hand.attach(blade);return R}
+
 function portalCine(){const portal=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,.18,10,40),glowM('#ff6a20')),disc=new THREE.Mesh(new THREE.CircleGeometry(1.5,40),fieldM('#a040ff',.55));
   portal.add(ring,disc);portal.position.set(PU,2,PW);portal.scale.setScalar(.01);LV.add(portal);
   let A,cast=[];const [px,pz]=fromUW(PU,PW),A0={x:0,z:0};
@@ -184,8 +182,7 @@ function portalCine(){const portal=new THREE.Group(),ring=new THREE.Mesh(new THR
     if(t===470){say();play(H,'Sprint_Loop')}
     if(t>470){const [u,w]=toUW(P.x,P.z);put(P,Math.min(PU,u+.2),w+(PW-w)*.1)}
     fade(t>=490?(t-490)/30:0)},
-  end(){for(const r of cast){scene.remove(r.ch.root);robots.splice(robots.indexOf(r),1)}if(A)A.root.visible=false;LV.remove(portal);put(P,86,1.5);play(H,'Idle_Loop');
-    msg('À SUIVRE…','Niveau 4 · Temple en ruines · Entrée pour rejouer')}}}
+  end(){location.href='temple.html'}}}
 
 /* ---------- music: tense sci-fi arpeggios, D minor (Dm Bb C A) ---------- */
 const CH=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-1,2]],MUSIC={bpm:118,root:38,

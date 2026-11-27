@@ -102,7 +102,7 @@ const GANG={v:{look:()=>({jacket:pick(['#5a5f6a','#3d5a3a','#6a3a3a']),tee:'#2a2
 const RA={Walking:'Jog_Fwd_Loop',Idle:'Idle_Loop',Punch:'Punch_Cross',Death:'Death01',Dance:'Dance_Loop',Hit:'Hit_Chest'}; // generic action names -> UAL clips
 function spawnGang(x,z,kind='v'){const K=GANG[kind],R=makeChar(ual,(K.h||1.85)/HEADY,()=>'#ffffff');dress(R,K.look());if(K.bulk)bulk(R,K.bulk);
   for(const [a,c] of Object.entries(RA))R.acts[a]=R.acts[c];
-  const r={ch:R,x,z,face:0,hp:K.hp,state:'walk',st:0,cd:rand(40,90),kx:0,kz:0,spd:K.spd,dmg:K.dmg,heavy:K.heavy};R.root.position.set(x,0,z);play(R,'Walking');robots.push(r);return r}
+  const r={ch:R,x,z,face:0,hp:K.hp,state:'walk',st:0,cd:rand(40,90),kx:0,kz:0,spd:K.spd,dmg:K.dmg,heavy:K.heavy,gun:K.gun};R.root.position.set(x,0,z);play(R,'Walking');K.make?.(r);robots.push(r);return r}
 // Deadeye: sharpshooter of The Beast's gang. Returns the character and the crossbow tip (for the laser sight and bolts).
 const DEADEYE={jacket:'#4a4f58',tee:'#2a2a2a',pants:'#5a3a1a',boots:'#2a1a10',hair:'#111111'};
 function makeDeadeye(){const R=makeChar(ual,1.95/HEADY,()=>'#ffffff');dress(R,DEADEYE);R.root.updateMatrixWorld(true);
@@ -112,6 +112,22 @@ function makeDeadeye(){const R=makeChar(ual,1.95/HEADY,()=>'#ffffff');dress(R,DE
   return {ch:R,tip}}
 const laserSight=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(),V3()]),new THREE.LineBasicMaterial({color:'#ff2020'}));laserSight.visible=false;scene.add(laserSight);
 function aimLaser(from,to){laserSight.visible=!!from;if(from)laserSight.geometry.setFromPoints([from,to])} // aimLaser() hides it
+// gods: Ares (bronze skin, gold armour, fire sword) and Zeus (white robes and beard). A glowing blade in the right hand, along the forearm.
+function handBlade(R,len,col){R.root.updateMatrixWorld(true);const hand=R.bone('DEF-handR'),p=hand.getWorldPosition(V3()),dir=p.clone().sub(R.bone('DEF-forearmR').getWorldPosition(V3())).normalize(),
+  b=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,len),glowM(col));b.geometry.translate(0,0,len/2+.05);b.position.copy(p);b.lookAt(p.clone().add(dir));scene.add(b);hand.attach(b);return b}
+function makeAres(){const R=makeChar(ual,2.4/HEADY,()=>'#ffffff');dress(R,{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'});bulk(R,1.3);R.blade=handBlade(R,1.3,'#ff8a2a');return R}
+function makeZeus(){const R=makeChar(ual,2.5/HEADY,()=>'#ffffff');dress(R,{jacket:'#eeeeee',tee:'#d4a82a',pants:'#eeeeee',boots:'#d4a82a',hair:'#f4f4f4'});bulk(R,1.2);
+  const hb=R.bone('DEF-head'),hp=hb.getWorldPosition(V3()),beard=new THREE.Mesh(new THREE.BoxGeometry(.22,.26,.14),toon('#f4f4f4'));beard.position.set(hp.x,hp.y-.05,hp.z+.1);scene.add(beard);hb.attach(beard);
+  R.bolt=handBlade(R,.9,'#fff7b0');return R}
+// Pegasus, built from primitives facing +z; g.wings flap (rotate z), g.legs
+function makePegasus(){const g=new THREE.Group(),W=toon('#f4f4f8'),gold=toon('#d4a82a'),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+  add(new THREE.CapsuleGeometry(.45,1.5,6,12),W,0,1.3,0).rotation.x=Math.PI/2;const neck=add(new THREE.CapsuleGeometry(.22,.7,4,8),W,0,1.9,.95);neck.rotation.x=.6;
+  add(new THREE.BoxGeometry(.3,.32,.65),W,0,2.3,1.35);add(new THREE.BoxGeometry(.08,.5,.6),gold,0,2.05,.75); // head, golden mane
+  g.legs=[[-.25,.7],[.25,.7],[-.25,-.7],[.25,-.7]].map(([x,z])=>add(new THREE.CylinderGeometry(.09,.07,1,8),W,x,.55,z));
+  const tail=add(new THREE.ConeGeometry(.15,.8,8),gold,0,1.2,-1.2);tail.rotation.x=-2.2;
+  g.wings=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.35,1.6,.1);const w=new THREE.Mesh(new THREE.BoxGeometry(1.8,.06,.9),W);w.position.x=s*.95;w.castShadow=true;p.add(w);
+    const tip=new THREE.Mesh(new THREE.BoxGeometry(.6,.07,.92),gold);tip.position.x=s*1.6;p.add(tip);g.add(p);p.s=s;return p});
+  g.flap=t=>{for(const p of g.wings)p.rotation.z=p.s*(.25+.45*Math.sin(t/7))};scene.add(g);return g}
 // metro car of the Steel City elevated line, built along local x (use it inside LV); roof top at y = hgt
 function metroCar(len,wid=2.6,hgt=2.6){const g=new THREE.Group(),add=(w,h,d,c,x,y,z=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m};
   add(len,hgt*.8,wid,toon('#b9c2cc'),0,hgt*.55);add(len,hgt*.05,wid*.96,toon('#8a929c'),0,hgt*.975);add(len+.02,hgt*.07,wid+.02,toon('#c0392b'),0,hgt*.33);
@@ -353,7 +369,7 @@ function updateWaves(){if(G.msgT>0&&--G.msgT===0&&!G.over)msg('');
   if(G.over||P.hp<=0)return;
   if(G.fighting){if(robots.some(alive))return;G.fighting=false;G.cleared=G.zone;msg('ZONE SÉCURISÉE','→');G.msgT=90}
   else{const n=G.cleared+1,N=ZONES[n];{if(N&&!N.seen&&toUW(P.x,P.z)[0]>N.u0+4){G.zone=n;N.seen=1;msg(N.name,N.hint);G.msgT=150;
-      for(let i=robots.length;i--;)if(robots[i].pris){scene.remove(robots[i].ch.root);robots.splice(i,1)}
+      for(let i=robots.length;i--;)if(robots[i].pris&&!robots[i].stay){scene.remove(robots[i].ch.root);robots.splice(i,1)}
       document.getElementById('wave').textContent='ZONE '+(n+1)+'/'+ZONES.length;
       G.fighting=true;if(N.boss)L.spawnBoss(...fromUW(N.u0+14,0));else for(const [u,w,k] of N.wave)L.spawn(...fromUW(N.u0+u,w),k)}}}
   const Z=ZONES[G.zone];if(G.fighting){UB[0]=Z.u0+.6;UB[1]=Z.u1-.6}else{UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[Math.min(G.cleared+1,ZONES.length-1)].u1-.6}
@@ -376,7 +392,7 @@ function step(){
   pollInput();if(pressed('back'))location.href='../index.html';
   if(G.over&&!G.cine&&keys.enter)location.reload();
   if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic);
-  if(G.cine)updateCine();else{updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
+  if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
   H.mixer.update(DT);for(const r of robots)r.ch.mixer.update(DT);
@@ -422,5 +438,5 @@ function start(level){L=level;music(L.music);if(L.intro)startCine(L.intro);ZONES
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser};
+  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,handBlade,makePegasus,held};
 };

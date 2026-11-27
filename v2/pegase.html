@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mythic Brawl V2 · Vers l'Olympe</title>
+<script src="models/ual1.js"></script>
+<script src="engine.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body style="margin:0;background:#0a0820">
+<div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0a0820">Chargement des modèles 3D…</div>
+<script type="module">
+// Level 6, Vers l'Olympe: short shoot'em up on Pegasus. The flight replaces the beat'em up moves: move freely, J fires lightning straight ahead.
+// shortcut: keeps the iso camera (the design doc asks for a rail camera behind Pegasus).
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,keep,msg,G,start,say,fade,startCine,V3,GANG,makePegasus,held,pressed,spawnGang}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+
+scene.background.set('#a8c0e8');scene.fog.color.set('#c8d8f0');scene.fog.near=40;scene.fog.far=110;hemi.color.set('#ffffff');hemi.groundColor.set('#8a90b0');hemi.intensity=1.3;sun.color.set('#fff0d0');sun.intensity=2;
+const ZONES=[
+  {u0:0,u1:30,name:'HARPIES',hint:'J (maintenu) : tir de foudre droit devant · déplace-toi librement',wave:[[20,-3,'hp'],[22,3,'hp'],[26,0,'hs'],[24,-1,'hp']]},
+  {u0:40,u1:70,name:'CHAMP DE DÉBRIS',hint:'Les rochers flottants foncent sur toi : tire dessus ou esquive',wave:[[20,-3,'hp'],[24,3,'hs'],[26,0,'hp'],[22,2,'hs']]},
+  {u0:80,u1:110,name:'L’ORAGE DE ZEUS',hint:'Les cercles bleus annoncent la foudre : sors-en',wave:[[20,-3,'hs'],[22,3,'hs'],[25,0,'hp'],[23,-2,'hp'],[26,2,'hp']]}];
+// harpies: feathered, winged; 'hs' throws feathers from afar
+const wings=r=>{const sp=r.ch.bone('DEF-spine003'),p=sp.getWorldPosition(V3());for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.BoxGeometry(1.2,.05,.5),toon('#6a4a7a'));w.position.set(p.x+s*.7,p.y+.1,p.z-.15);w.rotation.z=s*.3;scene.add(w);sp.attach(w)}};
+GANG.hp={look:()=>({jacket:'#6a4a7a',tee:'#8a6a9a',skin:'#c8a088',pants:'#4a3a5a',boots:'#d4a82a',hair:'#3a2a4a'}),hp:26,spd:3.6,dmg:7,make:wings};
+GANG.hs={look:()=>({jacket:'#4a5a8a',tee:'#6a7aaa',skin:'#c8a088',pants:'#3a3a5a',boots:'#d4a82a',hair:'#2a2a3a'}),hp:22,spd:2.4,dmg:6,gun:1,make:wings};
+
+/* ---------- sky: sea of clouds below, floating columns, golden gates at the end ---------- */
+const canvasTex=(w,h,draw,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t};
+const cloudT=canvasTex(256,256,g=>{g.fillStyle='#e8eef8';g.fillRect(0,0,256,256);for(let i=0;i<40;i++){const x=Math.random()*256,y=Math.random()*256,r=g.createRadialGradient(x,y,0,x,y,40);r.addColorStop(0,'rgba(255,255,255,.9)');r.addColorStop(1,'rgba(200,210,235,0)');g.fillStyle=r;g.fillRect(0,0,256,256)}},20,3);
+const sea=lb(200,.2,40,toon('#ffffff',{map:cloudT}),70,-6,0);
+const marble=toon('#f0ece4'),gold=toon('#d4a82a'),cloudM=toon('#ffffff');
+for(let i=0;i<40;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(rand(1.5,3.5),12,8),cloudM);c.scale.y=.45;c.position.set(rand(-5,150),rand(-5.5,-4),rand(-14,14));noInk(c);LV.add(c)}
+for(let u=6;u<140;u+=rand(8,14)){const w=Math.random()<.5?rand(-14,-8):rand(8,12),h=rand(4,9);lc(.7,h,marble,u,-5+h/2,w);lb(1.8,.4,1.8,gold,u,-5+h+.2,w)}
+const doors=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(126,0,s*4);LV.add(g);const d=lb(1,7,4,gold,0,3.5,-s*2);g.add(d);return g});for(const s of [-1,1])lc(.8,10,gold,126,4,s*4.6);lb(1.6,1,10.6,gold,126,9.2,0);
+const gates=[];
+
+/* ---------- flight: Pegasus carries the hero; free move on the plane, auto-advance between fights, J fires ---------- */
+const Pg=makePegasus(),FACE_R=Math.PI*.75,shots=[];let cool=0;
+function player(){
+  if(P.inv>0&&--P.inv===0)flash(H,'#000000');
+  if(P.hp<=0){if(pressed('attack'))location.reload();return}
+  const dx=(held('right')?1:0)-(held('left')?1:0),dz=(held('down')?1:0)-(held('up')?1:0); // screen right = +u, screen down = +w
+  let [u,w]=toUW(P.x,P.z);u+=(dx*6+(G.fighting?0:5))*DT;w+=dz*6*DT;
+  if(P.kx){P.x+=P.kx*DT;P.z+=P.kz*DT;P.kx*=.85;P.kz*=.85;if(Math.abs(P.kx)+Math.abs(P.kz)<.05)P.kx=P.kz=0;[u,w]=toUW(P.x,P.z)}
+  [P.x,P.z]=fromUW(u,w);keep(P);P.face=FACE_R;P.state='idle';
+  if(--cool<=0&&held('attack')){cool=9;const [x,z]=fromUW(u+.8,w),m=new THREE.Mesh(new THREE.BoxGeometry(.7,.12,.12),glowM('#bff8ff'));m.position.set(x,1.3,z);m.rotation.y=FACE_R+Math.PI/2;scene.add(m);shots.push({m,t:0})}
+  play(H,'Crouch_Idle_Loop')}
+const [fx,fz]=fromUW(1,0);
+function updateShots(){for(let i=shots.length;i--;){const s=shots[i],m=s.m;m.position.x+=fx*24*DT;m.position.z+=fz*24*DT;
+  const r=robots.find(r=>alive(r)&&Math.hypot(r.x-m.position.x,r.z-m.position.z)<.9),k=rocks.find(k=>Math.hypot(k.x-m.position.x,k.z-m.position.z)<k.r);
+  if(r)hurtRobot(r,12,fx,fz,3);if(k){k.hp--;spark(k.x,1.2,k.z,6,'#9a8a7a',4,.4);if(k.hp<=0)k.t=999}
+  if(r||k||++s.t>45){scene.remove(m);shots.splice(i,1)}}}
+/* ---------- floating rocks (zone 2) and Zeus' lightning (zone 3) ---------- */
+const rocks=[],strikes=[];
+function updateSky(t){Pg.position.set(P.x,-1.75+.12*Math.sin(t/300),P.z);Pg.rotation.y=FACE_R;Pg.flap(t/16);cloudT.offset.x+=.0008;
+  const [u,w]=toUW(P.x,P.z);
+  if(!G.cine&&G.zone===1&&G.fighting&&G.T%55===0){const [x,z]=fromUW(u+16,clamp(w+rand(-3,3),-5,5)),m=new THREE.Mesh(new THREE.DodecahedronGeometry(.8),toon('#8a7a6a'));m.position.set(x,1,z);scene.add(m);rocks.push({m,x,z,r:1,hp:3,t:0})}
+  for(let i=rocks.length;i--;){const k=rocks[i];k.x-=fx*7*DT;k.z-=fz*7*DT;k.m.position.set(k.x,1,k.z);k.m.rotation.x+=.03;k.m.rotation.y+=.02;
+    if(Math.hypot(P.x-k.x,P.z-k.z)<k.r+.4){hurtPlayer(10,-fx,-fz,null);k.t=999}
+    if(++k.t>240){if(k.t>900)spark(k.x,1,k.z,14,'#9a8a7a',6,.5);scene.remove(k.m);rocks.splice(i,1)}}
+  if(!G.cine&&G.zone===2&&G.fighting&&G.T%80===0){const x=P.x+rand(-1.5,1.5),z=P.z+rand(-1.5,1.5);strikes.push({x,z,t:0});fxMesh(new THREE.RingGeometry(1.2,1.5,32),CYAN,[x,.06,z],.75).rotation.x=-Math.PI/2}
+  for(let i=strikes.length;i--;){const s=strikes[i];if(++s.t===45){bolt(s.x,16,s.z,s.x,0,s.z,'#fff7b0',.3);bolt(s.x+rand(-1,1),16,s.z,s.x,0,s.z,CYAN,.3);G.shake=.25;if(Math.hypot(P.x-s.x,P.z-s.z)<1.5)hurtPlayer(14,0,0,null);strikes.splice(i,1)}}
+  if(G.zone===2&&G.fighting){scene.background.lerp(new THREE.Color('#5a6a8a'),.01);if(G.T%200===0){glow.position.set(P.x+rand(-10,10),8,P.z-10);glow.intensity=40}}
+  if(!G.cine&&G.cleared===2&&u>104&&!G.over){G.over=true;startCine(gatesCine)}}
+
+/* ---------- cutscenes: take-off from the Underworld; Zeus' voice and the golden gates ---------- */
+const intro={len:200,camU:4,u(t){if(t===1){[P.x,P.z]=fromUW(2,0)}fade(1-t/40);if(t===40)say('','Pégase emporta les héros hors des Enfers, vers la cité des dieux.');if(t===130)say('THUNDERSTRUCK','Accroche-toi, on fonce droit sur l’Olympe !',CYAN)}};
+const gatesCine={len:360,u(t){this.camU=120;const [u,w]=toUW(P.x,P.z);[P.x,P.z]=fromUW(Math.min(122,u+.08),w*.97);
+    if(t===10)say('ZEUS','Tu as traversé mon ciel et abattu mon aigle… Soit. Viens mourir au pied de mon trône.','#fff7b0');
+    if(t>=150&&t<230)doors.forEach((d,i)=>d.rotation.y=(i?-1:1)*((t-150)/80)*1.3);if(t===150){say();glow.position.set(...fromUW(127,0).flatMap((v,i)=>i?[4,v]:[v]));glow.intensity=60}
+    fade(t>=300?(t-300)/50:0)},
+  end(){location.href='olympe.html'}};
+
+const MUSIC={bpm:132,root:43,bass:'0 . 0 12 0 . 0 12 -2 . -2 10 -2 . -2 10 -4 . -4 8 -4 . -4 8 -5 . -5 7 -5 . 7 5',
+  lead:'24 . 26 . 28 . 31 . 28 . . . 26 . 24 . 22 . 24 . 26 . 29 . 26 . . . 24 . 22 . 20 . 22 . 24 . 28 . 24 . . . 22 . 20 . 19 . 21 . 23 . 26 . 31 . . . 29 . 26 .',
+  k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'};
+start({music:MUSIC,intro,ZONES,gates,player,spawn:spawnGang,spawnBoss(){},bossAI(){},bossDown(){},BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],
+  update:t=>{updateShots();updateSky(t)}});
+</script>
+</body></html>

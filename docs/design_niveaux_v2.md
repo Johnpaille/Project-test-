@@ -136,6 +136,8 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 - C'est un combat qu'on ne peut pas gagner, qui finit dans la tempête.
 - Il fait passer aux Enfers.
 
+
+**Fait (`v2/temple.html`)** : parvis, nef, autel, sanctuaire ; squelettes, satyres, golem ; 3 otages libérés par une attaque chargée (vie + énergie) ; colonnes fissurées qui tombent du côté opposé au coup ; Arès (combo d’épée, charge ; phase 2 : sol en feu) ; Zeus le renvoie et tend une embuscade intouchable, sa tempête projette le héros aux Enfers. Pas encore : pénalité si on frappe un otage.
 ## 5. Les Enfers
 
 **Rôle** : changement de rythme, niveau de plateformes et d'exploration, et le sauvetage d'un héros.
@@ -164,6 +166,8 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 - Il charge à travers l'arène, puis bondit en provoquant une onde de choc.
 - Chaque tête tombe séparément.
 
+
+**Fait (`v2/enfers.html`)**, en vue isométrique (pas de caméra de côté) : cavernes avec fosses de lave (dégâts, retour au dernier point sûr, ennemis projetés dedans brûlés), rives du Styx (ralentit, mains annoncées), geôles où Hawkees est libéré et combat à tes côtés, Cerbère (souffles feu/glace/ombre, charge, bond et onde, une tête tombe à chaque tiers). Il s’enfuit, Pégase descend. Pas encore : plateformes, barque de Charon, raccourcis par les pouvoirs.
 ## 6. Vers l'Olympe
 
 **Rôle** : niveau de shoot 'em up court (2 à 3 min) à dos de Pégase, en respiration avant la fin.
@@ -184,6 +188,8 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 
 **Fin** : Pégase se pose et les portes d'or s'ouvrent sur le trône de Zeus.
 
+
+**Fait (`v2/pegase.html`)**, en vue isométrique (pas de rail) : vol libre à dos de Pégase, avance automatique entre les vagues, J tire la foudre ; harpies et lanceuses de plumes, rochers flottants, foudre annoncée ; portes d’or et voix de Zeus. Pas encore : tirs propres à Hawkees et Phantom.
 ## 7. L'Olympe
 
 **Rôle** : niveau final.
@@ -214,6 +220,8 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 - Phase 2 (Roi de l'Olympe), sur le toit : bouclier, vol, tempête.
 - **Duel final** : si le joueur est Thunderstruck, une scène de duel foudre contre foudre, fidèle au scénario du jeu de rôle. Avec un autre héros, Thunderstruck vient en renfort pour le coup final.
 
+
+**Fait (`v2/olympe.html`)** : agora, rue des temples (débris annoncés par une ombre), 3 puits de puissance (-25 % de dégâts sur Zeus par puits actif), salle du trône ; ciel qui s’assombrit ; Zeus phase 1 (charge, foudre, coup), phase 2 (bouclier, vol et pluie d’éclairs, tempête) ; fin : duel foudre contre foudre, Zeus enfermé, lever de soleil, FIN. Pas encore : passage sur le toit, variante du duel avec un autre héros.
 ## Ce qu'il faut produire
 
 **Modèles 3D d'ennemis**, aucun n'est encore fait en V2 :

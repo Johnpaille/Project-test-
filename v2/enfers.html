@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mythic Brawl V2 · Les Enfers</title>
+<script src="models/ual1.js"></script>
+<script src="engine.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body style="margin:0;background:#0a0820">
+<div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0a0820">Chargement des modèles 3D…</div>
+<script type="module">
+// Level 5, Les Enfers: lava caverns, the Styx (slows, hands grab), Hawkees freed from a cage and fighting alongside, boss Cerberus (3 heads that fall one by one) -> Pegasus.
+// shortcut: stays in the iso camera (the design doc asks for a side camera for platforming), lava pits stand in for the jumps.
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,dress,spawnGang,V3,GANG,makePegasus}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+
+scene.background.set('#0a0a18');scene.fog.color.set('#0a0a18');scene.fog.near=35;scene.fog.far=80;hemi.color.set('#6a7aa8');hemi.groundColor.set('#3a0a0a');hemi.intensity=1.2;sun.color.set('#ff8a5a');sun.intensity=1.3;
+const ZONES=[
+  {u0:0,u1:26,name:'CAVERNES',hint:'La lave brûle et te renvoie en arrière · projette les ennemis dedans',wave:[[16,-3,'gh'],[18,3,'de'],[21,0,'gh']]},
+  {u0:26,u1:52,name:'RIVES DU STYX',hint:'L’eau du Styx ralentit · des mains surgissent là où l’eau s’éclaire',wave:[[16,-3,'de'],[18,3,'gh'],[20,0,'de'],[2,0,'gh']]},
+  {u0:52,u1:78,name:'GEÔLES D’HADÈS',hint:'Hawkees est enfermé ici : nettoie la salle pour ouvrir sa cage',wave:[[16,-3,'de'],[18,3,'de'],[13,0,'gh'],[20,0,'de']]},
+  {u0:78,u1:100,name:'ANTRE DE CERBÈRE',hint:'Trois têtes, trois souffles : feu, glace, ombre · il bondit, saute l’onde',boss:1}];
+// ghosts (translucent, slow, float), demons (red, fast)
+GANG.gh={look:()=>({jacket:'#9cf',tee:'#bde',skin:'#9cf',pants:'#9cf',boots:'#9cf'}),hp:24,spd:1.8,dmg:8,make:r=>{for(const m of r.ch.mats){m.transparent=true;m.opacity=.55}r.ch.root.position.y=.3}};
+GANG.de={look:()=>({jacket:'#8a1a1a',tee:'#5a0a0a',skin:'#b02a1a',pants:'#3a0a0a',boots:'#1a0a0a',mohawk:'#2a0a0a'}),hp:34,spd:3.4,dmg:7};
+GANG.hk={look:()=>({jacket:'#7a4a22',tee:'#e8d8b8',pants:'#4a4030',boots:'#2a1a10',hair:'#c8541a'}),hp:999};
+
+const canvasTex=(w,h,draw,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t};
+const rockT=canvasTex(128,128,g=>{g.fillStyle='#2a2630';g.fillRect(0,0,128,128);for(let i=0;i<400;i++){g.fillStyle=Math.random()<.5?'#34303c':'#201c26';g.fillRect(Math.random()*128,Math.random()*128,3,3)}},40,5);
+const rock=toon('#3a3442'),dark=toon('#1a1620'),bone=toon('#d8d2bc'),iron=toon('#4a4a58');
+const U0=-2,U1=102,UM=(U0+U1)/2;
+lb(U1-U0,1,13.5,toon('#ffffff',{map:rockT}),UM,-.5,0);lb(1,8,14,rock,U0-.5,4,0);lb(1,8,14,rock,U1+.5,4,0);
+// cavern walls: jagged rock pillars at the back, stalactites, hanging chains, lava glow below the front edge
+for(let u=0;u<U1;u+=3){const h=rand(5,10);lb(rand(2.5,3.5),h,rand(1.5,3),rock,u,h/2,-8+rand(-.4,.4));if(Math.random()<.5)lc(.5,rand(1.5,3),rock,u+1,9,-5+rand(-1,1),{r2:.02}).rotation.x=Math.PI}
+for(let u=4;u<U1;u+=9)for(let k=0;k<6;k++){const c=new THREE.Mesh(new THREE.TorusGeometry(.12,.04,6,10),iron);c.position.set(u,8-k*.22,-4.5);c.rotation.y=k%2*1.57;LV.add(c)}
+lb(U1-U0,.2,3,glowM('#ff4a10'),UM,-1.2,8);for(let u=0;u<U1;u+=12){const [x,z]=fromUW(u,7);const l=new THREE.PointLight('#ff5a20',8,12,1.5);l.position.set(x,1,z);scene.add(l)}
+const souls=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),glowM('#9fffd0'));m.position.set(rand(0,100),rand(2,6),rand(-6,-3));LV.add(m);souls.push(m)}
+const gates=ZONES.slice(1).map(Z=>{const g=new THREE.Group();g.position.x=Z.u0;LV.add(g);lb(.4,2,.4,bone,Z.u0,1,-6.4);lb(.4,2,.4,bone,Z.u0,1,6.2);
+  const beams=new THREE.Group();for(const y of [.5,1.1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,13),glowM('#9fffd0'));m.position.y=y;beams.add(m)}
+  const f=new THREE.Mesh(new THREE.BoxGeometry(.2,1.4,13),fieldM('#9fffd0',.12));f.position.y=.8;beams.add(f);g.add(beams);return {u:Z.u0,beams}});
+
+/* ---------- lava pits (fall = damage, back to the last safe spot; enemies thrown in burn), the Styx (slows, hands grab) ---------- */
+const pits=[[8,2.5,1.4],[14,-2.5,1.6],[21,3.2,1.2],[60,-3,1.4],[72,2.8,1.3],[86,-3.4,1.2],[94,3,1.2]].map(([u,w,r])=>{const [x,z]=fromUW(u,w),m=new THREE.Mesh(new THREE.CircleGeometry(r,24),glowM('#ff5a10'));
+  m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);scene.add(m);const rim=new THREE.Mesh(new THREE.RingGeometry(r,r+.15,24),noInk(new THREE.MeshBasicMaterial({color:'#1a0a08'})));rim.rotation.x=-Math.PI/2;rim.position.set(x,.035,z);scene.add(rim);return {x,z,r,m}});
+const inPit=o=>pits.find(p=>Math.hypot(o.x-p.x,o.z-p.z)<p.r*.85);
+const styx=lb(26,.04,13,fieldM('#2aff9a',.22),39,.02,0);const STYX=[26,52],inStyx=o=>{const u=toUW(o.x,o.z)[0];return u>STYX[0]&&u<STYX[1]};
+let safe=[0,0],px=null,pz=null;const hands=[];
+function updateHazards(t){
+  if(!G.cine&&P.hp>0){
+    if(P.y<.1&&inPit(P)){hurtPlayer(15,0,0,null);P.inv=Math.max(P.inv,30);[P.x,P.z]=safe;spark(P.x,.5,P.z,14,'#ff8a2a',5,.5)}else if(P.y<.1)safe=[P.x,P.z];
+    if(px!==null&&inStyx(P)&&P.y<.1){P.x=px+(P.x-px)*.55;P.z=pz+(P.z-pz)*.55} // wading
+    px=P.x;pz=P.z;
+    if(inStyx(P)&&G.T%100===0){const x=P.x+rand(-1,1),z=P.z+rand(-1,1);hands.push({x,z,t:0});fxMesh(new THREE.CircleGeometry(1.1,20),'#9fffd0',[x,.05,z],.8).rotation.x=-Math.PI/2}}
+  for(let i=hands.length;i--;){const h=hands[i];if(++h.t===45){const arm=fxMesh(new THREE.BoxGeometry(.25,1.4,.25),'#5aff9a',[h.x,.7,h.z],.6,null,.9);spark(h.x,.3,h.z,10,'#9fffd0',4,.5);
+      if(Math.hypot(P.x-h.x,P.z-h.z)<1.2&&P.y<.6)hurtPlayer(10,0,0,null)}if(h.t>45)hands.splice(i,1)}
+  for(const p of pits)p.m.material.color.setHSL(.04,1,.5+.08*Math.sin(t/200+p.x));
+  souls.forEach((s,i)=>{s.position.y+=Math.sin(t/600+i)*.004;s.position.x+=.01;if(s.position.x>100)s.position.x=0})}
+function onKnock(r){if(!r.boss&&inPit(r)){kill(r);spark(r.x,.5,r.z,20,'#ff8a2a',6,.5);r.blow=[0,0,-2];return true}}
+
+/* ---------- Hawkees' cage: opens when the jail is cleared, then he fights at your side ---------- */
+const CAGE=[66,-4.6],cageBars=[];for(let k=0;k<8;k++){const a=k/8*Math.PI*2;cageBars.push(lc(.06,3,iron,CAGE[0]+Math.cos(a)*1,1.5,CAGE[1]+Math.sin(a)*1))}lc(1.2,.2,iron,CAGE[0],3,CAGE[1]);
+const hk=spawnGang(...fromUW(...CAGE),'hk');Object.assign(hk,{ally:Infinity,pris:1,stay:1,state:'cage'});robots.splice(robots.indexOf(hk),1); // outside the robot list until freed
+play(hk.ch,'Idle_Loop');hk.ch.root.rotation.y=Math.PI*.75;
+function updateCage(){if(hk.free||G.cleared<2)return;hk.free=1;for(const b of cageBars)b.visible=false;spark(...[fromUW(...CAGE)].map(([x,z])=>[x,1.5,z])[0],20,'#ff8a2a',5,.6);
+  hk.state='walk';robots.push(hk);startCine(rescue)}
+const rescue={len:260,u(t){this.camU=(toUW(P.x,P.z)[0]+CAGE[0])/2;
+    if(t===1){P.face=Math.atan2(hk.x-P.x,hk.z-P.z);hk.face=P.face+Math.PI;play(hk.ch,'Idle_Loop');play(H,'Idle_Loop')}
+    if(t===10)say('HAWKEES','Le feu ne m’a pas quitté. Toi non plus. Merci.','#ff8a2a');
+    if(t===130)say('THUNDERSTRUCK','On remonte. Zeus nous doit des explications.',CYAN);if(t%5===0&&t>120)spark(hk.x,1.2,hk.z,2,'#ff8a2a',2,.4)}};
+
+/* ---------- boss: Cerberus (primitives). Each head breathes its element; a head falls at 2/3 and 1/3 of his health; charge and leap with a shockwave ---------- */
+const BOSS_COL={breath:'#ffffff',charge:'#ff3020',leap:'#ffb020'},EL=[['#ff6a20','feu'],['#9df','glace'],['#a070ff','ombre']];
+function makeCerberus(){const root=new THREE.Group(),mats=[],m=c=>{const t=toon(c);mats.push(t);return t},add=(geo,c,x,y,z,p=root)=>{const o=new THREE.Mesh(geo,m(c));o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+  add(new THREE.CapsuleGeometry(.8,2,6,12),'#2a2228',0,1.7,0).rotation.x=Math.PI/2;
+  const legs=[[-.55,1],[.55,1],[-.55,-1],[.55,-1]].map(([x,z])=>add(new THREE.CylinderGeometry(.22,.16,1.4,8),'#2a2228',x,.7,z));
+  const tail=add(new THREE.ConeGeometry(.2,1.4,8),'#2a2228',0,2,-1.9);tail.rotation.x=-2;
+  const heads=EL.map(([c],i)=>{const g=new THREE.Group();g.position.set((i-1)*.75,2.4,1.5);root.add(g);add(new THREE.BoxGeometry(.6,.55,.7),'#2a2228',0,0,0,g);add(new THREE.BoxGeometry(.35,.3,.45),'#3a3036',0,-.1,.5,g);
+    for(const s of [-1,1])add(new THREE.SphereGeometry(.07,6,4),c,s*.17,.1,.36,g).material.emissive.set(c);for(const s of [-1,1])add(new THREE.ConeGeometry(.1,.3,6),'#1a1418',s*.2,.38,-.1,g);return g});
+  scene.add(root);return {root,mats,acts:{},mixer:{update(){}},heads,legs}}
+function spawnBoss(x,z){const R=makeCerberus(),r={ch:R,x,z,face:-Math.PI/4,hp:360,max:360,boss:1,base:'#000000',state:'idle',st:0,cd:80,kx:0,kz:0,alive:[0,1,2]};R.root.position.set(x,0,z);robots.push(r);return r}
+function endAtk(r){r.state='idle';r.st=0;r.cd=rand(50,85)*(r.alive.length<3?.8:1);unflash(r);r.ch.root.position.y=0}
+function bossAI(r){const R=r.ch,S=r.state;if(S==='down')return;
+  if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
+  const lost=3-Math.ceil(r.hp/r.max*3);while(3-r.alive.length<lost&&r.alive.length>1){const i=r.alive.splice(Math.random()*r.alive.length|0,1)[0],h=R.heads[i],p=h.getWorldPosition(V3());h.visible=false;
+    spark(p.x,p.y,p.z,26,EL[i][0],6,.6);G.shake=.4;msg('UNE TÊTE TOMBE !','Plus de souffle de '+EL[i][1]);G.msgT=90}
+  const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1,face=()=>r.face=Math.atan2(dx,dz);
+  R.legs.forEach((l,i)=>l.rotation.x=S==='idle'||S==='charge'?Math.sin(r.st/(S==='charge'?3:6)+i*1.6)*.4:0);R.heads.forEach((h,i)=>h.rotation.x=Math.sin(r.st/15+i)*.1);
+  if(r.stun>0){r.stun=Math.min(r.stun,30)-1;if(r.stun===0)endAtk(r);keep(r);return}
+  if(!BOSS_COL[S])r.state='idle';
+  if(r.state==='idle'){face();r.cd--;if(d>4){r.x+=dx/d*2.6*DT;r.z+=dz/d*2.6*DT}
+    if(r.cd<=0){const m=d<6&&Math.random()<.55?'breath':Math.random()<.5?'charge':'leap';Object.assign(r,{state:m,st:0,hit:0});flash(R,BOSS_COL[m]);
+      if(m==='breath'){r.el=r.alive[Math.random()*r.alive.length|0];flash(R,EL[r.el][0])}if(m==='leap'){r.tx=P.x;r.tz=P.z;r.fx=r.x;r.fz=r.z}}}
+  else if(S==='breath'){if(r.st<25)face(); // a cone of the head's element: step out of its line
+    if(r.st>=25&&r.st<75&&r.st%3===0){const h=R.heads[r.el].getWorldPosition(V3()),a=r.face+rand(-.25,.25),v=new THREE.Vector3(Math.sin(a)*9,-1,Math.cos(a)*9);
+      fxMesh(new THREE.SphereGeometry(rand(.2,.4),8,6),EL[r.el][0],[h.x,h.y,h.z],.6,v,.7);
+      const ang=Math.abs(((Math.atan2(dx,dz)-r.face+Math.PI*3)%(Math.PI*2))-Math.PI);if(d<6&&ang<.35&&P.y<1.5)hurtPlayer(r.el===1?5:7,dx/d,dz/d,r)}
+    if(r.el===1&&r.st===75&&d<6&&Math.abs(((Math.atan2(dx,dz)-r.face+Math.PI*3)%(Math.PI*2))-Math.PI)<.35)P.state='hit'; // ice: a short freeze
+    if(r.st>=95)endAtk(r)}
+  else if(S==='charge'){if(r.st<=5)face();
+    if(r.st===5){r.dx=dx/d;r.dz=dz/d;fxMesh(new THREE.BoxGeometry(.4,.02,16),'#ff3020',[r.x+r.dx*8,.06,r.z+r.dz*8],.6,null,.6).rotation.y=r.face}
+    if(r.st>=34){const x0=r.x,z0=r.z;r.x+=r.dx*16*DT;r.z+=r.dz*16*DT;keep(r);
+      if(!r.hit&&Math.hypot(P.x-r.x,P.z-r.z)<2&&P.y<1.2){r.hit=1;hurtPlayer(16,r.dx,r.dz,r)}
+      if(Math.hypot(r.x-x0,r.z-z0)<.01||r.st>80){G.shake=.3;endAtk(r)}}
+    return}
+  else if(S==='leap'){ // shadow on the landing spot, then the shockwave: jump over it
+    if(r.st===1)fxMesh(new THREE.CircleGeometry(1.6,24),'#000000',[r.tx,.05,r.tz],.9,null,.5).rotation.x=-Math.PI/2;
+    if(r.st>=10&&r.st<46){const k=(r.st-10)/36;r.x=r.fx+(r.tx-r.fx)*k;r.z=r.fz+(r.tz-r.fz)*k;R.root.position.y=Math.sin(k*Math.PI)*4}
+    if(r.st===46){R.root.position.y=0;G.shake=.6;fxMesh(new THREE.RingGeometry(3,3.4,48),'#ffb020',[r.x,.06,r.z],.4,null,.85).rotation.x=-Math.PI/2;spark(r.x,.3,r.z,20,'#c8c0b0',6,.5);
+      if(d<3.4&&P.y<.4)hurtPlayer(14,dx/d,dz/d,null)}
+    if(r.st>=70)endAtk(r)}
+  keep(r)}
+// V1: Cerberus is beaten, not killed: he flees, Pegasus comes down for the heroes
+function bossDown(r){r.state='down';r.st=0;flash(r.ch,'#000000');G.shake=.5;for(const o of robots)if(o!==r&&alive(o))kill(o);Object.assign(P,{state:'idle',y:0,vy:0,kx:0,kz:0});startCine(outro(r))}
+function outro(C){let Pg;return {len:420,u(t){this.camU=toUW(P.x,P.z)[0]+2;this.camY=1.4+clamp((t-170)/60,0,1)*1.5;
+    if(t===1){P.face=Math.atan2(C.x-P.x,C.z-P.z);play(H,'Idle_Loop')}
+    if(t>20&&t<120){C.face=Math.PI*.75;const [u,w]=toUW(C.x,C.z);[C.x,C.z]=fromUW(u+.2,w);C.ch.legs.forEach((l,i)=>l.rotation.x=Math.sin(t/3+i*1.6)*.5);if(u>98)C.ch.root.visible=false}
+    if(t===30)say('','Cerbère s’enfuit en gémissant vers les profondeurs.');
+    if(t===150){say();Pg=makePegasus();const [x,z]=fromUW(toUW(P.x,P.z)[0]+3,1);Pg.position.set(x,9,z);Pg.rotation.y=-Math.PI/4}
+    if(Pg){Pg.flap(t);if(t<230)Pg.position.y=Math.max(0,9-(t-150)*.12)}
+    if(t===240)say('HAWKEES','Pégase ! Il vient de l’Olympe… il va nous y conduire.','#ff8a2a');
+    if(t===330){say();play(H,'Jump_Loop')}if(t>330&&t<360){const k=(t-330)/30;P.x+=(Pg.position.x-P.x)*.15;P.z+=(Pg.position.z-P.z)*.15;P.y=Math.sin(k*Math.PI)*1.5+k*1.6}
+    if(t>=360){P.x=Pg.position.x;P.z=Pg.position.z;P.y=1.6;Pg.position.y=(t-360)*.08;P.y+=Pg.position.y}
+    fade(t>=380?(t-380)/40:0)},
+  end(){location.href='pegase.html'}}}
+
+/* ---------- intro: the hero falls into the Underworld ---------- */
+const put=(o,u,w)=>{[o.x,o.z]=fromUW(u,w)};
+const intro={len:240,camU:6,u(t){
+    if(t===1){put(P,3,0);P.y=8;play(H,'Hit_Chest',{once:true})}fade(1-t/30);if(t<=40)P.y=8*(1-t/40);if(t===40){P.y=0;play(H,'Death01',{once:true});G.shake=.5;spark(P.x,.3,P.z,20,'#c8c0b0',6,.5)}
+    if(t===50)say('','Foudroyé par Zeus, le héros s’écrasa au fond des Enfers.');if(t===110)play(H,'Idle_Loop');
+    if(t===140)say('THUNDERSTRUCK','Hawkees est quelque part là-dessous. Tiens bon, j’arrive !',CYAN)},
+  end(){P.y=0;put(P,3,0);play(H,'Idle_Loop')}};
+
+const MUSIC={bpm:84,root:36,bass:'0 . . . 0 . . . 1 . . . 0 . . . 0 . . . 0 . . . -2 . . . -1 . . .',
+  lead:'. . . . 24 . . 25 . . . . 22 . . . . . . . 27 . . 25 . . 24 . 22 . . .',k:'x.......x..x....',s:'........x.......',h:'....x.......x...'},BOSS_MUSIC={...MUSIC,bpm:120,k:'x..x..x.x..x..x.',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'};
+start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,onKnock,bossName:'CERBÈRE',bossColor:['#ff6a50','#a01818'],
+  update:t=>{updateHazards(t);updateCage()}});
+</script>
+</body></html>

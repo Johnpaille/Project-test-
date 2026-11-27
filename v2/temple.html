@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mythic Brawl V2 · Temple en ruines</title>
+<script src="models/ual1.js"></script>
+<script src="engine.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body style="margin:0;background:#0a0820">
+<div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0a0820">Chargement des modèles 3D…</div>
+<script type="module">
+// Level 4, Temple en ruines: skeletons, satyrs, golem, chained hostages (charged attack frees them), columns to topple, boss Ares, then Zeus' ambush -> Underworld.
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,dress,bulk,spawnGang,V3,GANG,makeAres,makeZeus}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+
+// sunset over the ruins
+scene.background.set('#c8706a');scene.fog.color.set('#b0607a');scene.fog.near=45;scene.fog.far=100;hemi.color.set('#ffd0a0');hemi.groundColor.set('#5a3a5a');hemi.intensity=1.1;sun.color.set('#ffb070');sun.intensity=2;
+const ZONES=[
+  {u0:0,u1:26,name:'PARVIS',hint:'Attaque chargée (maintiens J) près d’un otage : elle brise ses chaînes',wave:[[16,-3,'sk'],[18,3,'sk'],[21,0,'sk']]},
+  {u0:26,u1:52,name:'NEF',hint:'Frappe une colonne fissurée : elle tombe sur ceux qui sont derrière',wave:[[16,-3,'sa'],[18,3,'sa'],[20,0,'sk'],[2,1,'sa']]},
+  {u0:52,u1:78,name:'AUTEL',hint:'Le golem encaisse : fais-lui tomber une colonne dessus',wave:[[17,0,'go'],[12,-3,'sk'],[19,3,'sa']]},
+  {u0:78,u1:100,name:'SANCTUAIRE D’ARÈS',hint:'Il fonce sur la ligne rouge : esquive · en phase 2 ses coups enflamment le sol',boss:1}];
+// enemies: the gang kit repainted
+GANG.sk={look:()=>({jacket:'#e8e4d0',tee:'#d8d2bc',skin:'#e8e4d0',pants:'#e8e4d0',boots:'#cfcab4'}),hp:28,spd:2.4,dmg:6};
+const horns=r=>{const hb=r.ch.bone('DEF-head'),p=hb.getWorldPosition(V3());for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.05,.22,8),toon('#e8e0d0'));h.position.set(p.x+s*.08,p.y+.18,p.z);h.rotation.z=-s*.4;scene.add(h);hb.attach(h)}};
+GANG.sa={look:()=>({jacket:'#c8956a',tee:'#c8956a',skin:'#c8956a',pants:'#5a3a1a',boots:'#2a1a0a',hair:'#5a3a1a'}),hp:26,spd:3.3,dmg:6,make:horns};
+GANG.go={look:()=>({jacket:'#6a6a7a',tee:'#7a7a8a',skin:'#7a7a8a',pants:'#4a4a58',boots:'#3a3a48'}),hp:130,spd:1.4,dmg:16,heavy:1,bulk:1.8,h:2.6};
+
+const canvasTex=(w,h,draw,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t};
+const marbleT=canvasTex(256,256,g=>{g.fillStyle='#d8b8a8';g.fillRect(0,0,256,256);g.strokeStyle='#b89888';g.lineWidth=3;for(let i=0;i<=256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}
+  g.strokeStyle='rgba(120,80,80,.25)';g.lineWidth=1;for(let i=0;i<30;i++){g.beginPath();let x=Math.random()*256,y=Math.random()*256;g.moveTo(x,y);for(let k=0;k<4;k++){x+=rand(-30,30);y+=rand(-30,30);g.lineTo(x,y)}g.stroke()}},26,3.3);
+const marble=toon('#e8d4c8'),stone=toon('#b89888'),bronze=toon('#a8742a'),ivy=toon('#4a7a3a'),dark=toon('#3a2a30');
+const U0=-2,U1=102,UM=(U0+U1)/2;
+lb(U1-U0,1,13.5,toon('#ffffff',{map:marbleT}),UM,-.5,0); // temple floor
+lb(1,6,14,stone,U0-.5,3,0);lb(1,6,14,stone,U1+.5,3,0); // end walls
+// back colonnade: some columns broken, ivy, a frieze on top; headless statues; braziers
+for(let u=1;u<U1;u+=4){const h=(u*7%11<3)?rand(2,4):7.5;lc(.45,h,marble,u,h/2,-7.2);lb(1.2,.4,1.2,stone,u,.2,-7.2);if(h>7){lb(1.3,.4,1.3,stone,u,7.7,-7.2)}if(u%3===0)lb(.5,h*.6,.2,ivy,u+.2,h*.35,-6.75)}
+for(const [a,b] of [[-2,40],[56,102]])lb(b-a,1,1.6,stone,(a+b)/2,8.4,-7.2);
+for(const u of [14,46,68]){lb(1.4,1,1.4,stone,u,.5,-5.8);lb(.7,1.4,.5,marble,u,1.7,-5.8);lb(1.2,.35,.4,marble,u,2.4,-5.8)}
+const fires=[];for(const u of [8,30,52,74,84,96])for(const w of [-5.6,5.6]){lc(.12,1.2,bronze,u,.6,w);lc(.4,.25,bronze,u,1.3,w,{r2:.2});fires.push(lc(.25,.6,glowM('#ffb040'),u,1.7,w,{r2:.02,noShadow:1}))}
+for(const u of [8,52,84]){const [x,z]=fromUW(u,0);const l=new THREE.PointLight('#ffa050',10,14,1.5);l.position.set(x,3,z);scene.add(l)}
+// sanctuary: pediment over the altar, Ares' statue
+lb(16,.6,2,stone,89,7.2,-7);for(const s of [-1,1]){const m=lb(8.6,.5,1.9,stone,89+s*3.8,8.4,-7);m.rotation.z=-s*.28}lb(3,1,2,marble,89,.5,-5.5);
+// zone barriers: golden holo field
+const gates=ZONES.slice(1).map(Z=>{const g=new THREE.Group();g.position.x=Z.u0;LV.add(g);lc(.3,2,marble,Z.u0,1,-6.4);lc(.3,2,marble,Z.u0,1,6.2);
+  const beams=new THREE.Group();for(const y of [.5,1.1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,13),glowM('#ffd23a'));m.position.y=y;beams.add(m)}
+  const f=new THREE.Mesh(new THREE.BoxGeometry(.2,1.4,13),fieldM('#ffd23a',.12));f.position.y=.8;beams.add(f);g.add(beams);return {u:Z.u0,beams}});
+function animDecor(t){fires.forEach((f,i)=>{f.scale.y=1+.25*Math.sin(t/70+i*1.7);f.scale.x=f.scale.z=1+.1*Math.sin(t/50+i)})}
+
+/* ---------- hostages (the prisoners Ares took): chained to a stake, freed by a charged attack ---------- */
+const put=(o,u,w)=>{[o.x,o.z]=fromUW(u,w)},FACE_R=Math.PI*.75,FACE_L=-Math.PI/4;
+const hostages=[[20,-4.6],[44,4.4],[70,-4.6]].map(([u,w])=>{const R=makeChar(ual,1.8/HEADY,()=>'#ffffff');dress(R,{jacket:pick(['#3a6a9a','#9a5a3a','#5a8a5a']),tee:'#d8d2c4',pants:'#34405a',boots:'#2a2a2a',hair:'#3a2a1a'});
+  const h={ch:R,x:0,z:0,u,w,chains:[]};put(h,u,w);R.root.position.set(h.x,0,h.z);R.root.rotation.y=FACE_R;play(R,'Crouch_Idle_Loop');
+  lb(.25,2.4,.25,toon('#5a3a2a'),u-.6,1.2,w);for(const y of [.5,1])h.chains.push(...[0,1,2].map(k=>{const c=new THREE.Mesh(new THREE.TorusGeometry(.12,.035,6,12),toon('#8a8a9a'));const [x,z]=fromUW(u-.45+k*.2,w);c.position.set(x,y,z);c.rotation.y=k*1.2;scene.add(c);return c}));return h});
+function pick(a){return a[Math.random()*a.length|0]}
+function updateHostages(){for(const h of hostages){
+  if(!h.free&&P.state==='catk'&&P.st===6&&Math.hypot(P.x-h.x,P.z-h.z)<2.8){h.free=1;h.t=0;for(const c of h.chains){spark(c.position.x,c.position.y,c.position.z,4,'#ffffff',4,.4);scene.remove(c)}
+    play(h.ch,'Dance_Loop');P.hp=Math.min(100,P.hp+25);P.en=Math.min(100,P.en+30);msg('OTAGE LIBÉRÉ','+25 vie · +30 énergie');G.msgT=90}
+  if(h.free&&++h.t>80&&h.ch.root.visible){if(h.t===81){play(h.ch,'Sprint_Loop');h.ch.root.rotation.y=FACE_L}put(h,toUW(h.x,h.z)[0]-.15,h.w);h.ch.root.position.set(h.x,0,h.z);if(h.t>200)h.ch.root.visible=false}}}
+
+/* ---------- cracked columns: strike one and it falls away from you, crushing whoever is in its path (you too) ---------- */
+const cols=[[10,3],[36,-3],[47,3],[60,-2.5],[66,3]].map(([u,w])=>{const g=new THREE.Group();g.position.set(u,0,w);LV.add(g);const c=lc(.45,5.5,marble,0,2.75,0);g.add(c,lb(1.1,.35,1.1,stone,0,.17,0));
+  g.add(lb(.06,2.5,.5,dark,.4,3,0));return {g,u,w,st:-1}}); // dark crack line
+function hitCols(reach,fx_,fz){for(const c of cols){if(c.st>=0)continue;const [x,z]=fromUW(c.u,c.w),dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,dz);if(d>reach+.6||(d>.7&&(dx*fx_+dz*fz)/d<.45))continue;
+  c.st=0;c.dir=Math.sign(c.u-toUW(P.x,P.z)[0])||1;spark(x,1.5,z,8,'#e8d4c8',4,.4)}}
+function updateCols(){for(const c of cols){if(c.st<0||c.st>200)continue;c.st++;
+  if(c.st<25)c.g.rotation.z=Math.sin(c.st)*.03; // wobble
+  else if(c.st<45)c.g.rotation.z=-c.dir*Math.PI/2*((c.st-25)/20)**2;
+  if(c.st===45){G.shake=.4;for(let k=1;k<5;k++){const [x,z]=fromUW(c.u+c.dir*k*1.2,c.w);spark(x,.3,z,6,'#d8c0b0',5,.5)}
+    const inPath=o=>{const [u,w]=toUW(o.x,o.z),k=(u-c.u)*c.dir;return k>.3&&k<5.8&&Math.abs(w-c.w)<1};
+    for(const r of robots)if(alive(r)&&inPath(r))hurtRobot(r,r.boss?30:45,...fromUW(c.dir,0),6,'x');
+    if(inPath(P)&&P.y<1)hurtPlayer(20,...fromUW(c.dir,0),null)}}}
+
+/* ---------- boss: Ares. Sword combo, charge along a red line; phase 2 (Flamme de guerre): every move sets the ground on fire ---------- */
+const BOSS_COL={combo:'#ffffff',charge:'#ff3020'},fireM=fieldM('#ff6a20',.5),flames=[];
+function addFire(x,z){const m=new THREE.Mesh(new THREE.CircleGeometry(1,20),fireM);m.rotation.x=-Math.PI/2;m.position.set(x,.04,z);scene.add(m);flames.push({m,x,z,t:300})}
+function updateFire(){for(let i=flames.length;i--;){const f=flames[i];f.t--;f.m.scale.setScalar(.9+.1*Math.sin(f.t/5));if(f.t%6===0)spark(f.x+rand(-.6,.6),.2,f.z+rand(-.6,.6),1,'#ffb040',2,.4);
+  if(P.y<.3&&Math.hypot(P.x-f.x,P.z-f.z)<1)hurtPlayer(8,0,0,null);if(f.t<=0){scene.remove(f.m);flames.splice(i,1)}}}
+function spawnBoss(x,z){const R=makeAres(),r={ch:R,x,z,face:FACE_L,hp:300,max:300,boss:1,base:'#000000',state:'idle',st:0,cd:70,kx:0,kz:0};R.root.position.set(x,0,z);play(R,'Sword_Idle');robots.push(r);return r}
+function endAtk(r){r.state='idle';r.st=0;r.cd=rand(45,80)*(r.p2?.7:1);unflash(r)}
+function bossAI(r){if(r.zeus)return zeusAI(r);const R=r.ch,S=r.state;if(S==='down')return;
+  if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
+  const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1,face=()=>r.face=Math.atan2(dx,dz);
+  if(!r.p2&&r.hp<r.max/2&&S==='idle'){r.p2=1;r.state='roar';r.st=0;flash(R,'#ff6a20');R.blade.material.color.set('#ff3010');msg('FLAMME DE GUERRE !','Chacun de ses coups enflamme le sol');G.msgT=150;play(R,'Spell_Simple_Enter',{once:true});return}
+  if(r.stun>0){r.stun=Math.min(r.stun,30)-1;play(R,'Idle_Loop');if(r.stun===0)endAtk(r);keep(r);return}
+  if(!BOSS_COL[S]&&S!=='roar')r.state='idle';
+  if(r.state==='idle'){face();r.cd--;if(P.hp<=0){play(R,'Sword_Idle');return}
+    if(d>2.2){const v=r.p2?3.2:2.6;r.x+=dx/d*v*DT;r.z+=dz/d*v*DT;play(R,'Walk_Loop')}else play(R,'Sword_Idle');
+    if(r.cd<=0){const m=d<3.5?'combo':'charge';Object.assign(r,{state:m,st:0,hit:0});flash(R,BOSS_COL[m]);if(m==='charge')play(R,'Sword_Idle')}}
+  else if(S==='roar'){if(r.st===20){G.shake=.4;for(let a=0;a<6.28;a+=1.05)addFire(r.x+Math.cos(a)*2.5,r.z+Math.sin(a)*2.5)}if(r.st>=60)endAtk(r)}
+  else if(S==='combo'){ // three slashes, each with a lunge
+    if(r.st%20===0&&r.st<60){face();play(R,'Sword_Attack',{once:true,speed:1.4});r.x+=dx/d*.5;r.z+=dz/d*.5}
+    if(r.st%20===10&&r.st<60){if(d<2.6)hurtPlayer(10,dx/d,dz/d,r);if(r.p2)addFire(r.x+Math.sin(r.face)*1.6,r.z+Math.cos(r.face)*1.6)}
+    if(r.st>=75)endAtk(r)}
+  else if(S==='charge'){if(r.st<=5)face();
+    if(r.st===5){r.dx=dx/d;r.dz=dz/d;fxMesh(new THREE.BoxGeometry(.3,.02,16),'#ff3020',[r.x+r.dx*8,.06,r.z+r.dz*8],.6,null,.6).rotation.y=r.face}
+    if(r.st===32)play(R,'Sprint_Loop');
+    if(r.st>=32){const x0=r.x,z0=r.z;r.x+=r.dx*15*DT;r.z+=r.dz*15*DT;keep(r);if(r.p2&&r.st%6===0)addFire(r.x,r.z);
+      if(!r.hit&&Math.hypot(P.x-r.x,P.z-r.z)<1.5&&P.y<1.2){r.hit=1;hurtPlayer(16,r.dx,r.dz,r)}
+      if(Math.hypot(r.x-x0,r.z-z0)<.01||r.st>75){G.shake=.25;play(R,'Sword_Attack',{once:true});endAtk(r)}}
+    return}
+  keep(r)}
+
+/* ---------- Zeus' ambush (V1 zeusA): he cannot be hurt; after a while, or when the hero is worn out, his storm throws him into the Underworld ---------- */
+function zeusAI(r){const R=r.ch;r.face=Math.atan2(P.x-r.x,P.z-r.z);R.root.position.y=1.2+.2*Math.sin(r.st/20);play(R,'Spell_Simple_Idle_Loop');
+  if(++r.t>480||P.hp<=24)return startCine(storm(r));
+  if(r.st%70===0){r.marks=[[P.x,P.z],[P.x+rand(-3,3),P.z+rand(-3,3)]];for(const [x,z] of r.marks)fxMesh(new THREE.RingGeometry(1.1,1.4,32),CYAN,[x,.06,z],.7).rotation.x=-Math.PI/2;play(R,'Spell_Simple_Shoot',{once:true})}
+  if(r.st%70===40){G.shake=.3;for(const [x,z] of r.marks){bolt(x,14,z,x,0,z,'#fff7b0',.3);bolt(x+rand(-1,1),14,z,x,0,z,CYAN,.3);if(Math.hypot(P.x-x,P.z-z)<1.5&&P.y<1.5)hurtPlayer(12,0,0,null)}}}
+function bossDmg(r){if(r.zeus){spark(r.x,2,r.z,6,'#fff7b0',4,.4);return 0}return 1}
+function bossDown(r){r.state='down';r.st=0;play(r.ch,'Crouch_Idle_Loop');flash(r.ch,'#000000');G.shake=.5;for(const o of robots)if(o!==r&&alive(o))kill(o);for(const f of flames)scene.remove(f.m);flames.length=0;
+  Object.assign(P,{state:'idle',y:0,vy:0,kx:0,kz:0});startCine(zeusIn(r))}
+function zeusIn(A){let Z;return {len:420,u(t){
+    if(t===1){P.face=Math.atan2(A.x-P.x,A.z-P.z);play(H,'Idle_Loop')}
+    this.camU=(toUW(P.x,P.z)[0]+toUW(A.x,A.z)[0])/2;
+    if(t===20)say('ARÈS','Impossible… battu par un mortel ?!','#ff8a2a');
+    if(t===110){say();scene.background.set('#4a4a6a');scene.fog.color.set('#4a4a6a');sun.intensity=.8;hemi.color.set('#9aa8d8');G.shake=.6;
+      const [x,z]=fromUW(toUW(A.x,A.z)[0]+2,1);bolt(x,16,z,x,0,z,'#fff7b0',.4);bolt(x,16,z,x,0,z,CYAN,.4);glow.position.set(x,2,z);glow.intensity=60;
+      Z=makeZeus();Z.root.position.set(x,1.2,z);Z.root.rotation.y=Math.atan2(P.x-x,P.z-z);play(Z,'Spell_Simple_Idle_Loop')}
+    if(t===140){A.ch.root.visible=false;const i=robots.indexOf(A);if(i>=0)robots.splice(i,1);spark(A.x,1.5,A.z,30,'#fff7b0',6,.6)} // Zeus sends his son away
+    if(t===160)say('ZEUS','Tu oses lever la main sur mon fils ? Approche. Je vais te montrer ce qu’est un dieu.','#fff7b0');
+    if(t>110&&t%3===0&&Z)spark(Z.root.position.x+rand(-.6,.6),2.6,Z.root.position.z+rand(-.6,.6),1,CYAN,2,.3)},
+  end(){if(A.ch.root.visible){A.ch.root.visible=false;const i=robots.indexOf(A);if(i>=0)robots.splice(i,1)}scene.background.set('#4a4a6a');scene.fog.color.set('#4a4a6a');sun.intensity=.8;
+    const p=Z?Z.root.position:new THREE.Vector3(...[fromUW(92,1)].map(([x,z])=>[x,1.2,z])[0]);if(Z)scene.remove(Z.root);
+    const r={ch:makeZeus(),x:p.x,z:p.z,face:0,hp:999,max:999,boss:1,zeus:1,marks:[],base:'#000000',state:'idle',st:0,t:0,kx:0,kz:0};robots.push(r);
+    document.querySelector('#boss b').textContent='ZEUS';document.querySelector('#boss b').style.color='#fff7b0';msg('ZEUS','Il est intouchable : tiens bon !');G.msgT=120}}}
+function storm(Z){return {len:300,u(t){
+    if(t===1){Z.state='cine';say('ZEUS','Assez joué. Que ma foudre t’emporte… jusqu’aux Enfers !','#fff7b0')}
+    this.camU=toUW(P.x,P.z)[0];
+    if(t>60&&t<200&&t%8===0){const x=P.x+rand(-4,4),z=P.z+rand(-4,4);bolt(x,16,z,x,0,z,'#fff7b0',.25);G.shake=.3}
+    if(t===150){bolt(P.x,16,P.z,P.x,1,P.z,'#ffffff',.5);bolt(P.x,16,P.z,P.x,1,P.z,CYAN,.5);play(H,'Hit_Chest',{once:true});glow.position.set(P.x,2,P.z);glow.intensity=80;G.shake=.8}
+    if(t===170)say('THUNDERSTRUCK','Aaargh ! La foudre… se retourne… contre moi…',CYAN);if(t===190)play(H,'Death01',{once:true});
+    fade(t>=230?(t-230)/50:0)},
+  end(){location.href='enfers.html'}}}
+
+/* ---------- intro: out of Ares' portal into the temple ---------- */
+const intro={len:240,camU:6,u(t){
+    if(t===1){put(P,3,0);P.face=FACE_R;play(H,'Jump_Loop');P.y=2}
+    fade(1-t/40);if(t<=25)P.y=2*(1-t/25);if(t===25){P.y=0;play(H,'Jump_Land',{once:true});spark(P.x,.2,P.z,14,'#ff6a20',5,.5)}if(t===60)play(H,'Idle_Loop');
+    if(t===40)say('','Le portail d’Arès s’ouvrait sur un temple en ruines, quelque part entre la Terre et l’Olympe.');
+    if(t===150)say('THUNDERSTRUCK','Les otages ! Tenez bon, j’arrive !',CYAN)},
+  end(){P.y=0;put(P,3,0);play(H,'Idle_Loop')}};
+
+/* ---------- music: hijaz-flavoured mode on D (D Eb F# G A Bb C), slow march ---------- */
+const MUSIC={bpm:100,root:38,bass:'0 . . 0 . . 7 . 0 . . 0 . . 1 . 0 . . 0 . . 7 . 5 . . 4 . . 1 .',
+  lead:'24 . 25 . 28 . 29 . 31 . . . 29 28 25 . 24 . . . 31 . 29 . 28 . 25 . 24 . . . 36 . 34 . 31 . 29 . 31 . . . 29 28 25 . 24 . 25 . 28 . 25 . 24 . . . . . . .',
+  k:'x.....x.x.......',s:'....x.......x...',h:'..x...x...x...x.'},BOSS_MUSIC={...MUSIC,bpm:124,k:'x.x...x.x.x...x.',h:'x.xxx.xxx.xxx.xx'};
+start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossDmg,bossName:'ARÈS',bossColor:['#ff8a2a','#d04010'],onStrike:hitCols,
+  update:t=>{updateHostages();updateCols();updateFire();animDecor(t)}});
+</script>
+</body></html>
