@@ -2,6 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mythic Brawl V2 · Les boss</title>
 <script src="models/ual1.js"></script>
+<script src="models/ubc.js"></script>
 <script>// fresh engine.js on every load: a cached old engine with a new page stalls on the loading screen
 document.write('<script src="engine.js?'+Date.now()+'"><\/script>');
 const showErr=m=>{const l=document.getElementById('load');if(l)l.textContent='Erreur : '+m+' · Ctrl+F5 pour recharger'};
@@ -21,7 +22,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,scene,hemi,toon,fromUW,LV,noInk,glowM,lb,ual,HEADY,makeChar,play,spark,bolt,fx,dress,bulk,V3,makeDeadeye,makeCerberus,makeAres,makeZeus,makeWerewolf,start,G,H,makeIndigo}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,scene,hemi,toon,fromUW,LV,noInk,glowM,lb,ual,HEADY,makeChar,play,spark,bolt,fx,dress,bulk,V3,makeDeadeye,makeCerberus,makeAres,makeZeus,makeWerewolf,start,G,H,makeIndigo,makeUBC}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 scene.background.set('#141228');scene.fog.color.set('#141228');hemi.intensity=1.4;
 lb(60,1,14,toon('#2a2840'),24,-.5,0);for(let u=-3;u<52;u+=6)lb(.08,.02,14,toon('#3a3858'),u,.01,0);
 const BEAST={jacket:'#b07a58',tee:'#b07a58',skin:'#b07a58',pants:'#3a3f52',boots:'#1e1a18',hair:'#1a1412'};
@@ -30,6 +31,7 @@ const EL=[['#ff6a20','feu'],['#9df','glace'],['#a070ff','ombre']];
 const FACE=Math.PI/4,W=-2.4; // facing the camera, a bit behind the walk line
 const human=R=>(R.root.rotation.y=FACE,R);
 const B=[ // name, level, colour, build, animation cycle [clip, once], per-frame extra
+  ['THUNDERSTRUCK','Héros · Universal Base Characters','#3ef0ff',()=>{const R=makeUBC(2.05);dress(R,{jacket:'#1b1d2a',tee:'#1b1d2a',pants:'#1b1d2a',boots:'#0e1a22',skin:'#ffffff',gloves:'#3ef0ff',flatUV:[.1,.39]});return human(R)},[['Idle_Loop'],['Punch_Cross',1],['Sprint_Loop'],['Sword_Attack',1],['Jump_Start',1]]],
   ['THE BEAST','Niveau 1 · Rue de nuit','#ff6a50',()=>{const R=makeChar(ual,2.6/HEADY,()=>'#ffffff');dress(R,BEAST);bulk(R,1.55);return human(R)},[['Idle_Loop'],['Punch_Cross',1],['Crouch_Idle_Loop'],['Sprint_Loop'],['Jump_Start',1]]],
   ['THE BEAST · LOUP-GAROU','Niveau 1 · phase 2','#c040ff',()=>human(makeWerewolf()),[['Idle_Loop'],['Sword_Attack',1],['Jump_Start',1],['Hit_Head',1]]],
   ['DEADEYE','Niveau 2 · Toit du métro','#d8d8d8',()=>human(makeDeadeye().ch),[['Pistol_Idle_Loop'],['Pistol_Reload',1],['Walk_Loop']]],
@@ -44,7 +46,7 @@ const B=[ // name, level, colour, build, animation cycle [clip, once], per-frame
 const bosses=B.map(([name,lvl,col,make,cyc,extra],i)=>{const R=make(),[x,z]=fromUW(4+i*6,W);R.root.position.set(x,0,z);if(cyc[0])play(R,cyc[0][0]);
   const el=document.createElement('div');el.className='lab';el.innerHTML='<b style="color:'+col+'">'+name+'</b>'+lvl;document.body.appendChild(el);return {R,x,z,cyc,extra,el,k:0}});
 const v=V3();H.root.scale.setScalar(1e-4); // the hero only drives the camera here
-start({ZONES:[{u0:0,u1:46,name:'',hint:'',wave:[]}],gates:[],spawn(){},spawnBoss(){},bossAI(){},bossDown(){},BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],
+start({ZONES:[{u0:0,u1:52,name:'',hint:'',wave:[]}],gates:[],spawn(){},spawnBoss(){},bossAI(){},bossDown(){},BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],
   update(){const t=G.T,cam=window.__v2?.cam;
     bosses.forEach((b,i)=>{b.R.mixer.update(DT);b.R.post?.(b.r);if(b.cyc.length&&(t+i*37)%160===0){b.k=(b.k+1)%b.cyc.length;const [c,once]=b.cyc[b.k];play(b.R,c,{once:!!once})}b.extra?.(b,t);
       if(cam){v.set(b.x,3.6,b.z).project(cam);b.el.style.left=(v.x+1)/2*innerWidth+'px';b.el.style.top=(1-v.y)/2*innerHeight+'px';b.el.style.display=v.x<-1.2||v.x>1.2?'none':'block'}})}});
