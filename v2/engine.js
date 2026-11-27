@@ -153,7 +153,7 @@ function metroCar(len,wid=2.6,hgt=2.6){const g=new THREE.Group(),add=(w,h,d,c,x,
 const fx=[];
 function spark(x,y,z,n,col,sp=6,life=.4){const g=new THREE.SphereGeometry(.08,6,4),m=new THREE.MeshBasicMaterial({color:col});
   for(let i=0;i<n;i++){const s=new THREE.Mesh(g,m);s.position.set(x,y,z);s.userData={v:new THREE.Vector3(rand(-sp,sp),rand(0,sp),rand(-sp,sp)),life,max:life};scene.add(s);fx.push(s)}}
-function bolt(x0,y0,z0,x1,y1,z1,col='#bfe8ff',life=.18){sfx('zap');const pts=[],n=10;for(let i=0;i<=n;i++){const k=i/n,j=i&&i<n?.45:0;pts.push(new THREE.Vector3(x0+(x1-x0)*k+rand(-j,j),y0+(y1-y0)*k+rand(-j,j),z0+(z1-z0)*k+rand(-j,j)))}
+function bolt(x0,y0,z0,x1,y1,z1,col='#bfe8ff',life=.18,quiet){if(!quiet)sfx('zap');const pts=[],n=10;for(let i=0;i<=n;i++){const k=i/n,j=i&&i<n?.45:0;pts.push(new THREE.Vector3(x0+(x1-x0)*k+rand(-j,j),y0+(y1-y0)*k+rand(-j,j),z0+(z1-z0)*k+rand(-j,j)))}
   const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col}));l.userData={life,max:life};scene.add(l);fx.push(l)}
 const glow=new THREE.PointLight('#9df',0,12);scene.add(glow);
 // power-up aura: short cyan arcs jumping between random points of the body
@@ -229,7 +229,7 @@ const unflash=r=>flash(r.ch,r.boss?L.BOSS_COL[r.state]||r.base||'#000000':r.ally
 function hurtRobot(r,dmg,nx,nz,kb,src='p'){if(r.hp<=0)return;if(src==='c')L.onLightning?.(r);
   if(src!=='x'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=HERO.perk==='dmg'?2:1.5;kb*=1.3;chainPerk(r,dmg)}P.en=Math.min(100,P.en+6)}
   if(src==='p')bolt(P.x,1.5,P.z,r.x,1.4,r.z,HC);
-  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;sfx(kb>6||r.boss?'heavy':'hit');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':HC,big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);G.hs=Math.max(G.hs,big?6:3);
+  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;if(kb>=1)sfx(kb>6||r.boss?'heavy':'hit');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':HC,big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);G.hs=Math.max(G.hs,big?6:kb>1?3:0);
   if(r.hp<=0){G.hs=10;G.shake=.4}
   if(r.hp<=0){if(r.boss)return L.bossDown(r);if(P.held===r)releaseGrab();r.state='dead';r.st=0;r.ally=0;play(r.ch,'Death',{once:true});return}
   if(r.state==='grabbed')return; // a held robot takes the hit in place
@@ -255,7 +255,7 @@ function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state
   else{const fx_=Math.sin(P.face),fz=Math.cos(P.face),R=HERO.sp==='laser'?14:3.2;if(HERO.sp==='laser')bolt(P.x,1.4,P.z,P.x+fx_*R,1.4,P.z+fz*R,HC,.3);else for(let i=0;i<10;i++){const a=i/10*Math.PI*2;spark(P.x+Math.sin(a)*2,1,P.z+Math.cos(a)*2,3,HC,4)}
     for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,t=dx*fx_+dz*fz;if(HERO.sp==='laser'?t>0&&t<R&&Math.abs(dx*fz-dz*fx_)<.9:Math.hypot(dx,dz)<R)hurtRobot(r,24,Math.sign(dx)||1,Math.sign(dz),HERO.sp==='laser'?5:10,'c')}}}
 // special 2 (M): charged fists for 6 s, every combo hit fires a lightning shot
-function zapFists(){if(P.en<50)return;P.en-=50;P.zap=360;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,2,P.z);glow.intensity=30}
+function zapFists(){if(P.en<50)return;P.en-=50;P.zap=360;P.fists=1;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,2,P.z);glow.intensity=30}
 const proj=[],zapGeo=new THREE.SphereGeometry(.16,8,6),zapMat=new THREE.MeshBasicMaterial({color:HC});zapMat.userData.outlineParameters={visible:false};
 function shootZap(dmg,a=P.face){const m=new THREE.Mesh(zapGeo,zapMat);m.scale.set(1,1,2.5);const fx_=Math.sin(a),fz=Math.cos(a);
   m.position.set(P.x+fx_*.8,1.4,P.z+fz*.8);m.rotation.y=a;scene.add(m);proj.push({m,vx:fx_*16,vz:fz*16,life:50,dmg})}
@@ -263,6 +263,11 @@ function updateProj(){for(let i=proj.length;i--;){const p=proj[i],m=p.m;m.positi
   const r=robots.find(r=>alive(r)&&Math.hypot(r.x-m.position.x,r.z-m.position.z)<.9);
   if(r)hurtRobot(r,p.dmg,Math.sign(p.vx)||0,Math.sign(p.vz)||0,4,'c');
   if(r||--p.life<=0){scene.remove(m);proj.splice(i,1)}}}
+// charged fists: each combo hit is a real lightning strike on the nearest enemy in front
+function zapStrike(dmg){const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face);let best=null,bd=6;
+  for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx_+dz*fz)/d>.5){bd=d;best=r}}
+  if(!best)return bolt(h.x,h.y,h.z,h.x+fx_*3,h.y,h.z+fz*3,HC,.12);
+  bolt(h.x,h.y,h.z,best.x,1.4,best.z,HC,.15);bolt(h.x,h.y,h.z,best.x,1.2,best.z,'#ffffff',.1,1);hurtRobot(best,dmg*1.2,fx_,fz,4,'c')}
 // charged attack (hold J): chain lightning, jumps to neighbours and paralyses them
 function chainLightning(f){const fx_=Math.sin(P.face),fz=Math.cos(P.face),hand=H.bone('DEF-handR').getWorldPosition(new THREE.Vector3());
   let src=null,best=4+(f>1?2:0);for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz);if(dx*fx_+dz*fz>-.5&&d<best){best=d;src=r}}
@@ -345,13 +350,18 @@ function updatePlayer(){G.T++;
     if(P.combo===0&&P.hold>=12&&P.st>=a.hit+3){P.state='hold';P.st=0;P.ch=0;play(H,ANIM.hold,{once:true});return} // held past the first jab: charge up
     if(P.combo===2&&P.st>=a.hit+3&&pressed('jump'))return jump(dir);
     if(P.st<a.hit)P.x+=Math.sin(P.face)*2.5*DT,P.z+=Math.cos(P.face)*2.5*DT;
-    if(P.zap>0){if(P.st===a.hit)shootZap(a.dmg)}else if(P.st>=a.hit&&P.st<a.hit+3)hitRobots(a.reach,a.dmg,a.kb);
+    if(P.zap>0){if(P.st===a.hit)P.fists?zapStrike(a.dmg):shootZap(a.dmg)}else if(P.st>=a.hit&&P.st<a.hit+3)hitRobots(a.reach,a.dmg,a.kb);
     if(P.st>=a.len){if(P.buf&&P.combo<2)startAtk(P.combo+1);else{P.state='idle';P.buf=false}}
   }else if(S==='hold'){face();
     if(!held('attack')){if(P.ch>=CH_MIN){P.state='catk';P.st=0;P.full=P.ch>=CH_FULL;play(H,ANIM.catk,{once:true,speed:1.6})}else P.state='idle';return}
     if(++P.ch===CH_FULL){glow.position.copy(H.bone('DEF-handR').getWorldPosition(new THREE.Vector3()));glow.intensity=25;G.shake=.1}
     if(P.ch%Math.max(2,8-(P.ch/10|0))===0)handArc('DEF-handR');
-  }else if(S==='catk'){if(P.st===6)chainLightning(P.full?1.5:1);if(P.st>=26)P.state='idle';}
+  }else if(S==='catk'){if(P.st===6){if(P.fists){P.state='beam';P.st=0}else chainLightning(P.full?1.5:1)}if(P.st>=26&&P.state==='catk')P.state='idle';}
+  else if(S==='beam'){face(); // charged attack with charged fists: continuous lightning until the fists run out, rooted (aim only), damage every 4 frames
+    if(!(P.zap>0))P.state='idle';else{const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=7;
+      if(P.st%2===0)bolt(h.x,h.y,h.z,h.x+fx_*R,1.3,h.z+fz*R,HC,.06,1);if(P.st%4===0)bolt(h.x,h.y,h.z,h.x+fx_*R,1.3,h.z+fz*R,'#ffffff',.05,1);
+      if(P.st%12===0)sfx('zap');glow.position.copy(h);glow.intensity=18;
+      if(P.st%4===0)for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,t=dx*fx_+dz*fz;if(t>0&&t<R&&Math.abs(dx*fz-dz*fx_)<1.1){hurtRobot(r,3,fx_,fz,.5,'x');if(r.hp>0&&!r.boss)r.stun=Math.max(r.stun||0,8)}}}}
   else if(S==='guard'){
     if(!held('guard'))P.state='idle';
     else if(dir.lengthSq()&&['left','right','up','down'].some(pressed))teleport(dir);
@@ -372,9 +382,9 @@ function updatePlayer(){G.T++;
   if(P.pow>0){P.pow--;if(P.pow%3===0)aura();
     if(HERO.perk==='heal'){if(P.pow%20===0)P.hp=Math.min(100,P.hp+1)}else if(HERO.perk==='zap')P.zap=Math.max(P.zap,2);
     else if(!HERO.perk&&P.pow%40===0){const r=nearestRobot(P.x,P.z,10);if(r){bolt(P.x,1.6,P.z,r.x,1.4,r.z,HC,.2);hurtRobot(r,6,0,0,1,'x')}}} // form perk: static zaps by default
-  if(P.zap>0&&--P.zap%6===0)handArc(P.zap%12?'DEF-handL':'DEF-handR');
+  if(P.zap>0){--P.zap;if(P.fists){if(P.zap%3===0){const h=H.bone(P.zap%6?'DEF-handL':'DEF-handR').getWorldPosition(V3());bolt(h.x,h.y,h.z,h.x+rand(-.6,.6),h.y+rand(-.4,.6),h.z+rand(-.6,.6),HC,.08,1)}}else if(P.zap%6===0)handArc(P.zap%12?'DEF-handL':'DEF-handR')}else P.fists=0;
   document.getElementById('pow').textContent=[P.pow>0&&HERO.form,P.invis>0&&'INVISIBLE',P.zap>0&&!(P.pow>0&&HERO.perk==='zap')&&'POINGS CHARGÉS',P.state==='power'&&P.en>=100&&!(P.pow>0)&&'transformation…'].filter(Boolean).join(' · ');
-  const LOOP={idle:ANIM.idle,walk:ANIM.walk,guard:ANIM.guard,power:ANIM.charge,dash:ANIM.dash};
+  const LOOP={beam:ANIM.guard,idle:ANIM.idle,walk:ANIM.walk,guard:ANIM.guard,power:ANIM.charge,dash:ANIM.dash};
   if(LOOP[P.state])play(H,LOOP[P.state]);else if(P.state==='jump'&&P.at>=14)play(H,ANIM.jump);else if(P.state==='grab'&&!P.kn)play(H,ANIM.grab);
 }
 function playAtk(){const a=COMBO[P.combo],c=H.acts[ANIM.atk[P.combo]];play(H,ANIM.atk[P.combo],{once:true,fade:.06,speed:clamp(c.getClip().duration/(a.len*DT*1.4),.8,2.5)})}
@@ -453,7 +463,7 @@ function endCine(){const c=G.cine;G.cine=null;say();fade(0);msg('');c.end?.();do
 function updateCine(){const c=G.cine;if(c.t>20&&(c.skip||pressed('attack')||pressed('jump')||keys.enter))return endCine();c.u(++c.t);if(c.t>=c.len)endCine()}
 /* ---------- music: tiny WebAudio step sequencer in 16th notes. song={bpm,root (midi),bass,lead,k,s,h}: notes are space-separated semitones from root or '.', drums 'x'/'.' ---------- */
 let AC=null,MG=null,song=null,stepN=0,nextT=0,muted=false,NOISE=null;try{muted=localStorage.getItem('mbMute')==='1'}catch(_){}
-const toks=s=>!s?['.']:s.includes(' ')?s.trim().split(/s+/):[...s];
+const toks=s=>!s?['.']:s.includes(' ')?s.trim().split(/\s+/):[...s];
 function voice(type,midi,t,dur,vol,cut){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=440*2**((midi-69)/12);f.frequency.value=cut;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(f).connect(g).connect(MG);o.start(t);o.stop(t+dur+.02)}
 function hitDrum(k,t){if(k==='k'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(MG);o.start(t);o.stop(t+.16);return}
