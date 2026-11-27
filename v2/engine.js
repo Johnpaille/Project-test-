@@ -7,7 +7,7 @@ document.body.insertAdjacentHTML('afterbegin','<div id="fade" style="position:fi
   '<div id="say" style="position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);width:min(720px,92vw);text-align:center;font-size:clamp(15px,2.4vw,20px);text-shadow:0 2px 4px #000;pointer-events:none"></div>'+
   '<div id="skip" style="position:fixed;right:16px;bottom:3vh;font-size:12px;color:#889;display:none">J / Entrée / toucher : passer</div>');
 document.head.insertAdjacentHTML('beforeend','<style>body.cine #hud,body.cine #wave,body.cine #help,body.cine #back,body.cine #touch,body.cine #boss{display:none!important}body.cine #skip,body.cine #bars{display:block!important}</style>');
-document.body.insertAdjacentHTML('afterbegin',"<div id=\"hud\"><b>THUNDERSTRUCK</b> <span id=\"pow\" style=\"color:#3ef0ff;font-weight:bold\"></span><div class=\"bar\" id=\"hp\"><i style=\"width:100%\"></i></div><div class=\"bar\" id=\"en\"><i style=\"width:0\"></i></div></div>\n<div id=\"boss\" style=\"position:fixed;left:50%;top:12px;width:min(320px,60vw);transform:translateX(-50%);display:none;text-align:center;text-shadow:0 1px 2px #000\"><b style=\"letter-spacing:2px\"></b><div class=\"bar\"><i style=\"width:100%\"></i></div></div><div id=\"wave\"></div><div id=\"msg\"></div>\n<div id=\"help\">ZQSD/flèches : bouger (2× : sprint) · J : frapper (maintenir : coup chargé) · K/Espace : sauter · L : tempête · M : poings chargés · H maintenu : charger l'énergie (pleine + 1 s : power-up) · G : invisible · F/Maj : garde (+direction : téléport) · contre un robot : saisie (J, J+dir, K, G) · manette OK · Échap : pause · P : musique · O : bruitages</div>\n<div id=\"touch\"><!-- shown on first touch; each button holds the keyboard key of BIND -->\n  <div id=\"stick\" style=\"left:18px;bottom:18px;width:130px;height:130px\">◀ ▲ ▼ ▶</div>\n  <div data-k=\"j\" style=\"right:84px;bottom:16px;width:66px;height:66px\">FRAPPE</div>\n  <div data-k=\"k\" style=\"right:14px;bottom:66px\">SAUT</div>\n  <div data-k=\"f\" style=\"right:160px;bottom:16px\">GARDE</div>\n  <div data-k=\"l\" style=\"right:160px;bottom:88px\">TEMPÊTE</div>\n  <div data-k=\"m\" style=\"right:88px;bottom:94px\">POINGS</div>\n  <div data-k=\"h\" style=\"right:14px;bottom:138px\">CHARGE</div>\n  <div data-k=\"g\" style=\"right:88px;bottom:166px\">INVISIBLE</div>\n  <div data-k=\"escape\" style=\"right:16px;top:40px;width:60px;height:30px;border-radius:8px\">MENU</div>\n</div>\n<a id=\"back\" href=\"../index.html\">← Menu</a>\n");
+document.body.insertAdjacentHTML('afterbegin',"<div id=\"hud\"><b>THUNDERSTRUCK</b> <span id=\"pow\" style=\"color:#3ef0ff;font-weight:bold\"></span><div class=\"bar\" id=\"hp\"><i style=\"width:100%\"></i></div><div class=\"bar\" id=\"en\"><i style=\"width:0\"></i></div></div>\n<div id=\"boss\" style=\"position:fixed;left:50%;top:12px;width:min(320px,60vw);transform:translateX(-50%);display:none;text-align:center;text-shadow:0 1px 2px #000\"><b style=\"letter-spacing:2px\"></b><div class=\"bar\"><i style=\"width:100%\"></i></div></div><div id=\"wave\"></div><div id=\"msg\"></div>\n<div id=\"help\">ZQSD/flèches : bouger (2× : sprint) · J : frapper (maintenir : coup chargé) · K/Espace : sauter · L : tempête · M : poings chargés (maintenir : rayon, vide la barre bleue) · H maintenu : charger l'énergie (pleine + 1 s : power-up) · G : invisible · F/Maj : garde (+direction : téléport) · contre un robot : saisie (J, J+dir, K, G) · manette OK · Échap : pause · P : musique · O : bruitages</div>\n<div id=\"touch\"><!-- shown on first touch; each button holds the keyboard key of BIND -->\n  <div id=\"stick\" style=\"left:18px;bottom:18px;width:130px;height:130px\">◀ ▲ ▼ ▶</div>\n  <div data-k=\"j\" style=\"right:84px;bottom:16px;width:66px;height:66px\">FRAPPE</div>\n  <div data-k=\"k\" style=\"right:14px;bottom:66px\">SAUT</div>\n  <div data-k=\"f\" style=\"right:160px;bottom:16px\">GARDE</div>\n  <div data-k=\"l\" style=\"right:160px;bottom:88px\">TEMPÊTE</div>\n  <div data-k=\"m\" style=\"right:88px;bottom:94px\">POINGS</div>\n  <div data-k=\"h\" style=\"right:14px;bottom:138px\">CHARGE</div>\n  <div data-k=\"g\" style=\"right:88px;bottom:166px\">INVISIBLE</div>\n  <div data-k=\"escape\" style=\"right:16px;top:40px;width:60px;height:30px;border-radius:8px\">MENU</div>\n</div>\n<a id=\"back\" href=\"../index.html\">← Menu</a>\n");
 // V2 prototype: same game ideas as V1 (x = right, z = depth, y = up), rendered in 3D with toon shading + outlines, isometric camera.
 
 let L,ZONES; // current level, set by start()
@@ -416,6 +416,7 @@ function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state
   else{const fx_=Math.sin(P.face),fz=Math.cos(P.face),R=HERO.sp==='laser'?14:3.2;if(HERO.sp==='laser')bolt(P.x,1.4,P.z,P.x+fx_*R,1.4,P.z+fz*R,HC,.3);else for(let i=0;i<10;i++){const a=i/10*Math.PI*2;spark(P.x+Math.sin(a)*2,1,P.z+Math.cos(a)*2,3,HC,4)}
     for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,t=dx*fx_+dz*fz;if(HERO.sp==='laser'?t>0&&t<R&&Math.abs(dx*fz-dz*fx_)<.9:Math.hypot(dx,dz)<R)hurtRobot(r,24,Math.sign(dx)||1,Math.sign(dz),HERO.sp==='laser'?5:10,'c')}}}
 // special 2 (M): charged fists for 6 s, every combo hit fires a lightning shot
+const MHOLD=12,BEAM_DRAIN=.35; // frames before a press counts as a hold; gauge per frame (full bar = ~4.8 s of beam)
 function zapFists(){if(P.en<50)return;P.en-=50;P.zap=360;P.fists=1;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,2,P.z);glow.intensity=30}
 const proj=[],zapGeo=new THREE.SphereGeometry(.16,8,6),zapMat=new THREE.MeshBasicMaterial({color:HC});zapMat.userData.outlineParameters={visible:false};
 function shootZap(dmg,a=P.face){const m=new THREE.Mesh(zapGeo,zapMat);m.scale.set(1,1,2.5);const fx_=Math.sin(a),fz=Math.cos(a);
@@ -487,11 +488,14 @@ function updatePlayer(){G.T++;
   P.st++;if(P.grabCd>0)P.grabCd--;if(P.invis>0&&--P.invis===0)setInvis(0);
   if(P.kx){P.x+=P.kx*DT;P.z+=P.kz*DT;P.kx*=.85;P.kz*=.85;if(Math.abs(P.kx)+Math.abs(P.kz)<.05)P.kx=P.kz=0}
   if(P.y>0||P.vy){P.vy-=30*DT;P.x+=P.jvx*DT;P.z+=P.jvz*DT;P.y=Math.max(0,P.y+P.vy*DT);if(P.y===0&&P.vy<0){P.vy=0;P.jvx=P.jvz=0;if(P.state==='jump')P.state='idle'}}
+  // M: a tap (released before MHOLD frames) charges the fists as before; held, it fires the beam, draining the blue gauge
+  P.mTap=0;if(pressed('special2'))P.mT=1;else if(P.mT){if(held('special2'))P.mT++;else{P.mTap=P.mT<MHOLD;P.mT=0}}
+  const beamOn=P.mT>=MHOLD&&P.en>=10;
   const S=P.state;
   if(S==='idle'||S==='walk'){
     if(P.en>=50&&pressed('special'))return special();
-    if(P.fists&&held('special2')){P.state='beam';P.st=0;return}
-    if(P.en>=50&&pressed('special2'))return zapFists();
+    if(beamOn){P.state='beam';P.st=0;return}
+    if(P.en>=50&&P.mTap)return zapFists();
     if(pressed('power'))return power();
     if(pressed('guard')){if(dir.lengthSq())return teleport(dir);P.state='guard';P.st=0;shield.material.color.set('#ffffff');return}
     if(held('charge')){P.state='power';P.st=0;P.pf=0;return}
@@ -523,8 +527,8 @@ function updatePlayer(){G.T++;
     if(++P.ch===CH_FULL){glow.position.copy(H.bone('DEF-handR').getWorldPosition(new THREE.Vector3()));glow.intensity=25;G.shake=.1}
     if(P.ch%Math.max(2,8-(P.ch/10|0))===0)handArc('DEF-handR');
   }else if(S==='catk'){if(P.st===6)chainLightning(P.full?1.5:1);if(P.st>=26)P.state='idle';}
-  else if(S==='beam'){face(); // hold M with charged fists: continuous lightning while held and the fists last, rooted (aim only), damage every 4 frames
-    if(!(P.zap>0)||!held('special2'))P.state='idle';else{const A=H.acts[ANIM.atk[1]];if(H.cur!==A){play(H,ANIM.atk[1],{once:true,fade:.08});A.time=.3;A.paused=true} // right arm held out (cross punch at full extension)
+  else if(S==='beam'){face(); // hold M: continuous lightning while held, draining the blue gauge, rooted (aim only), damage every 4 frames
+    P.en=Math.max(0,P.en-BEAM_DRAIN);if(P.en<=0||!held('special2'))P.state='idle';else{const A=H.acts[ANIM.atk[1]];if(H.cur!==A){play(H,ANIM.atk[1],{once:true,fade:.08});A.time=.3;A.paused=true} // right arm held out (cross punch at full extension)
       const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=7;
       const ex=h.x+fx_*R,ez=h.z+fz*R;for(let k=0;k<3;k++)bolt(h.x,h.y,h.z,ex,h.y+rand(-.3,.3),ez,k?HC:'#ffffff',.05,1); // dense strands around a solid pulsing core
       beamCore.visible=true;beamCore.position.set((h.x+ex)/2,h.y,(h.z+ez)/2);beamCore.rotation.set(0,P.face,0);const w=1+Math.sin(P.st*.9)*.25+rand(-.1,.1);beamCore.scale.set(w,w,R);
@@ -538,15 +542,15 @@ function updatePlayer(){G.T++;
   }else if(S==='power'){ // hold H: fill the gauge, keep holding at full for the power-up
     if(!held('charge')){P.state='idle';return}
     if(P.en>=50&&pressed('special'))return special();
-    if(P.fists&&held('special2')){P.state='beam';P.st=0;return}
-    if(P.en>=50&&pressed('special2'))return zapFists();
+    if(beamOn){P.state='beam';P.st=0;return}
+    if(P.en>=50&&P.mTap)return zapFists();
     const was=P.en;P.en=Math.min(100,P.en+.4);
     if(was<100&&P.en>=100){G.shake=.15;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
     if(P.en>=100&&!(P.pow>0)&&++P.pf>=60)return startForm();
     if(P.st%5===0)aura();
   }else if(S==='grab')updateGrab(dir);
   else if(S==='throw'&&P.st>=16)P.state='idle';
-  else if(S==='cast'&&P.st>30)P.state=P.fists&&held('special2')?'beam':'idle';
+  else if(S==='cast'&&P.st>30)P.state=beamOn?'beam':'idle';
   else if(S==='hit'&&P.st>18)P.state='idle';
   if(P.state!=='beam')beamCore.visible=false;
   keep(P);
