@@ -107,7 +107,7 @@ function ending(Z){let beam;return {len:900,u(t){const zp=V3().set(Z.x,1.5,Z.z),
     if(t===520)say('THUNDERSTRUCK','On rentre à la maison.',CYAN);
     if(t===620)say('','Le soleil se leva sur la ville. Ses nouveaux protecteurs veillaient.');
     fade(t>=720&&t<780?(t-720)/60:t>=780?1:0);if(t===780){say();msg('FIN','Merci d’avoir joué à Mythic Brawl')}},
-  end(){location.href='../index.html'}}}
+  end(){try{localStorage.setItem('mbLevel',8)}catch{}location.href='../index.html'}}}
 
 /* ---------- intro: the golden gates open on the city ---------- */
 const intro={len:220,camU:6,u(t){if(t===1){[P.x,P.z]=fromUW(3,0);P.face=Math.PI*.75;play(H,'Idle_Loop')}fade(1-t/40);

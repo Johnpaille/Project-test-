@@ -12,6 +12,12 @@
   b{display:block;font-size:22px;margin-bottom:6px}
   span{color:#aab;font-size:14px}
   small{color:#667}
+  a.locked{opacity:.4;pointer-events:none}a.locked b::before{content:'🔒 '}
+  .hero,.key{padding:10px 14px;border-radius:10px;border:2px solid #444;background:#1d1838;color:#fff;font:inherit;cursor:pointer}
+  .hero[aria-pressed=true]{border-color:#ffe14d;box-shadow:0 0 10px #ffe14d55}.hero:disabled{opacity:.4;cursor:default}
+  .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;width:min(820px,100%)}.keys label{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#aab;font-size:14px}
+  .key{min-width:70px;padding:6px 10px}.key.wait{border-color:#ffe14d}
+  button.link{background:none;border:0;color:#889;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
 </style></head>
 <body><main>
   <h1>MYTHIC BRAWL</h1>
@@ -19,6 +25,8 @@
   <div class="row">
     <a href="v1.html" id="v1"><b>V1 · Classique</b><span>Beat'em up pixel art, campagne complète (7 niveaux)</span></a>
   </div>
+  <h2>V2 · héros</h2>
+  <div class="row" id="heroes"></div>
   <h2>V2 · 3D comics · niveaux jouables</h2>
   <div class="row">
     <a href="v2/rue.html" id="v2"><b>Niveau 1 · Rue de nuit</b><span>Voyous, punks, brute, poubelles, bidons, flaques électriques et boss The Beast</span></a>
@@ -35,7 +43,31 @@
     <a href="v2/hawkees.html" id="v5"><b>Hawkees</b><span>Look Aviateur : attaques de feu et forme PHÉNIX (power-up)</span></a>
     <a href="v2/phantom.html" id="v6"><b>Phantom</b><span>Spectre très svelte : sabres d’énergie et forme OMBRE (power-up)</span></a>
   </div>
-  <small>Touches 1 à 8 : V1 puis les niveaux 1 à 7 de la V2</small>
+  <h2>Touches (clavier)</h2>
+  <div class="keys" id="keys"></div>
+  <div><button class="link" id="resetKeys">Touches par défaut</button> · <button class="link" id="unlock">Tout débloquer</button> · <button class="link" id="wipe">Effacer la progression</button></div>
+  <small>Touches 1 à 8 : V1 puis les niveaux 1 à 7 de la V2 (s'ils sont débloqués)</small>
 </main>
-<script>addEventListener('keydown',e=>{const u={1:'v1.html',2:'v2/rue.html',3:'v2/metro.html',4:'v2/index.html',5:'v2/temple.html',6:'v2/enfers.html',7:'v2/pegase.html',8:'v2/olympe.html'}[e.key];if(u)location.href=u});document.getElementById('v1').focus()</script>
+<script>
+// progress (mbLevel = highest V2 level reached, 8 = game finished), hero choice (mbHero), custom keys (mbKeys). Same ids as v2/engine.js
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const lvl=+(get('mbLevel')||1),LEVELS=['v2','v7','v3','v8','v9','v10','v11'];
+LEVELS.forEach((id,i)=>{if(i+1>lvl)document.getElementById(id).classList.add('locked')});
+const HEROES=[['thunder','Thunderstruck',0],['hawkees','Hawkees',0],['phantom','Phantom',0],['deadeye','Deadeye',3,'bats Deadeye (niveau 2)'],['ares','Arès',5,'bats Arès (niveau 4)'],['zeus','Zeus',8,'finis le jeu']];
+let hero=get('mbHero')||'thunder';const hb=document.getElementById('heroes');
+for(const [id,name,lock,how] of HEROES){const b=document.createElement('button');b.className='hero';b.disabled=lvl<lock;b.textContent=(b.disabled?'🔒 ':'')+name;if(b.disabled)b.title='Pour débloquer : '+how;
+  b.setAttribute('aria-pressed',hero===id);b.onclick=()=>{hero=id;set('mbHero',id);for(const o of hb.children)o.setAttribute('aria-pressed',o===b)};hb.appendChild(b)}
+const ACTS=[['left','Gauche','q'],['right','Droite','d'],['up','Haut','z'],['down','Bas','s'],['attack','Frapper','j'],['jump','Sauter','k'],['special','Spécial','l'],['special2','Spécial 2','m'],['charge','Charger','h'],['power','Pouvoir','g'],['guard','Garde','f']];
+let keys={};try{keys=JSON.parse(get('mbKeys')||'{}')}catch{}let waiting=null;const kb=document.getElementById('keys');
+const DEF={left:['arrowleft','q','a'],right:['arrowright','d'],up:['arrowup','z'],down:['arrowdown','s'],attack:['j','w'],jump:['k',' '],special:['l','c'],special2:['m','v'],charge:['h','b'],power:['g'],guard:['f','shift','n']};
+const shown=k=>k===' '?'Espace':k.length===1?k.toUpperCase():k.replace('arrow','↑ ').replace('↑ left','←').replace('↑ right','→').replace('↑ down','↓').replace('↑ up','↑');
+function drawKeys(){kb.innerHTML='';for(const [a,label] of ACTS){const l=document.createElement('label'),b=document.createElement('button');b.className='key'+(waiting===a?' wait':'');b.textContent=waiting===a?'…':shown((keys[a]||DEF[a]).find(k=>!k.startsWith('arrow'))||keys[a]?.[0]||DEF[a][0]);
+  b.onclick=()=>{waiting=a;drawKeys()};l.append(label,b);kb.appendChild(l)}}
+drawKeys();
+addEventListener('keydown',e=>{if(!waiting)return;e.preventDefault();e.stopImmediatePropagation();const k=e.key.toLowerCase();
+  if(k!=='escape'){keys[waiting]=[k,...DEF[waiting].filter(d=>d.startsWith('arrow'))];set('mbKeys',JSON.stringify(keys))}waiting=null;drawKeys()},true); // arrows always kept for moving
+document.getElementById('resetKeys').onclick=()=>{keys={};set('mbKeys',null);drawKeys()};
+document.getElementById('unlock').onclick=()=>{set('mbLevel',8);location.reload()};
+document.getElementById('wipe').onclick=()=>{if(confirm('Effacer la progression et le héros choisi ?')){set('mbLevel',null);set('mbHero',null);location.reload()}};
+addEventListener('keydown',e=>{const n=+e.key;if(n>=2&&n<=8&&n-1>lvl)return;const u={1:'v1.html',2:'v2/rue.html',3:'v2/metro.html',4:'v2/index.html',5:'v2/temple.html',6:'v2/enfers.html',7:'v2/pegase.html',8:'v2/olympe.html'}[e.key];if(u)location.href=u});document.getElementById('v1').focus()</script>
 </body></html>

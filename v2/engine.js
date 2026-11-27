@@ -119,6 +119,18 @@ function makeAres(){const R=makeChar(ual,2.4/HEADY,()=>'#ffffff');dress(R,{jacke
 function makeZeus(){const R=makeChar(ual,2.5/HEADY,()=>'#ffffff');dress(R,{jacket:'#eeeeee',tee:'#d4a82a',pants:'#eeeeee',boots:'#d4a82a',hair:'#f4f4f4'});bulk(R,1.2);
   const hb=R.bone('DEF-head'),hp=hb.getWorldPosition(V3()),beard=new THREE.Mesh(new THREE.BoxGeometry(.22,.26,.14),toon('#f4f4f4'));beard.position.set(hp.x,hp.y-.05,hp.z+.1);scene.add(beard);hb.attach(beard);
   R.bolt=handBlade(R,.9,'#fff7b0');return R}
+/* ---------- playable hero, picked in the menu (localStorage mbHero): look, effect colour, L special, power-up form. lock = progress needed (mbLevel) ---------- */
+const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWER-UP'},
+  hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'heal',look:{jacket:'#7a4a22',tee:'#e8d8b8',pants:'#4a4030',boots:'#2a1a10',hair:'#c8541a'}},
+  phantom:{name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'☾ OMBRE',sp:'shadow',perk:'speed',look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#e8e0ff',skin:'#cfc8e0'}},
+  deadeye:{name:'DEADEYE',col:'#ff3030',fx:'#ff6a6a',form:'◎ ŒIL DE LYNX',sp:'laser',perk:'zap',look:DEADEYE,lock:3},
+  ares:{name:'ARÈS',col:'#ff6a20',fx:'#ffa040',form:'⚔ FUREUR',sp:'spin',perk:'dmg',look:{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'},blade:'#ff8a2a',lock:5},
+  zeus:{name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ ROI DES DIEUX',look:{jacket:'#eeeeee',tee:'#d4a82a',pants:'#eeeeee',boots:'#d4a82a',hair:'#f4f4f4'},blade:'#fff7b0',lock:8}};
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}}; // storage can be blocked (private mode)
+let HID=store('mbHero');if(!HEROES[HID]||(HEROES[HID].lock||0)>+(store('mbLevel')||1))HID='thunder';
+const HERO=HEROES[HID],HC=HERO.fx;
+if(HERO.look){H.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false});dress(H,HERO.look);if(HERO.blade)handBlade(H,1,HERO.blade)} // hide Thunderstruck's bolt and visor
+document.querySelector('#hud b').textContent=HERO.name;
 // Pegasus, built from primitives facing +z; g.wings flap (rotate z), g.legs
 function makePegasus(){const g=new THREE.Group(),W=toon('#f4f4f8'),gold=toon('#d4a82a'),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
   add(new THREE.CapsuleGeometry(.45,1.5,6,12),W,0,1.3,0).rotation.x=Math.PI/2;const neck=add(new THREE.CapsuleGeometry(.22,.7,4,8),W,0,1.9,.95);neck.rotation.x=.6;
@@ -145,9 +157,9 @@ function bolt(x0,y0,z0,x1,y1,z1,col='#bfe8ff',life=.18){sfx('zap');const pts=[],
   const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col}));l.userData={life,max:life};scene.add(l);fx.push(l)}
 const glow=new THREE.PointLight('#9df',0,12);scene.add(glow);
 // power-up aura: short cyan arcs jumping between random points of the body
-const arcMat=new THREE.MeshBasicMaterial({color:CYAN});arcMat.userData.outlineParameters={visible:false};
+const arcMat=new THREE.MeshBasicMaterial({color:HERO.col});arcMat.userData.outlineParameters={visible:false};
 const AURA=['DEF-head','DEF-spine003','DEF-hips','DEF-handL','DEF-handR','DEF-shinL','DEF-shinR','DEF-upper_armL','DEF-upper_armR'].map(n=>H.bone(n));
-const auraLight=new THREE.PointLight(CYAN,0,6);scene.add(auraLight);
+const auraLight=new THREE.PointLight(HERO.col,0,6);scene.add(auraLight);
 function aura(){const a=AURA[Math.random()*AURA.length|0].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(rand(-.2,.2),rand(-.2,.2),rand(-.2,.2))),pts=[a];
   for(let i=1;i<=5;i++)pts.push(a.clone().add(new THREE.Vector3(rand(-.5,.5),rand(-.5,.5),rand(-.5,.5)).multiplyScalar(i/5)));
   const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0),12,.02,4),arcMat);m.userData={life:.08,max:.08};scene.add(m);fx.push(m);
@@ -180,6 +192,7 @@ const keys={},prev={},pad={};
 const BIND={left:['arrowleft','q','a'],right:['arrowright','d'],up:['arrowup','z'],down:['arrowdown','s'],
   attack:['j','w'],jump:['k',' '],special:['l','c'],special2:['m','v'],charge:['h','b'],power:['g'],guard:['f','shift','n'],back:['escape']};
 // gamepad, same layout as V1: A jump, B special, X attack, Y special 2, LB/RB charge, LT/RT guard, stick clicks power
+try{const k=JSON.parse(localStorage.getItem('mbKeys')||'{}');for(const a in k)if(BIND[a]&&a!=='back')BIND[a]=k[a]}catch{} // keys remapped in the menu
 const PAD={jump:[0],special:[1],attack:[2],special2:[3],charge:[4,5],guard:[6,7],power:[10,11],back:[8]};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k.startsWith('arrow')||k===' ')e.preventDefault();keys[k]=true});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -214,9 +227,9 @@ function hitRobots(reach,dmg,kb,arc=.9){const fx_=Math.sin(P.face),fz=Math.cos(P
 const unflash=r=>flash(r.ch,r.boss?L.BOSS_COL[r.state]||r.base||'#000000':r.ally>0&&!r.pris?'#5a1f8a':'#000000'); // mind-controlled robots keep a violet tint, Indigo glows his telegraph
 // src: 'p' player strike, 'c' player lightning (no link bolt), 'x' side damage (perks, allies): no gauge, no invisibility bonus
 function hurtRobot(r,dmg,nx,nz,kb,src='p'){if(r.hp<=0)return;if(src==='c')L.onLightning?.(r);
-  if(src!=='x'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=1.5;kb*=1.3;chainPerk(r,dmg)}P.en=Math.min(100,P.en+6)}
-  if(src==='p')bolt(P.x,1.5,P.z,r.x,1.4,r.z);
-  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;sfx(kb>6||r.boss?'heavy':'hit');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':'#bfe8ff',big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);G.hs=Math.max(G.hs,big?6:3);
+  if(src!=='x'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=HERO.perk==='dmg'?2:1.5;kb*=1.3;chainPerk(r,dmg)}P.en=Math.min(100,P.en+6)}
+  if(src==='p')bolt(P.x,1.5,P.z,r.x,1.4,r.z,HC);
+  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;sfx(kb>6||r.boss?'heavy':'hit');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':HC,big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);G.hs=Math.max(G.hs,big?6:3);
   if(r.hp<=0){G.hs=10;G.shake=.4}
   if(r.hp<=0){if(r.boss)return L.bossDown(r);if(P.held===r)releaseGrab();r.state='dead';r.st=0;r.ally=0;play(r.ch,'Death',{once:true});return}
   if(r.state==='grabbed')return; // a held robot takes the hit in place
@@ -235,11 +248,17 @@ function hurtPlayer(dmg,nx,nz,src){if(P.inv>0||P.hp<=0)return;
 function storm(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,4,P.z);glow.intensity=40;G.shake=.3;
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10){bolt(r.x+rand(-1,1),14,r.z+rand(-1,1),r.x,0,r.z,'#fff7b0',.3);bolt(r.x,14,r.z,r.x,0,r.z,'#9df',.3);hurtRobot(r,28,Math.sign(r.x-P.x)||1,0,3,'c')}
   for(let i=0;i<4;i++){const x=P.x+rand(-9,9),z=P.z+rand(-6,6);bolt(x,14,z,x,0,z,'#fff7b0',.25)}}
+// special (L), per hero: storm (Thunderstruck, Zeus), fire fan (Hawkees), shadow strike (Phantom), piercing laser (Deadeye), blade whirl (Ares)
+function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,1.5,P.z);glow.intensity=35;G.shake=.25;sfx('power');
+  if(HERO.sp==='fire')for(let k=-2;k<=2;k++)shootZap(14,P.face+k*.18);
+  else if(HERO.sp==='shadow'){teleport(V3());const r=nearestRobot(P.x,P.z,2.5);if(r)hurtRobot(r,26,Math.sin(P.face),Math.cos(P.face),8,'c')}
+  else{const fx_=Math.sin(P.face),fz=Math.cos(P.face),R=HERO.sp==='laser'?14:3.2;if(HERO.sp==='laser')bolt(P.x,1.4,P.z,P.x+fx_*R,1.4,P.z+fz*R,HC,.3);else for(let i=0;i<10;i++){const a=i/10*Math.PI*2;spark(P.x+Math.sin(a)*2,1,P.z+Math.cos(a)*2,3,HC,4)}
+    for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,t=dx*fx_+dz*fz;if(HERO.sp==='laser'?t>0&&t<R&&Math.abs(dx*fz-dz*fx_)<.9:Math.hypot(dx,dz)<R)hurtRobot(r,24,Math.sign(dx)||1,Math.sign(dz),HERO.sp==='laser'?5:10,'c')}}}
 // special 2 (M): charged fists for 6 s, every combo hit fires a lightning shot
 function zapFists(){if(P.en<50)return;P.en-=50;P.zap=360;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,2,P.z);glow.intensity=30}
-const proj=[],zapGeo=new THREE.SphereGeometry(.16,8,6),zapMat=new THREE.MeshBasicMaterial({color:'#bff8ff'});zapMat.userData.outlineParameters={visible:false};
-function shootZap(dmg){const m=new THREE.Mesh(zapGeo,zapMat);m.scale.set(1,1,2.5);const fx_=Math.sin(P.face),fz=Math.cos(P.face);
-  m.position.set(P.x+fx_*.8,1.4,P.z+fz*.8);m.rotation.y=P.face;scene.add(m);proj.push({m,vx:fx_*16,vz:fz*16,life:50,dmg})}
+const proj=[],zapGeo=new THREE.SphereGeometry(.16,8,6),zapMat=new THREE.MeshBasicMaterial({color:HC});zapMat.userData.outlineParameters={visible:false};
+function shootZap(dmg,a=P.face){const m=new THREE.Mesh(zapGeo,zapMat);m.scale.set(1,1,2.5);const fx_=Math.sin(a),fz=Math.cos(a);
+  m.position.set(P.x+fx_*.8,1.4,P.z+fz*.8);m.rotation.y=a;scene.add(m);proj.push({m,vx:fx_*16,vz:fz*16,life:50,dmg})}
 function updateProj(){for(let i=proj.length;i--;){const p=proj[i],m=p.m;m.position.x+=p.vx*DT;m.position.z+=p.vz*DT;
   const r=robots.find(r=>alive(r)&&Math.hypot(r.x-m.position.x,r.z-m.position.z)<.9);
   if(r)hurtRobot(r,p.dmg,Math.sign(p.vx)||0,Math.sign(p.vz)||0,4,'c');
@@ -248,9 +267,9 @@ function updateProj(){for(let i=proj.length;i--;){const p=proj[i],m=p.m;m.positi
 function chainLightning(f){const fx_=Math.sin(P.face),fz=Math.cos(P.face),hand=H.bone('DEF-handR').getWorldPosition(new THREE.Vector3());
   let src=null,best=4+(f>1?2:0);for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz);if(dx*fx_+dz*fz>-.5&&d<best){best=d;src=r}}
   G.shake=f>1?.3:.2;glow.position.copy(hand);glow.intensity=30;
-  if(!src)return bolt(hand.x,hand.y,hand.z,hand.x+fx_*3,hand.y,hand.z+fz*3,'#bff8ff',.2);
+  if(!src)return bolt(hand.x,hand.y,hand.z,hand.x+fx_*3,hand.y,hand.z+fz*3,HC,.2);
   const chain=[];let cur=src;while(cur&&chain.length<(f>1?4:3)){chain.push(cur);let nx=null,nb=9;for(const o of robots)if(alive(o)&&!chain.includes(o)){const d=Math.hypot(o.x-cur.x,o.z-cur.z);if(d<nb){nb=d;nx=o}}cur=nx}
-  let p0=hand;for(const r of chain){const p1=new THREE.Vector3(r.x,1.4,r.z);bolt(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z,'#bff8ff',.3);p0=p1;hurtRobot(r,14*f,0,0,1,'c');if(r.hp>0)r.stun=110*f|0}}
+  let p0=hand;for(const r of chain){const p1=new THREE.Vector3(r.x,1.4,r.z);bolt(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z,HC,.3);p0=p1;hurtRobot(r,14*f,0,0,1,'c');if(r.hp>0)r.stun=110*f|0}}
 // G: invisibility (¼ gauge), robots lose track; the next strike does double damage
 function setInvis(on){P.invis=on?180:0;H.root.traverse(o=>{if(o.isMesh){const m=o.material;m.transparent=!!on;m.opacity=on?.3:1;m.userData.outlineParameters={visible:!on}}})}
 function power(){if(P.en<POW_COST)return;P.en-=POW_COST;setInvis(1);glow.position.set(P.x,1.5,P.z);glow.intensity=20}
@@ -294,13 +313,13 @@ function updatePlayer(){G.T++;
   if(P.state==='dead'){if(pressed('attack')||keys.enter)location.reload();return}
   const dx=(held('right')?1:0)-(held('left')?1:0),dz=(held('down')?1:0)-(held('up')?1:0);
   const dir=new THREE.Vector3().addScaledVector(RIGHT,dx).addScaledVector(UP,-dz);if(dir.lengthSq())dir.normalize();
-  const spd=P.pow>0?7.2:6,face=()=>{if(dir.lengthSq())P.face=Math.atan2(dir.x,dir.z)};
+  const spd=P.pow>0?(HERO.perk==='speed'?8.5:7.2):6,face=()=>{if(dir.lengthSq())P.face=Math.atan2(dir.x,dir.z)};
   P.st++;if(P.grabCd>0)P.grabCd--;if(P.invis>0&&--P.invis===0)setInvis(0);
   if(P.kx){P.x+=P.kx*DT;P.z+=P.kz*DT;P.kx*=.85;P.kz*=.85;if(Math.abs(P.kx)+Math.abs(P.kz)<.05)P.kx=P.kz=0}
   if(P.y>0||P.vy){P.vy-=30*DT;P.x+=P.jvx*DT;P.z+=P.jvz*DT;P.y=Math.max(0,P.y+P.vy*DT);if(P.y===0&&P.vy<0){P.vy=0;P.jvx=P.jvz=0;if(P.state==='jump')P.state='idle'}}
   const S=P.state;
   if(S==='idle'||S==='walk'){
-    if(P.en>=50&&pressed('special'))return storm();
+    if(P.en>=50&&pressed('special'))return special();
     if(P.en>=50&&pressed('special2'))return zapFists();
     if(pressed('power'))return power();
     if(pressed('guard')){if(dir.lengthSq())return teleport(dir);P.state='guard';P.st=0;shield.material.color.set('#ffffff');return}
@@ -339,7 +358,7 @@ function updatePlayer(){G.T++;
     else if(P.st===11)shield.material.color.set(CYAN); // end of the parry window
   }else if(S==='power'){ // hold H: fill the gauge, keep holding at full for the power-up
     if(!held('charge')){P.state='idle';return}
-    if(P.en>=50&&pressed('special'))return storm();
+    if(P.en>=50&&pressed('special'))return special();
     if(P.en>=50&&pressed('special2'))return zapFists();
     const was=P.en;P.en=Math.min(100,P.en+.4);
     if(was<100&&P.en>=100){G.shake=.15;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
@@ -351,9 +370,10 @@ function updatePlayer(){G.T++;
   else if(S==='hit'&&P.st>18)P.state='idle';
   keep(P);
   if(P.pow>0){P.pow--;if(P.pow%3===0)aura();
-    if(P.pow%40===0){const r=nearestRobot(P.x,P.z,10);if(r){bolt(P.x,1.6,P.z,r.x,1.4,r.z,'#bff8ff',.2);hurtRobot(r,6,0,0,1,'x')}}} // static perk
+    if(HERO.perk==='heal'){if(P.pow%20===0)P.hp=Math.min(100,P.hp+1)}else if(HERO.perk==='zap')P.zap=Math.max(P.zap,2);
+    else if(!HERO.perk&&P.pow%40===0){const r=nearestRobot(P.x,P.z,10);if(r){bolt(P.x,1.6,P.z,r.x,1.4,r.z,HC,.2);hurtRobot(r,6,0,0,1,'x')}}} // form perk: static zaps by default
   if(P.zap>0&&--P.zap%6===0)handArc(P.zap%12?'DEF-handL':'DEF-handR');
-  document.getElementById('pow').textContent=[P.pow>0&&'⚡ POWER-UP',P.invis>0&&'INVISIBLE',P.zap>0&&'POINGS CHARGÉS',P.state==='power'&&P.en>=100&&!(P.pow>0)&&'transformation…'].filter(Boolean).join(' · ');
+  document.getElementById('pow').textContent=[P.pow>0&&HERO.form,P.invis>0&&'INVISIBLE',P.zap>0&&!(P.pow>0&&HERO.perk==='zap')&&'POINGS CHARGÉS',P.state==='power'&&P.en>=100&&!(P.pow>0)&&'transformation…'].filter(Boolean).join(' · ');
   const LOOP={idle:ANIM.idle,walk:ANIM.walk,guard:ANIM.guard,power:ANIM.charge,dash:ANIM.dash};
   if(LOOP[P.state])play(H,LOOP[P.state]);else if(P.state==='jump'&&P.at>=14)play(H,ANIM.jump);else if(P.state==='grab'&&!P.kn)play(H,ANIM.grab);
 }
@@ -361,7 +381,8 @@ function playAtk(){const a=COMBO[P.combo],c=H.acts[ANIM.atk[P.combo]];play(H,ANI
 function updateRobots(){
   for(const r of robots){const R=r.ch;r.st++;if(r.fl>0&&--r.fl===0)unflash(r);
     if(r.state==='dead'){if(r.blow){r.x+=r.blow[0]*7*DT;r.z+=r.blow[1]*7*DT;R.root.position.y+=(r.blow[2]-r.st*.25)*DT}else if(r.st>70)R.root.position.y-=DT*1.5;continue}
-    if(r.boss){L.bossAI(r);continue}
+    if(r.boss){if(!r.enr&&r.hp>0&&r.hp<r.max*.3){r.enr=1;msg('⚠ '+L.bossName+' ENRAGÉ !');sfx('power');G.shake=.4;flash(r.ch,'#ff2020');r.fl=20}
+      L.bossAI(r);if(r.enr&&r.hp>0&&G.T%3===0)L.bossAI(r);continue}
     if(r.state==='grabbed'){r.x=P.x+Math.sin(P.face)*1.1;r.z=P.z+Math.cos(P.face)*1.1;r.face=P.face+Math.PI;play(R,'Idle');continue}
     if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.88;r.kz*=.88;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
     if(Math.abs(r.kx)+Math.abs(r.kz)>4&&L.onKnock?.(r))continue; // knocked into something deadly (SkyCell lasers)
@@ -474,9 +495,9 @@ function placeCam(){const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],-1.4),tg
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,cam);requestAnimationFrame(frame)}
 // level: {ZONES, gates, WD? (half width of the walkable strip), spawn(x,z,kind), spawnBoss(x,z), bossAI(r), bossDown(r), BOSS_COL, update(t), bossName, bossColor:[label,bar]}
 // optional: camOff (world camera offset, e.g. a lower side view), music / bossMusic (see music()), intro cutscene (see startCine); hooks bossDmg(r) damage factor, onLightning(r), onStrike(reach,fx,fz), onKnock(r) -> true if it killed r
-function start(level){L=level;music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
+function start(level){L=level;{const n={rue:1,metro:2,index:3,temple:4,enfers:5,pegase:6,olympe:7}[location.pathname.split('/').pop().replace('.html','')||'index'];if(n>+(store('mbLevel')||1))store('mbLevel',n)}music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,handBlade,makePegasus,held,sfx,ambient,decal};
+  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,handBlade,makePegasus,held,sfx,ambient,decal,HERO,HID,store};
 };
