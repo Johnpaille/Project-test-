@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3,makeAres,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3,makeAres,ambient,decal,makeIndigo}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 /* ---------- SkyCell: 4 zones along the screen-right axis ---------- */
 const ZONES=[
@@ -117,11 +117,9 @@ function updateHazards(){const pu=toUW(P.x,P.z)[0];
     const [x,z]=fromUW(89+rand(-8,8),rand(-2,5)),dx=WIN[0]-x,dz=WIN[1]-z,d=Math.hypot(dx,dz);streak(x,rand(.5,3.5),z,dx/d*14,dz/d*14)}}
 
 /* ---------- boss: Indigo, mist creature that copies the heroes' powers; telegraph colour = hero copied ---------- */
-const BOSS_COL={bolt:CYAN,fire:'#ff8a2a',dash:'#a070ff',punch:'#ffffff'},mistMat=noInk(new THREE.MeshBasicMaterial({color:'#7a6cff',transparent:true,opacity:.5,depthWrite:false}));
-function spawnBoss(x,z){const R=makeChar(ual,2.6/HEADY,n=>n==='M_Joints'?'#b0a4ff':'#2c2878');for(const m of R.mats){m.transparent=true;m.opacity=.85}
+const BOSS_COL={bolt:CYAN,fire:'#ff8a2a',dash:'#a070ff',punch:'#ffffff'};
+function spawnBoss(x,z){const R=makeIndigo();
   const r={ch:R,x,z,face:-Math.PI*.75,hp:260,max:260,boss:1,base:'#2a1a7a',state:'idle',st:0,cd:90,kx:0,kz:0};R.root.position.set(x,0,z);play(R,'Idle_Loop');robots.push(r);unflash(r);return r}
-function mist(r){const m=new THREE.Mesh(new THREE.SphereGeometry(rand(.08,.2),6,4),mistMat);m.position.set(r.x+rand(-.5,.5),rand(.3,3),r.z+rand(-.5,.5));
-  m.userData={v:new THREE.Vector3(rand(-.3,.3),rand(.5,1.2),rand(-.3,.3)),ng:1,life:.9,max:.9};scene.add(m);fx.push(m)}
 function phase2(r){r.p2=1;winBroken=1;win.visible=false;spark(WIN[0],3,WIN[1],30,'#cfe0ff',8,.8);G.shake=.5;msg('LA VITRE CÈDE !','Le vide aspire tout ce qui est léger');G.msgT=120;
   for(const w of [-3,3])spawnRobot(...fromUW(clamp(toUW(r.x,r.z)[0],80,98),w))}
 function sealBoss(r){r.state='sealed';r.st=0;r.s0=r.ch.root.scale.x;G.over=true;winBroken=0;flash(r.ch,'#ffd36a');msg('');G.shake=.4;
@@ -132,7 +130,7 @@ function bossAI(r){const R=r.ch,S=r.state;
     if(r.st===120){R.root.visible=false;pod.material.opacity=.6;pod.material.color.set('#c8b8ff');spark(...fromUW(89,-3.2).flatMap((v,i)=>i?[2,v]:[v]),30,'#ffd36a',5,.8);G.shake=.3;
       startCine(portalCine())}return}
   if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
-  if(r.st%4===0)mist(r);if(!r.p2&&r.hp<r.max/2)phase2(r);
+  if(!r.p2&&r.hp<r.max/2)phase2(r);
   const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1;
   if(r.stun>0){r.stun=Math.min(r.stun,30)-1;play(R,'Idle_Loop');if(r.stun===0)endAtk(r);keep(r);return}
   if(!BOSS_COL[S]&&S!=='idle')r.state='idle'; // e.g. 'walk' after a parry

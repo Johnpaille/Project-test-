@@ -146,19 +146,19 @@ function makeAres(){const R=makeChar(ual,2.4/HEADY,()=>'#ffffff');dress(R,{jacke
   sw.add(blade,new THREE.Mesh(new THREE.BoxGeometry(.34,.05,.06),gold),new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.22,8).rotateX(Math.PI/2),toon('#3a2414')));
   sw.children[1].position.z=.2;sw.children[2].position.z=.08;sw.position.copy(p);sw.lookAt(p.clone().add(dir));scene.add(sw);hand.attach(sw);sw.traverse(o=>o.castShadow=true);
   R.blade=blade;R.ignite=()=>{blade.material=glowM('#ff6a20')};
-  // hoplon on the left forearm, facing out
-  const sh=new THREE.Group(),disc=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.06,24).rotateZ(Math.PI/2),toon('#b07a2a'));
-  sh.add(disc,new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,24).rotateY(Math.PI/2),gold),new THREE.Mesh(new THREE.TorusGeometry(.2,.04,6,20).rotateY(Math.PI/2),red));
-  sh.children[2].position.x=.04;stick(R,'DEF-forearmL',sh,boneAt(R,'DEF-forearmL').lerp(boneAt(R,'DEF-handL'),.5).add(V3().set(.16,0,0)));
+  // hoplon strapped flat on the back of the left forearm (faces up in the bind pose, forward in guard)
+  const sh=new THREE.Group(),disc=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.06,24),toon('#b07a2a'));
+  sh.add(disc,new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,24).rotateX(Math.PI/2),gold),new THREE.Mesh(new THREE.TorusGeometry(.2,.04,6,20).rotateX(Math.PI/2),red));
+  sh.children[2].position.y=.04;stick(R,'DEF-forearmL',sh,boneAt(R,'DEF-forearmL').lerp(boneAt(R,'DEF-handL'),.55).add(V3().set(0,.13,0)));
   return R}
 // Zeus: old and powerful, no weapon. Bare torso, toga sash, bald crown with long white hair, big beard, laurel, gold bracers; R.bolt = glow in the right fist (shown when casting)
 function makeZeus(){const S='#e6bc9c',R=makeChar(ual,2.5/HEADY,()=>'#ffffff');dress(R,{jacket:S,tee:S,skin:S,pants:'#f2eee6',boots:'#c99a20'});bulk(R,1.28);
   const wh=toon('#f4f4f4'),gold=toon('#d4a82a'),toga=both(toon('#f2eee6'));
-  part(R,'DEF-head',new THREE.BoxGeometry(.38,.4,.16),wh,[0,-.12,-.13]);                                             // long hair at the back
-  for(const s of [-1,1])part(R,'DEF-head',new THREE.BoxGeometry(.08,.3,.18),wh,[s*.17,-.08,-.02]);                  // side hair
-  part(R,'DEF-head',new THREE.ConeGeometry(.2,.7,8),wh,[0,-.4,.17],[Math.PI-.15,0,0]);                                    // beard
-  for(const s of [-1,1])part(R,'DEF-head',new THREE.ConeGeometry(.1,.45,6),wh,[s*.12,-.3,.15],[Math.PI-.1,0,s*.25]);  // beard sides
-  part(R,'DEF-head',new THREE.BoxGeometry(.24,.05,.06),wh,[0,-.07,.18]);                                               // moustache
+  part(R,'DEF-head',new THREE.SphereGeometry(.19,16,12,0,Math.PI*2,0,Math.PI*.55),wh,[0,.01,-.03],[-.35,0,0]);       // hair on the crown, forehead left bare
+  part(R,'DEF-head',new THREE.BoxGeometry(.36,.62,.13),wh,[0,-.28,-.14],[.12,0,0]);                                 // long hair down the back
+  for(const s of [-1,1])part(R,'DEF-head',new THREE.BoxGeometry(.08,.52,.16),wh,[s*.2,-.2,.02],[0,0,s*.1]);     // locks over the shoulders
+  part(R,'DEF-head',new THREE.SphereGeometry(.15,12,10),wh,[0,-.22,.09]).scale.set(1.05,1.7,.75);                    // full beard
+  for(const s of [-1,1])part(R,'DEF-head',new THREE.BoxGeometry(.13,.045,.05),wh,[s*.07,-.07,.165],[0,0,s*.3]);    // moustache
   for(const s of [-1,1]){part(R,'DEF-head',new THREE.BoxGeometry(.12,.045,.05),wh,[s*.065,.06,.17],[0,0,-s*.25]);     // heavy brows
     part(R,'DEF-head',new THREE.BoxGeometry(.05,.02,.02),glowM('#fff7b0'),[s*.06,.025,.185]);                          // glowing eyes
     seg(R,'DEF-forearm'+(s>0?'L':'R'),'DEF-hand'+(s>0?'L':'R'),.085,.08,gold,.55,.95)}                                // gold bracers
@@ -167,6 +167,16 @@ function makeZeus(){const S='#e6bc9c',R=makeChar(ual,2.5/HEADY,()=>'#ffffff');dr
   part(R,'DEF-spine002',new THREE.BoxGeometry(.2,1,.05),toga,[.05,.1,-.19],[0,0,-.65]);
   part(R,'DEF-hips',new THREE.CylinderGeometry(.32,.5,1,14,1,true),toga,[0,-.42,0]);                                 // robe skirt
   R.bolt=part(R,'DEF-handR',new THREE.SphereGeometry(.13,10,8),glowM('#fff7b0'));return R}
+// Indigo: see-through mist creature. Legs sink into a swirling cloud, wisps rise off him (R.post runs each frame after the mixer)
+let puffT;const puffTex=()=>puffT||(puffT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})());
+function makeIndigo(){const R=makeChar(ual,2.6/HEADY,n=>n==='M_Joints'?'#b0a4ff':'#2c2878');for(const m of R.mats){m.transparent=true;m.opacity=.55;m.depthWrite=false}
+  const pm=c=>noInk(new THREE.SpriteMaterial({map:puffTex(),color:c,transparent:true,opacity:.4,depthWrite:false})),k0=R.root.scale.x,
+    cloud=[...Array(12)].map((_,i)=>{const s=new THREE.Sprite(pm(i%2?'#7a6cff':'#3a2c9a'));scene.add(s);return s}),wm=pm('#9a8cff');let t=0;
+  R.post=()=>{t+=DT;const p=R.root.position,k=R.root.scale.x/k0,on=!!R.root.parent&&R.root.visible;
+    cloud.forEach((s,i)=>{const a=t*(i%2?.9:-.7)+i*.52,h=(i%4)*.3;s.visible=on;s.position.set(p.x+Math.cos(a)*.45*k,(.5+h+Math.sin(t*2+i)*.08)*k,p.z+Math.sin(a)*.45*k);s.scale.setScalar((1.1-h*.4+.25*Math.sin(t*1.7+i))*k)});
+    if(on&&(t*60|0)%2===0){const s=new THREE.Sprite(wm);s.position.set(p.x+rand(-.4,.4)*k,rand(.3,2.8)*k,p.z+rand(-.4,.4)*k);s.userData={v:new THREE.Vector3(rand(-.3,.3),rand(.6,1.3),rand(-.3,.3)),ng:1,life:1.2,max:1.2};scene.add(s);fx.push(s)}};
+  return R}
 // The Beast, phase 2 werewolf: swapped in for the man at the roar. Hunched (R.post runs after each mixer update), long arms, wolf skull with open jaws, mane, tail, claws
 function makeWerewolf(){const R=makeChar(ual,2.9/HEADY,()=>'#ffffff');dress(R,{jacket:'#5a4a3e',tee:'#a8987e',skin:'#5a4a3e',pants:'#2e3242',boots:'#3a2e26'});bulk(R,1.7);
   const K=1.5,hp=(geo,mat,off,rot)=>part(R,'DEF-head',geo.scale(K,K,K),mat,off.map(v=>v*K),rot),fur=toon('#4a3c32'),lt=toon('#8a7a64'),ivory=toon('#ece4d2'),dark=toon('#111111'),eye=glowM('#ff2020');
@@ -638,5 +648,5 @@ function start(level){L=level;{const n={rue:1,metro:2,index:3,temple:4,enfers:5,
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,handBlade,makePegasus,held,sfx,ambient,decal,HERO,HID,store};
+  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,makeIndigo,handBlade,makePegasus,held,sfx,ambient,decal,HERO,HID,store};
 };

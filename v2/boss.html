@@ -21,21 +21,20 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,scene,hemi,toon,fromUW,LV,noInk,glowM,lb,ual,HEADY,makeChar,play,spark,bolt,fx,dress,bulk,V3,makeDeadeye,makeCerberus,makeAres,makeZeus,makeWerewolf,start,G,H}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,scene,hemi,toon,fromUW,LV,noInk,glowM,lb,ual,HEADY,makeChar,play,spark,bolt,fx,dress,bulk,V3,makeDeadeye,makeCerberus,makeAres,makeZeus,makeWerewolf,start,G,H,makeIndigo}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 scene.background.set('#141228');scene.fog.color.set('#141228');hemi.intensity=1.4;
 lb(60,1,14,toon('#2a2840'),24,-.5,0);for(let u=-3;u<52;u+=6)lb(.08,.02,14,toon('#3a3858'),u,.01,0);
 const BEAST={jacket:'#b07a58',tee:'#b07a58',skin:'#b07a58',pants:'#3a3f52',boots:'#1e1a18',hair:'#1a1412'};
 const EL=[['#ff6a20','feu'],['#9df','glace'],['#a070ff','ombre']];
 
-const mistMat=noInk(new THREE.MeshBasicMaterial({color:'#7a6cff',transparent:true,opacity:.5,depthWrite:false}));
 const FACE=Math.PI/4,W=-2.4; // facing the camera, a bit behind the walk line
 const human=R=>(R.root.rotation.y=FACE,R);
 const B=[ // name, level, colour, build, animation cycle [clip, once], per-frame extra
   ['THE BEAST','Niveau 1 · Rue de nuit','#ff6a50',()=>{const R=makeChar(ual,2.6/HEADY,()=>'#ffffff');dress(R,BEAST);bulk(R,1.55);return human(R)},[['Idle_Loop'],['Punch_Cross',1],['Crouch_Idle_Loop'],['Sprint_Loop'],['Jump_Start',1]]],
   ['THE BEAST · LOUP-GAROU','Niveau 1 · phase 2','#c040ff',()=>human(makeWerewolf()),[['Idle_Loop'],['Sword_Attack',1],['Jump_Start',1],['Hit_Head',1]]],
   ['DEADEYE','Niveau 2 · Toit du métro','#d8d8d8',()=>human(makeDeadeye().ch),[['Pistol_Idle_Loop'],['Pistol_Reload',1],['Walk_Loop']]],
-  ['INDIGO','Niveau 3 · SkyCell','#a99cff',()=>{const R=makeChar(ual,2.6/HEADY,n=>n==='M_Joints'?'#b0a4ff':'#2c2878');for(const m of R.mats){m.transparent=true;m.opacity=.85}return human(R)},[['Idle_Loop'],['Spell_Simple_Shoot',1],['Sword_Attack',1],['Sprint_Loop']],
-    (b,t)=>{if(t%3===0){const m=new THREE.Mesh(new THREE.SphereGeometry(rand(.08,.2),6,4),mistMat);m.position.set(b.x+rand(-.5,.5),rand(.3,3),b.z+rand(-.5,.5));m.userData={v:new THREE.Vector3(rand(-.3,.3),rand(.5,1.2),rand(-.3,.3)),ng:1,life:.9,max:.9};scene.add(m);fx.push(m)}}],
+  ['INDIGO','Niveau 3 · SkyCell','#a99cff',()=>human(makeIndigo()),[['Idle_Loop'],['Spell_Simple_Shoot',1],['Sword_Attack',1],['Sprint_Loop']],
+    null],
   ['ARÈS','Niveau 4 · Temple en ruines','#ff8a2a',()=>human(makeAres()),[['Sword_Idle'],['Sword_Attack',1],['Crouch_Idle_Loop'],['Spell_Simple_Shoot',1]]],
   ['CERBÈRE','Niveau 5 · Les Enfers','#ff6a20',()=>{const R=makeCerberus(EL.map(e=>e[0]));R.root.rotation.y=FACE;return R},[],
     (b,t)=>{const R=b.R;R.legs.forEach((l,i)=>l.rotation.x=Math.sin(t/6+i*1.6)*.4);R.heads.forEach((h,i)=>{h.rotation.x=Math.sin(t/15+i)*.1;if((t+i*60)%180<40&&t%3===0){const p=h.getWorldPosition(V3()),d=fromUW(0,1);spark(p.x+d[0]*.6,p.y,p.z+d[1]*.6,3,EL[i][0],3,.4)}})}],
