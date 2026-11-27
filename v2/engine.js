@@ -115,10 +115,114 @@ function aimLaser(from,to){laserSight.visible=!!from;if(from)laserSight.geometry
 // gods: Ares (bronze skin, gold armour, fire sword) and Zeus (white robes and beard). A glowing blade in the right hand, along the forearm.
 function handBlade(R,len,col){R.root.updateMatrixWorld(true);const hand=R.bone('DEF-handR'),p=hand.getWorldPosition(V3()),dir=p.clone().sub(R.bone('DEF-forearmR').getWorldPosition(V3())).normalize(),
   b=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,len),glowM(col));b.geometry.translate(0,0,len/2+.05);b.position.copy(p);b.lookAt(p.clone().add(dir));scene.add(b);hand.attach(b);return b}
-function makeAres(){const R=makeChar(ual,2.4/HEADY,()=>'#ffffff');dress(R,{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'});bulk(R,1.3);R.blade=handBlade(R,1.3,'#ff8a2a');return R}
-function makeZeus(){const R=makeChar(ual,2.5/HEADY,()=>'#ffffff');dress(R,{jacket:'#eeeeee',tee:'#d4a82a',pants:'#eeeeee',boots:'#d4a82a',hair:'#f4f4f4'});bulk(R,1.2);
-  const hb=R.bone('DEF-head'),hp=hb.getWorldPosition(V3()),beard=new THREE.Mesh(new THREE.BoxGeometry(.22,.26,.14),toon('#f4f4f4'));beard.position.set(hp.x,hp.y-.05,hp.z+.1);scene.add(beard);hb.attach(beard);
-  R.bolt=handBlade(R,.9,'#fff7b0');return R}
+// gear kit: meshes stuck on bones in the bind pose. Call right after makeChar/dress/bulk, before any animation (the character faces +z, its left is +x).
+const UPY=new THREE.Vector3(0,1,0),boneAt=(R,n)=>{R.root.updateMatrixWorld(true);return R.bone(n).getWorldPosition(V3())};
+function stick(R,n,m,pos){m.position.copy(pos);m.castShadow=true;scene.add(m);R.bone(n).attach(m);return m}
+function part(R,n,geo,mat,off=[0,0,0],rot){const m=new THREE.Mesh(geo,mat);if(rot)m.rotation.set(...rot);const p=boneAt(R,n).add(V3().set(...off));if(n==='DEF-head')p.y+=R.root.scale.x*.085;return stick(R,n,m,p)} // head offsets are from the skull centre (the bone sits at its base)
+// a tapered tube from bone a to bone b (armour sleeve, bracer, fur), stuck on a; k0/k1 trim its start/end along the segment
+function seg(R,a,b,r0,r1,mat,k0=0,k1=1){const p=boneAt(R,a),d=boneAt(R,b).sub(p),L=d.length()*(k1-k0),g=new THREE.CylinderGeometry(r1,r0,L,10);g.translate(0,L/2,0);
+  const m=new THREE.Mesh(g,mat);m.quaternion.setFromUnitVectors(UPY,d.clone().normalize());return stick(R,a,m,p.addScaledVector(d,k0))}
+const steel=()=>toon('#8e9aae',{emissive:'#121822'}),both=m=>(m.side=THREE.DoubleSide,m);
+// Ares: full steel plate, Corinthian helmet with red crest, red cape, real sword (fire in phase 2: R.ignite()), round bronze shield
+function makeAres(){const R=makeChar(ual,2.4/HEADY,()=>'#ffffff');dress(R,{jacket:'#3a4250',tee:'#4a5262',skin:'#3a4250',pants:'#3a4250',boots:'#2a3038'});bulk(R,1.3);
+  const st=steel(),dk=toon('#5a6474'),gold=toon('#c99a20'),red=toon('#8a1414');
+  part(R,'DEF-head',new THREE.SphereGeometry(.16,16,12),st,[0,.04,0]).scale.set(1,1.15,1.15);                       // helmet bowl
+  part(R,'DEF-head',new THREE.BoxGeometry(.24,.2,.05),st,[0,-.06,.15]);part(R,'DEF-head',new THREE.BoxGeometry(.26,.03,.3),gold,[0,.02,.0]);                                              // face guard
+  for(const s of [-1,1])part(R,'DEF-head',new THREE.BoxGeometry(.07,.025,.02),glowM('#ff3a1a'),[s*.05,.0,.18]);      // eyes in the slit
+  part(R,'DEF-head',new THREE.BoxGeometry(.08,.24,.46),red,[0,.25,-.04]);                                               // crest
+  part(R,'DEF-head',new THREE.BoxGeometry(.05,.3,.08),red,[0,.12,-.3]);                                               // crest tail
+  for(const s of [-1,1]){part(R,'DEF-upper_arm'+(s>0?'L':'R'),new THREE.SphereGeometry(.14,12,8,0,Math.PI*2,0,Math.PI*.55),st,[s*.04,.03,0]).scale.set(1.2,.75,1.1); // pauldrons
+    seg(R,'DEF-upper_arm'+(s>0?'L':'R'),'DEF-forearm'+(s>0?'L':'R'),.1,.09,dk,.25,1);seg(R,'DEF-forearm'+(s>0?'L':'R'),'DEF-hand'+(s>0?'L':'R'),.1,.085,st,.1,1); // arm plates, bracers
+    part(R,'DEF-hand'+(s>0?'L':'R'),new THREE.SphereGeometry(.085,10,8),st);                                         // gauntlet
+    seg(R,'DEF-thigh'+(s>0?'L':'R'),'DEF-shin'+(s>0?'L':'R'),.14,.12,dk,.35,1);seg(R,'DEF-shin'+(s>0?'L':'R'),'DEF-foot'+(s>0?'L':'R'),.12,.1,st,0,.95)} // cuisses, greaves
+  part(R,'DEF-spine002',new THREE.BoxGeometry(.62,.55,.16),st,[0,.12,.2]);                                            // breastplate
+  part(R,'DEF-spine002',new THREE.BoxGeometry(.6,.55,.12),st,[0,.12,-.2]);                                            // backplate
+  part(R,'DEF-spine002',new THREE.BoxGeometry(.64,.06,.4),gold,[0,-.15,0]);                                           // belt
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;part(R,'DEF-hips',new THREE.BoxGeometry(.11,.34,.03),i%2?red:dk,[Math.sin(a)*.27,-.18,Math.cos(a)*.24],[.15*Math.cos(a),a,0])} // pteruges
+  const cape=part(R,'DEF-spine003',new THREE.PlaneGeometry(.75,1.5),both(toon('#6a0c0c')),[0,-.65,-.27]);cape.rotation.x=.08;
+  // sword along the forearm, out of the right fist
+  const hand=R.bone('DEF-handR'),p=boneAt(R,'DEF-handR'),dir=p.clone().sub(boneAt(R,'DEF-forearmR')).normalize(),sw=new THREE.Group();
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.1,.03,1.15),toon('#dfe6ee',{emissive:'#2a3240'}));blade.position.z=.78;
+  sw.add(blade,new THREE.Mesh(new THREE.BoxGeometry(.34,.05,.06),gold),new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.22,8).rotateX(Math.PI/2),toon('#3a2414')));
+  sw.children[1].position.z=.2;sw.children[2].position.z=.08;sw.position.copy(p);sw.lookAt(p.clone().add(dir));scene.add(sw);hand.attach(sw);sw.traverse(o=>o.castShadow=true);
+  R.blade=blade;R.ignite=()=>{blade.material=glowM('#ff6a20')};
+  // hoplon on the left forearm, facing out
+  const sh=new THREE.Group(),disc=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.06,24).rotateZ(Math.PI/2),toon('#b07a2a'));
+  sh.add(disc,new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,24).rotateY(Math.PI/2),gold),new THREE.Mesh(new THREE.TorusGeometry(.2,.04,6,20).rotateY(Math.PI/2),red));
+  sh.children[2].position.x=.04;stick(R,'DEF-forearmL',sh,boneAt(R,'DEF-forearmL').lerp(boneAt(R,'DEF-handL'),.5).add(V3().set(.16,0,0)));
+  return R}
+// Zeus: old and powerful, no weapon. Bare torso, toga sash, bald crown with long white hair, big beard, laurel, gold bracers; R.bolt = glow in the right fist (shown when casting)
+function makeZeus(){const S='#e6bc9c',R=makeChar(ual,2.5/HEADY,()=>'#ffffff');dress(R,{jacket:S,tee:S,skin:S,pants:'#f2eee6',boots:'#c99a20'});bulk(R,1.28);
+  const wh=toon('#f4f4f4'),gold=toon('#d4a82a'),toga=both(toon('#f2eee6'));
+  part(R,'DEF-head',new THREE.BoxGeometry(.38,.4,.16),wh,[0,-.12,-.13]);                                             // long hair at the back
+  for(const s of [-1,1])part(R,'DEF-head',new THREE.BoxGeometry(.08,.3,.18),wh,[s*.17,-.08,-.02]);                  // side hair
+  part(R,'DEF-head',new THREE.ConeGeometry(.2,.7,8),wh,[0,-.4,.17],[Math.PI-.15,0,0]);                                    // beard
+  for(const s of [-1,1])part(R,'DEF-head',new THREE.ConeGeometry(.1,.45,6),wh,[s*.12,-.3,.15],[Math.PI-.1,0,s*.25]);  // beard sides
+  part(R,'DEF-head',new THREE.BoxGeometry(.24,.05,.06),wh,[0,-.07,.18]);                                               // moustache
+  for(const s of [-1,1]){part(R,'DEF-head',new THREE.BoxGeometry(.12,.045,.05),wh,[s*.065,.06,.17],[0,0,-s*.25]);     // heavy brows
+    part(R,'DEF-head',new THREE.BoxGeometry(.05,.02,.02),glowM('#fff7b0'),[s*.06,.025,.185]);                          // glowing eyes
+    seg(R,'DEF-forearm'+(s>0?'L':'R'),'DEF-hand'+(s>0?'L':'R'),.085,.08,gold,.55,.95)}                                // gold bracers
+  part(R,'DEF-head',new THREE.TorusGeometry(.18,.035,6,20),toon('#d4a82a'),[0,.1,0],[Math.PI/2+.15,0,0]);            // laurel
+  part(R,'DEF-spine002',new THREE.BoxGeometry(.2,1,.05),toga,[.05,.1,.21],[0,0,.65]);                                  // sash over the left shoulder
+  part(R,'DEF-spine002',new THREE.BoxGeometry(.2,1,.05),toga,[.05,.1,-.19],[0,0,-.65]);
+  part(R,'DEF-hips',new THREE.CylinderGeometry(.32,.5,1,14,1,true),toga,[0,-.42,0]);                                 // robe skirt
+  R.bolt=part(R,'DEF-handR',new THREE.SphereGeometry(.13,10,8),glowM('#fff7b0'));return R}
+// The Beast, phase 2 werewolf: swapped in for the man at the roar. Hunched (R.post runs after each mixer update), long arms, wolf skull with open jaws, mane, tail, claws
+function makeWerewolf(){const R=makeChar(ual,2.9/HEADY,()=>'#ffffff');dress(R,{jacket:'#5a4a3e',tee:'#a8987e',skin:'#5a4a3e',pants:'#2e3242',boots:'#3a2e26'});bulk(R,1.7);
+  const K=1.5,hp=(geo,mat,off,rot)=>part(R,'DEF-head',geo.scale(K,K,K),mat,off.map(v=>v*K),rot),fur=toon('#4a3c32'),lt=toon('#8a7a64'),ivory=toon('#ece4d2'),dark=toon('#111111'),eye=glowM('#ff2020');
+  hp(new THREE.CylinderGeometry(.07,.13,.36,8).rotateX(Math.PI/2),fur,[0,-.02,.27]);                  // muzzle
+  hp(new THREE.BoxGeometry(.09,.07,.07),dark,[0,.03,.45]);                                              // nose
+  hp(new THREE.BoxGeometry(.15,.05,.3),lt,[0,-.15,.22],[.35,0,0]);                                      // open lower jaw
+  hp(new THREE.BoxGeometry(.13,.05,.24),toon('#5a0a0a'),[0,-.1,.22]);                                   // mouth
+  hp(new THREE.BoxGeometry(.32,.06,.09),fur,[0,.1,.15]);                                                // brow ridge
+  for(const s of [-1,1]){hp(new THREE.ConeGeometry(.025,.1,4),ivory,[s*.05,-.1,.38],[Math.PI,0,0]);  // fangs
+    hp(new THREE.ConeGeometry(.022,.08,4),ivory,[s*.05,-.15,.3]);
+    hp(new THREE.BoxGeometry(.08,.03,.03),eye,[s*.08,.06,.18],[0,0,s*.3]);                               // red eyes
+    hp(new THREE.ConeGeometry(.07,.28,4),fur,[s*.12,.24,-.04],[-.2,0,-s*.35]);                          // ears
+    const sd=s>0?'L':'R',f=boneAt(R,'DEF-forearm'+sd),h=boneAt(R,'DEF-hand'+sd),d=h.clone().sub(f).normalize();
+    seg(R,'DEF-forearm'+sd,'DEF-hand'+sd,.1,.07,fur,.2,.9);                                                             // furry forearms
+    for(const j of [-1,0,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.035,.32,4),ivory);c.quaternion.setFromUnitVectors(UPY,d);stick(R,'DEF-hand'+sd,c,h.clone().addScaledVector(d,.24).add(V3().set(0,-.02,j*.06)))} // claws
+    for(const j of [-1,0,1])part(R,'DEF-foot'+sd,new THREE.ConeGeometry(.03,.14,4),ivory,[j*.05,-.05,.16],[Math.PI/2,0,0])} // toe claws
+  part(R,'DEF-spine003',new THREE.SphereGeometry(.22,12,8),fur,[0,.16,-.14]).scale.set(1.4,.7,.9);                  // mane
+  for(let i=0;i<7;i++)part(R,'DEF-spine003',new THREE.ConeGeometry(.07,.3,5),i%2?lt:fur,[(i-3)*.08,.24,-.22],[-.7,0,-(i-3)*.18]); // mane spikes
+  part(R,'DEF-hips',new THREE.ConeGeometry(.11,.8,6),fur,[0,-.2,-.45],[-2,0,0]);                                       // tail
+  const B=n=>R.bone(n);R.post=()=>{B('DEF-spine002').rotation.x+=.3;B('DEF-neck').rotation.x-=.25;for(const s of 'LR'){B('DEF-upper_arm'+s).scale.y*=1.15;B('DEF-forearm'+s).scale.y*=1.1}};
+  return R}
+// Cerberus (primitives, faces +z): mastiff body, jointed legs with paws, 3 necks to snarling heads (mouth and eyes glow in each head's element), spiked collars, snake tail.
+// API used by the levels: heads[i] (hide when it falls; a charred stump stays), legs[i].rotation.x (walk), mats (toon only, for flashes)
+function makeCerberus(cols){const root=new THREE.Group(),mats=[],m=c=>{const t=toon(c);mats.push(t);return t},
+    add=(geo,mat,x,y,z,p=root)=>{const o=new THREE.Mesh(geo,typeof mat==='string'?m(mat):mat);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
+  const BODY='#2a2228',DARK='#1a1418',IV='#e8dcc4',MET='#6a6a74';
+  add(new THREE.SphereGeometry(.95,14,10),BODY,0,1.95,.7).scale.set(1,.95,1.15);                                   // chest
+  add(new THREE.SphereGeometry(.75,12,10),BODY,0,1.75,-.95);                                                       // hindquarters
+  add(new THREE.CapsuleGeometry(.68,1.2,6,12),BODY,0,1.8,-.1).rotation.x=Math.PI/2;                                // belly
+  for(let i=0;i<6;i++)add(new THREE.ConeGeometry(.09,.4,5),DARK,0,2.65-i*.1,.9-i*.38).rotation.x=-.5;                // spine ridge
+  const legs=[[-.62,.95,1],[.62,.95,1],[-.55,-1.05,-1],[.55,-1.05,-1]].map(([x,z,f])=>{const g=new THREE.Group();g.position.set(x,1.6,z);root.add(g);
+    add(new THREE.CylinderGeometry(.27,.19,.95,8),BODY,0,-.42,f>0?.05:-.1,g).rotation.x=f>0?-.12:.25;              // upper leg
+    add(new THREE.CylinderGeometry(.17,.13,.75,8),BODY,0,-1.15,f>0?.05:-.05,g).rotation.x=f>0?.1:-.2;               // lower leg
+    add(new THREE.BoxGeometry(.34,.16,.44),DARK,0,-1.52,.12,g);                                                    // paw
+    for(const j of [-1,0,1])add(new THREE.ConeGeometry(.04,.16,4),IV,j*.1,-1.56,.38,g).rotation.x=Math.PI/2;      // claws
+    return g});
+  const UP=new THREE.Vector3(0,1,0),heads=cols.map((c,i)=>{const k=i-1,base=new THREE.Vector3(k*.5,2.3,1.25),end=new THREE.Vector3(k*.95,2.75,2.05),d=end.clone().sub(base);
+    const neck=add(new THREE.CylinderGeometry(.24,.32,d.length(),10),BODY,0,0,0);neck.position.copy(base).addScaledVector(d,.5);neck.quaternion.setFromUnitVectors(UP,d.clone().normalize());
+    add(new THREE.CylinderGeometry(.25,.25,.08,10),toon('#3a0806',{emissive:'#7a1a06'}),0,0,0).position.copy(end);  // charred stump, hidden inside the head while it lives
+    const g=new THREE.Group();g.position.copy(end);g.rotation.y=k*.35;root.add(g);
+    add(new THREE.BoxGeometry(.58,.5,.6),BODY,0,0,0,g);                                                             // skull
+    add(new THREE.BoxGeometry(.4,.26,.5),BODY,0,-.06,.5,g);                                                         // snout
+    add(new THREE.BoxGeometry(.17,.11,.09),DARK,0,.02,.76,g);                                                       // nose
+    add(new THREE.BoxGeometry(.62,.08,.12),DARK,0,.2,.28,g);                                                        // brow ridge
+    add(new THREE.BoxGeometry(.36,.09,.46),DARK,0,-.3,.42,g).rotation.x=.38;                                        // open lower jaw
+    add(new THREE.BoxGeometry(.3,.12,.4),glowM(c),0,-.2,.46,g);                                                     // glowing mouth (breath)
+    for(const s of [-1,1]){add(new THREE.ConeGeometry(.035,.13,4),IV,s*.13,-.22,.68,g).rotation.x=Math.PI;        // fangs
+      add(new THREE.ConeGeometry(.03,.1,4),IV,s*.12,-.34,.58,g);
+      add(new THREE.BoxGeometry(.11,.05,.04),glowM(c),s*.16,.11,.31,g).rotation.z=s*.3;                            // eyes
+      const e=add(new THREE.ConeGeometry(.11,.32,4),DARK,s*.22,.34,-.12,g);e.rotation.set(-.4,0,-s*.3)}             // ears
+    add(new THREE.TorusGeometry(.33,.07,6,16),MET,0,-.05,-.32,g);                                                   // spiked collar
+    for(let a=0;a<6;a++){const t=a/6*Math.PI*2,sp=add(new THREE.ConeGeometry(.05,.18,4),'#b8b8c0',Math.cos(t)*.4,-.05+Math.sin(t)*.4,-.32,g);sp.rotation.z=t-Math.PI/2}
+    return g});
+  let p=new THREE.Vector3(0,1.9,-1.6);for(let i=0;i<6;i++){const r=.2-i*.025;add(new THREE.SphereGeometry(r,8,6),i%2?'#3a5a2a':'#2a4a22',p.x,p.y,p.z);p.add(V3().set(0,.16-i*.045,-.26))} // snake tail
+  add(new THREE.BoxGeometry(.2,.13,.3),'#3a5a2a',p.x,p.y,p.z+.1);for(const s of [-1,1])add(new THREE.BoxGeometry(.04,.03,.03),glowM('#9aff40'),p.x+s*.07,p.y+.05,p.z+.25);
+  scene.add(root);return {root,mats,acts:{},mixer:{update(){}},heads,legs}}
 /* ---------- playable hero, picked in the menu (localStorage mbHero): look, effect colour, L special, power-up form. lock = progress needed (mbLevel) ---------- */
 const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWER-UP'},
   hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'heal',look:{jacket:'#7a4a22',tee:'#e8d8b8',pants:'#4a4030',boots:'#2a1a10',hair:'#c8541a'}},
@@ -466,7 +570,7 @@ function step(){
   if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
-  H.mixer.update(DT);for(const r of robots)r.ch.mixer.update(DT);
+  H.mixer.update(DT);for(const r of robots){r.ch.mixer.update(DT);if(r.ch.post)r.ch.post()}
   H.root.position.set(P.x,P.y,P.z);H.root.rotation.y=P.face;H.root.visible=!(P.inv>0&&P.inv<30&&(P.inv>>2)%2);
   for(const r of robots){r.ch.root.position.x=r.x;r.ch.root.position.z=r.z;r.ch.root.rotation.y=r.face}
   document.querySelector('#hp i').style.width=Math.max(0,P.hp)+'%';const en=document.querySelector('#en i');en.style.width=P.en+'%';en.style.background=P.en>=50?'#9df':'#58a';
@@ -533,5 +637,5 @@ function start(level){L=level;{const n={rue:1,metro:2,index:3,temple:4,enfers:5,
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,handBlade,makePegasus,held,sfx,ambient,decal,HERO,HID,store};
+  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,handBlade,makePegasus,held,sfx,ambient,decal,HERO,HID,store};
 };

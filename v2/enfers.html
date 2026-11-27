@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,dress,spawnGang,V3,GANG,makePegasus,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,dress,spawnGang,V3,GANG,makePegasus,makeCerberus,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 scene.background.set('#0a0a18');scene.fog.color.set('#0a0a18');scene.fog.near=35;scene.fog.far=80;hemi.color.set('#6a7aa8');hemi.groundColor.set('#3a0a0a');hemi.intensity=1.2;sun.color.set('#ff8a5a');sun.intensity=1.3;
 const ZONES=[
@@ -70,14 +70,7 @@ const rescue={len:260,u(t){this.camU=(toUW(P.x,P.z)[0]+CAGE[0])/2;
 
 /* ---------- boss: Cerberus (primitives). Each head breathes its element; a head falls at 2/3 and 1/3 of his health; charge and leap with a shockwave ---------- */
 const BOSS_COL={breath:'#ffffff',charge:'#ff3020',leap:'#ffb020'},EL=[['#ff6a20','feu'],['#9df','glace'],['#a070ff','ombre']];
-function makeCerberus(){const root=new THREE.Group(),mats=[],m=c=>{const t=toon(c);mats.push(t);return t},add=(geo,c,x,y,z,p=root)=>{const o=new THREE.Mesh(geo,m(c));o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
-  add(new THREE.CapsuleGeometry(.8,2,6,12),'#2a2228',0,1.7,0).rotation.x=Math.PI/2;
-  const legs=[[-.55,1],[.55,1],[-.55,-1],[.55,-1]].map(([x,z])=>add(new THREE.CylinderGeometry(.22,.16,1.4,8),'#2a2228',x,.7,z));
-  const tail=add(new THREE.ConeGeometry(.2,1.4,8),'#2a2228',0,2,-1.9);tail.rotation.x=-2;
-  const heads=EL.map(([c],i)=>{const g=new THREE.Group();g.position.set((i-1)*.75,2.4,1.5);root.add(g);add(new THREE.BoxGeometry(.6,.55,.7),'#2a2228',0,0,0,g);add(new THREE.BoxGeometry(.35,.3,.45),'#3a3036',0,-.1,.5,g);
-    for(const s of [-1,1])add(new THREE.SphereGeometry(.07,6,4),c,s*.17,.1,.36,g).material.emissive.set(c);for(const s of [-1,1])add(new THREE.ConeGeometry(.1,.3,6),'#1a1418',s*.2,.38,-.1,g);return g});
-  scene.add(root);return {root,mats,acts:{},mixer:{update(){}},heads,legs}}
-function spawnBoss(x,z){const R=makeCerberus(),r={ch:R,x,z,face:-Math.PI/4,hp:360,max:360,boss:1,base:'#000000',state:'idle',st:0,cd:80,kx:0,kz:0,alive:[0,1,2]};R.root.position.set(x,0,z);robots.push(r);return r}
+function spawnBoss(x,z){const R=makeCerberus(EL.map(e=>e[0])),r={ch:R,x,z,face:-Math.PI/4,hp:360,max:360,boss:1,base:'#000000',state:'idle',st:0,cd:80,kx:0,kz:0,alive:[0,1,2]};R.root.position.set(x,0,z);robots.push(r);return r}
 function endAtk(r){r.state='idle';r.st=0;r.cd=rand(50,85)*(r.alive.length<3?.8:1);unflash(r);r.ch.root.position.y=0}
 function bossAI(r){const R=r.ch,S=r.state;if(S==='down')return;
   if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}

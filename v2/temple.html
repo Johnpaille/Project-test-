@@ -82,7 +82,7 @@ function endAtk(r){r.state='idle';r.st=0;r.cd=rand(45,80)*(r.p2?.7:1);unflash(r)
 function bossAI(r){if(r.zeus)return zeusAI(r);const R=r.ch,S=r.state;if(S==='down')return;
   if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
   const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1,face=()=>r.face=Math.atan2(dx,dz);
-  if(!r.p2&&r.hp<r.max/2&&S==='idle'){r.p2=1;r.state='roar';r.st=0;flash(R,'#ff6a20');R.blade.material.color.set('#ff3010');msg('FLAMME DE GUERRE !','Chacun de ses coups enflamme le sol');G.msgT=150;play(R,'Spell_Simple_Enter',{once:true});return}
+  if(!r.p2&&r.hp<r.max/2&&S==='idle'){r.p2=1;r.state='roar';r.st=0;flash(R,'#ff6a20');R.ignite();msg('FLAMME DE GUERRE !','Chacun de ses coups enflamme le sol');G.msgT=150;play(R,'Spell_Simple_Enter',{once:true});return}
   if(r.stun>0){r.stun=Math.min(r.stun,30)-1;play(R,'Idle_Loop');if(r.stun===0)endAtk(r);keep(r);return}
   if(!BOSS_COL[S]&&S!=='roar')r.state='idle';
   if(r.state==='idle'){face();r.cd--;if(P.hp<=0){play(R,'Sword_Idle');return}

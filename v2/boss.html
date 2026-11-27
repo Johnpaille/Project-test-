@@ -6,7 +6,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body style="margin:0;background:#0a0820">
 <div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0a0820">Chargement des modèles 3D…</div>
-<style>#hud,#boss,#pow,#help{display:none!important}
+<style>#hud,#boss,#pow,#help,#msg,#wave{display:none!important}
   #title{position:fixed;left:0;right:0;top:70px;margin:0;text-align:center;font:bold clamp(20px,3.4vw,34px) system-ui;letter-spacing:4px;color:#ffe14d;text-shadow:0 2px 4px #000;pointer-events:none;z-index:6}
   #title small{display:block;font-size:13px;letter-spacing:1px;color:#ccd;font-weight:normal}
   .lab{position:fixed;transform:translate(-50%,-100%);text-align:center;font:12px system-ui;color:#ccd;text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap;z-index:6}
@@ -18,47 +18,31 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,scene,hemi,toon,fromUW,LV,noInk,glowM,lb,ual,HEADY,makeChar,play,spark,bolt,fx,dress,bulk,V3,makeDeadeye,makeAres,makeZeus,start,G}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,scene,hemi,toon,fromUW,LV,noInk,glowM,lb,ual,HEADY,makeChar,play,spark,bolt,fx,dress,bulk,V3,makeDeadeye,makeCerberus,makeAres,makeZeus,makeWerewolf,start,G,H}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 scene.background.set('#141228');scene.fog.color.set('#141228');hemi.intensity=1.4;
 lb(60,1,14,toon('#2a2840'),24,-.5,0);for(let u=-3;u<52;u+=6)lb(.08,.02,14,toon('#3a3858'),u,.01,0);
 const BEAST={jacket:'#b07a58',tee:'#b07a58',skin:'#b07a58',pants:'#3a3f52',boots:'#1e1a18',hair:'#1a1412'};
-const WOLF={jacket:'#6a5a4e',tee:'#a8987e',skin:'#6a5a4e',pants:'#3a3f52',boots:'#3a2e26'};
-function wolfify(R){dress(R,WOLF);bulk(R,1.12);R.root.updateMatrixWorld(true);const q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),fwd=new THREE.Vector3(0,0,1).applyQuaternion(R.root.getWorldQuaternion(q)).setY(0).normalize(),side=fwd.clone().cross(Y);
-  const fur=toon('#5a4a40'),put=(m,b,p,dir)=>{m.position.copy(p);if(dir)m.quaternion.setFromUnitVectors(Y,dir);m.castShadow=true;scene.add(m);R.bone(b).attach(m);return m},h=R.bone('DEF-head').getWorldPosition(V3());
-  put(new THREE.Mesh(new THREE.BoxGeometry(.32,.26,.5),fur),'DEF-head',h.clone().addScaledVector(fwd,.32).add(V3().set(0,-.06,0)),null).lookAt(h.clone().addScaledVector(fwd,2));
-  put(new THREE.Mesh(new THREE.BoxGeometry(.14,.1,.1),toon('#111111')),'DEF-head',h.clone().addScaledVector(fwd,.58).add(V3().set(0,-.02,0)));
-  for(const k of [-1,1]){put(new THREE.Mesh(new THREE.ConeGeometry(.12,.45,4),fur),'DEF-head',h.clone().addScaledVector(side,k*.18).add(V3().set(0,.36,0)),V3().set(0,1,0).addScaledVector(side,k*.3).normalize());
-    put(new THREE.Mesh(new THREE.BoxGeometry(.09,.05,.04),glowM('#ff2020')),'DEF-head',h.clone().addScaledVector(fwd,.2).addScaledVector(side,k*.1).add(V3().set(0,.05,0)));
-    const hand=R.bone(k<0?'DEF-handL':'DEF-handR').getWorldPosition(V3());for(const j of [-1,0,1])put(new THREE.Mesh(new THREE.ConeGeometry(.04,.35,4),toon('#e8e0d0')),k<0?'DEF-handL':'DEF-handR',hand.clone().addScaledVector(fwd,.14).addScaledVector(side,j*.07),fwd.clone().add(V3().set(0,-.4,0)).normalize())}}
-
 const EL=[['#ff6a20','feu'],['#9df','glace'],['#a070ff','ombre']];
-function makeCerberus(){const root=new THREE.Group(),mats=[],m=c=>{const t=toon(c);mats.push(t);return t},add=(geo,c,x,y,z,p=root)=>{const o=new THREE.Mesh(geo,m(c));o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
-  add(new THREE.CapsuleGeometry(.8,2,6,12),'#2a2228',0,1.7,0).rotation.x=Math.PI/2;
-  const legs=[[-.55,1],[.55,1],[-.55,-1],[.55,-1]].map(([x,z])=>add(new THREE.CylinderGeometry(.22,.16,1.4,8),'#2a2228',x,.7,z));
-  const tail=add(new THREE.ConeGeometry(.2,1.4,8),'#2a2228',0,2,-1.9);tail.rotation.x=-2;
-  const heads=EL.map(([c],i)=>{const g=new THREE.Group();g.position.set((i-1)*.75,2.4,1.5);root.add(g);add(new THREE.BoxGeometry(.6,.55,.7),'#2a2228',0,0,0,g);add(new THREE.BoxGeometry(.35,.3,.45),'#3a3036',0,-.1,.5,g);
-    for(const s of [-1,1])add(new THREE.SphereGeometry(.07,6,4),c,s*.17,.1,.36,g).material.emissive.set(c);for(const s of [-1,1])add(new THREE.ConeGeometry(.1,.3,6),'#1a1418',s*.2,.38,-.1,g);return g});
-  scene.add(root);return {root,mats,acts:{},mixer:{update(){}},heads,legs}}
 
 const mistMat=noInk(new THREE.MeshBasicMaterial({color:'#7a6cff',transparent:true,opacity:.5,depthWrite:false}));
 const FACE=Math.PI/4,W=-2.4; // facing the camera, a bit behind the walk line
 const human=R=>(R.root.rotation.y=FACE,R);
 const B=[ // name, level, colour, build, animation cycle [clip, once], per-frame extra
   ['THE BEAST','Niveau 1 · Rue de nuit','#ff6a50',()=>{const R=makeChar(ual,2.6/HEADY,()=>'#ffffff');dress(R,BEAST);bulk(R,1.55);return human(R)},[['Idle_Loop'],['Punch_Cross',1],['Crouch_Idle_Loop'],['Sprint_Loop'],['Jump_Start',1]]],
-  ['THE BEAST · LOUP-GAROU','Niveau 1 · phase 2','#c040ff',()=>{const R=makeChar(ual,2.6/HEADY,()=>'#ffffff');dress(R,BEAST);bulk(R,1.55);human(R);R.root.scale.multiplyScalar(1.12);wolfify(R);return R},[['Idle_Loop'],['Sword_Attack',1],['Jump_Start',1],['Hit_Head',1]]],
+  ['THE BEAST · LOUP-GAROU','Niveau 1 · phase 2','#c040ff',()=>human(makeWerewolf()),[['Idle_Loop'],['Sword_Attack',1],['Jump_Start',1],['Hit_Head',1]]],
   ['DEADEYE','Niveau 2 · Toit du métro','#d8d8d8',()=>human(makeDeadeye().ch),[['Pistol_Idle_Loop'],['Pistol_Reload',1],['Walk_Loop']]],
   ['INDIGO','Niveau 3 · SkyCell','#a99cff',()=>{const R=makeChar(ual,2.6/HEADY,n=>n==='M_Joints'?'#b0a4ff':'#2c2878');for(const m of R.mats){m.transparent=true;m.opacity=.85}return human(R)},[['Idle_Loop'],['Spell_Simple_Shoot',1],['Sword_Attack',1],['Sprint_Loop']],
     (b,t)=>{if(t%3===0){const m=new THREE.Mesh(new THREE.SphereGeometry(rand(.08,.2),6,4),mistMat);m.position.set(b.x+rand(-.5,.5),rand(.3,3),b.z+rand(-.5,.5));m.userData={v:new THREE.Vector3(rand(-.3,.3),rand(.5,1.2),rand(-.3,.3)),ng:1,life:.9,max:.9};scene.add(m);fx.push(m)}}],
   ['ARÈS','Niveau 4 · Temple en ruines','#ff8a2a',()=>human(makeAres()),[['Sword_Idle'],['Sword_Attack',1],['Crouch_Idle_Loop'],['Spell_Simple_Shoot',1]]],
-  ['CERBÈRE','Niveau 5 · Les Enfers','#ff6a20',()=>{const R=makeCerberus();R.root.rotation.y=FACE;return R},[],
+  ['CERBÈRE','Niveau 5 · Les Enfers','#ff6a20',()=>{const R=makeCerberus(EL.map(e=>e[0]));R.root.rotation.y=FACE;return R},[],
     (b,t)=>{const R=b.R;R.legs.forEach((l,i)=>l.rotation.x=Math.sin(t/6+i*1.6)*.4);R.heads.forEach((h,i)=>{h.rotation.x=Math.sin(t/15+i)*.1;if((t+i*60)%180<40&&t%3===0){const p=h.getWorldPosition(V3()),d=fromUW(0,1);spark(p.x+d[0]*.6,p.y,p.z+d[1]*.6,3,EL[i][0],3,.4)}})}],
   ['ZEUS','Niveau 7 · L’Olympe','#fff7b0',()=>human(makeZeus()),[['Idle_Loop'],['Spell_Simple_Shoot',1],['Sword_Attack',1],['Spell_Simple_Idle_Loop']],
     (b,t)=>{if(t%150===80){const h=b.R.bone('DEF-handR').getWorldPosition(V3());bolt(h.x,h.y,h.z,h.x+rand(-1,1),0,h.z+2,'#fff7b0',.25)}}]];
 const bosses=B.map(([name,lvl,col,make,cyc,extra],i)=>{const R=make(),[x,z]=fromUW(4+i*6,W);R.root.position.set(x,0,z);if(cyc[0])play(R,cyc[0][0]);
   const el=document.createElement('div');el.className='lab';el.innerHTML='<b style="color:'+col+'">'+name+'</b>'+lvl;document.body.appendChild(el);return {R,x,z,cyc,extra,el,k:0}});
-const v=V3();
+const v=V3();H.root.scale.setScalar(1e-4); // the hero only drives the camera here
 start({ZONES:[{u0:0,u1:46,name:'',hint:'',wave:[]}],gates:[],spawn(){},spawnBoss(){},bossAI(){},bossDown(){},BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],
   update(){const t=G.T,cam=window.__v2?.cam;
-    bosses.forEach((b,i)=>{b.R.mixer.update(DT);if(b.cyc.length&&(t+i*37)%160===0){b.k=(b.k+1)%b.cyc.length;const [c,once]=b.cyc[b.k];play(b.R,c,{once:!!once})}b.extra?.(b,t);
+    bosses.forEach((b,i)=>{b.R.mixer.update(DT);b.R.post?.();if(b.cyc.length&&(t+i*37)%160===0){b.k=(b.k+1)%b.cyc.length;const [c,once]=b.cyc[b.k];play(b.R,c,{once:!!once})}b.extra?.(b,t);
       if(cam){v.set(b.x,3.6,b.z).project(cam);b.el.style.left=(v.x+1)/2*innerWidth+'px';b.el.style.top=(1-v.y)/2*innerHeight+'px';b.el.style.display=v.x<-1.2||v.x>1.2?'none':'block'}})}});
 </script></body></html>
