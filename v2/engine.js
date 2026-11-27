@@ -109,11 +109,12 @@ function dress(R,L){const m=R.root;m.updateMatrixWorld(true);const meshes=[];m.t
       else if(/spine|hips|breast|pelvis/i.test(name)&&v.z>0&&Math.abs(v.x)<H0*.05)t=L.tee;
       else t=L.jacket;
       if(!sk&&J.some(p=>p.distanceToSquared(v)<JR))t=L.joints;
-      c.set(t);if(U&&!sk&&uv){uv.setXY(i,.1,.39);c.multiplyScalar(1.5)} // textured body: clothes sample a flat grey texel (x1.5 brings it back to the colour)
+      c.set(t);if(sk&&L.skinK)c.multiplyScalar(L.skinK); // lighter than the skin texture
+      if(U&&!sk&&uv){uv.setXY(i,.1,.39);c.multiplyScalar(1.5)} // textured body: clothes sample a flat grey texel (x1.5 brings it back to the colour)
       col.set([c.r,c.g,c.b],i*3)}
     geo.setAttribute('color',new THREE.BufferAttribute(col,3));mesh.material=toon('#ffffff',{vertexColors:true,map:mesh.material.map||null});R.mats.push(mesh.material)}
   const hs=head.getSize(V3()),hc=head.getCenter(V3()),hb=m.getObjectByName('DEF-head'),stick=o=>{scene.add(o);hb.attach(o)};
-  if(L.hair&&U&&ubcHairs[L.hairStyle||'parted']){const h=ubcHairs[L.hairStyle||'parted'].scene.getObjectByProperty('isMesh',true).clone();h.material=toon(L.hair,{map:ubcHairMap});h.castShadow=true;m.add(h);hb.attach(h);R.mats.push(h.material)} // real hairstyle, modelled in the rest pose
+  if(L.hair&&U)for(const st of (L.hairStyle||'parted').split('+')){const h=ubcHairs[st]?.scene.getObjectByProperty('isMesh',true).clone();if(!h)continue;h.material=toon(L.hair,{map:ubcHairMap});h.castShadow=true;m.add(h);hb.attach(h);R.mats.push(h.material)} // real hairstyles ('buzzed+long'), modelled in the rest pose
   else if(L.hair){const h=new THREE.Mesh(new THREE.SphereGeometry(.5,18,12,0,Math.PI*2,0,Math.PI*.55),toon(L.hair));h.scale.set(hs.x*1.12,hs.y*.9,hs.z*1.15);h.position.set(hc.x,hc.y+hs.y*.08,hc.z-hs.z*.06);h.rotation.x=-.25;stick(h)}
   if(L.mohawk){const k=new THREE.Mesh(new THREE.BoxGeometry(hs.x*.18,hs.y*.45,hs.z*1.05),toon(L.mohawk));k.position.set(hc.x,hc.y+hs.y*.55,hc.z-hs.z*.05);stick(k)}}
 // bulk build: push bind-pose vertices away from their bone axis (inverse of Phantom's slim); call after dress (geometry already cloned)
@@ -131,7 +132,7 @@ function spawnGang(x,z,kind='v'){const K=GANG[kind],R=makeChar(ual,(K.h||1.85)/H
   for(const [a,c] of Object.entries(RA))R.acts[a]=R.acts[c];
   const r={ch:R,x,z,face:0,hp:K.hp,state:'walk',st:0,cd:rand(40,90),kx:0,kz:0,spd:K.spd,dmg:K.dmg,heavy:K.heavy,gun:K.gun};R.root.position.set(x,0,z);play(R,'Walking');K.make?.(r);robots.push(r);return r}
 // Deadeye: sharpshooter of The Beast's gang. Returns the character and the crossbow tip (for the laser sight and bolts).
-const DEADEYE={jacket:'#4a4f58',tee:'#2a2a2a',pants:'#5a3a1a',boots:'#2a1a10',hair:'#111111'};
+const DEADEYE={jacket:'#4a4f58',tee:'#2a2a2a',pants:'#5a3a1a',boots:'#2a1a10',hair:'#111111',hairStyle:'buzzed',skin:'#5a3a2a'};
 function makeDeadeye(){const R=makeChar(ual,1.95/HEADY,()=>'#ffffff');dress(R,DEADEYE);R.root.updateMatrixWorld(true);
   const hand=R.bone('DEF-handR'),p=hand.getWorldPosition(V3()),dir=p.clone().sub(R.bone('DEF-forearmR').getWorldPosition(V3())).normalize();
   const bow=new THREE.Group(),stock=new THREE.Mesh(new THREE.BoxGeometry(.06,.07,.5),toon('#5a3a1a')),limb=new THREE.Mesh(new THREE.BoxGeometry(.55,.04,.05),toon('#9aa4b4')),tip=new THREE.Object3D();
@@ -271,8 +272,8 @@ function makeCerberus(cols){const root=new THREE.Group(),mats=[],m=c=>{const t=t
   scene.add(root);return {root,mats,acts:{},mixer:{update(){}},heads,legs}}
 /* ---------- playable hero, picked in the menu (localStorage mbHero): look, effect colour, L special, power-up form. lock = progress needed (mbLevel) ---------- */
 const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWER-UP'},
-  hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'heal',look:{jacket:'#7a4a22',tee:'#e8d8b8',pants:'#4a4030',boots:'#2a1a10',hair:'#c8541a'}},
-  phantom:{name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'☾ OMBRE',sp:'shadow',perk:'speed',look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#e8e0ff',skin:'#cfc8e0'}},
+  hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'heal',look:{jacket:'#7a4a22',tee:'#e8d8b8',pants:'#4a4030',boots:'#2a1a10',hair:'#141010',hairStyle:'buzzed+long',skin:'#c8946a'}},
+  phantom:{name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'☾ OMBRE',sp:'shadow',perk:'speed',look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#111111',hairStyle:'buzzed',skin:'#fff0ea',skinK:1.3}},
   deadeye:{name:'DEADEYE',col:'#ff3030',fx:'#ff6a6a',form:'◎ ŒIL DE LYNX',sp:'laser',perk:'zap',look:DEADEYE,lock:3},
   ares:{name:'ARÈS',col:'#ff6a20',fx:'#ffa040',form:'⚔ FUREUR',sp:'spin',perk:'dmg',look:{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'},blade:'#ff8a2a',lock:5},
   zeus:{name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ ROI DES DIEUX',look:{jacket:'#eeeeee',tee:'#d4a82a',pants:'#eeeeee',boots:'#d4a82a',hair:'#f4f4f4'},blade:'#fff7b0',lock:8}};
