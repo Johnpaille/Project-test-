@@ -49,7 +49,7 @@ function hitWells(reach,fx_,fz){for(const w of wells){if(w.hp<=0)continue;const 
   if(w.hp<=0){w.beam.visible=w.halo.visible=false;spark(w.x,2,w.z,40,'#ffe9a0',8,.8);G.shake=.4;glow.position.set(w.x,3,w.z);glow.intensity=50;msg('PUITS DÉTRUIT',(3-live())+'/3 · Zeus perd une armure');G.msgT=90}}}
 /* ---------- falling debris (zone 2): a shadow, then the block ---------- */
 const debris=[];
-function updateDebris(){if(!G.cine&&G.zone===1&&G.fighting&&G.T%60===0){const x=P.x+rand(-2,2),z=P.z+rand(-2,2),sh=fxMesh(new THREE.CircleGeometry(1.3,20),'#000000',[x,.05,z],1,null,.45);sh.rotation.x=-Math.PI/2;
+function updateDebris(){if(!G.cine&&G.zone===1&&G.fighting&&G.T%150===0){const x=P.x+rand(-2,2),z=P.z+rand(-2,2),sh=fxMesh(new THREE.CircleGeometry(1.3,20),'#000000',[x,.05,z],1,null,.45);sh.rotation.x=-Math.PI/2;
     const m=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.2),marble);m.position.set(x,14,z);m.rotation.set(rand(0,3),rand(0,3),0);scene.add(m);debris.push({m,x,z,t:0})}
   for(let i=debris.length;i--;){const d=debris[i];d.t++;d.m.position.y=Math.max(.6,14-(d.t/50)**2*13.4);
     if(d.t===50){G.shake=.3;spark(d.x,.4,d.z,14,'#f0ece4',6,.5);if(Math.hypot(P.x-d.x,P.z-d.z)<1.4&&P.y<1)hurtPlayer(15,0,0,null);for(const r of robots)if(alive(r)&&!r.boss&&Math.hypot(r.x-d.x,r.z-d.z)<1.4)hurtRobot(r,25,0,0,0,'x')}
