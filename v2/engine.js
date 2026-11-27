@@ -445,7 +445,8 @@ function step(){
 }
 /* ---------- cutscenes: {len, u(t) run each frame, end() cleanup, camU camera position}; the level script moves P, H and its actors ---------- */
 const sayEl=document.getElementById('say'),fadeEl=document.getElementById('fade');
-function say(who='',text='',col='#ffe14d'){sayEl.innerHTML=text?(who?'<b style="color:'+col+'">'+who+'</b><br>':'<i>')+text+(who?'':'</i>'):''}
+function say(who='',text='',col='#ffe14d'){if(who==='THUNDERSTRUCK'){who=HERO.name;col=HERO.col} // cutscene lines are written for Thunderstruck, spoken by the picked hero
+  sayEl.innerHTML=text?(who?'<b style="color:'+col+'">'+who+'</b><br>':'<i>')+text+(who?'':'</i>'):''}
 const fade=v=>{fadeEl.style.opacity=clamp(v,0,1)};
 function startCine(c){G.cine={t:0,...c};document.body.classList.add('cine')}
 function endCine(){const c=G.cine;G.cine=null;say();fade(0);msg('');c.end?.();document.body.classList.remove('cine')}
