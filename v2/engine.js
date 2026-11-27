@@ -433,6 +433,12 @@ function updateProj(){for(let i=proj.length;i--;){const p=proj[i],m=p.m;m.positi
 const beamCore=new THREE.Group();{const g=new THREE.CylinderGeometry(1,1,1,10,1,true).rotateX(Math.PI/2);
   for(const [r,c,o] of [[.06,'#ffffff',1],[.16,HC,.45],[.3,HC,.18]]){const m=new THREE.Mesh(g,noInk(new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false})));m.scale.set(r,r,1);beamCore.add(m)}}
 beamCore.visible=false;scene.add(beamCore);
+// fire power-up aura (super-saiyan style): two flickering additive shells + flame tongues licking upward, follows the hero
+const fireAura=new THREE.Group();{const add=(geo,c,o)=>{const m=new THREE.Mesh(geo,noInk(new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false})));fireAura.add(m);return m};
+  add(new THREE.SphereGeometry(1,16,12),'#ffd23a',.1).scale.set(.55,1.2,.55);add(new THREE.SphereGeometry(1,16,12),'#ff6a10',.12).scale.set(.75,1.4,.75);
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,m=add(new THREE.ConeGeometry(.2,1.3,6).translate(0,.65,0),i%2?'#ff8a2a':'#ffd23a',.45);m.position.set(Math.sin(a)*.45,.3+(i%4)*.35,Math.cos(a)*.45);m.rotation.set(Math.cos(a)*.3,0,-Math.sin(a)*.3)}
+  fireAura.children.forEach(m=>m.position.y+=m.geometry.type==='SphereGeometry'?1.1:0)}
+fireAura.visible=false;scene.add(fireAura);
 // charged fists: each combo hit is a real lightning strike on the nearest enemy in front
 function zapStrike(dmg){const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face);let best=null,bd=6;
   for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx_+dz*fz)/d>.5){bd=d;best=r}}
@@ -637,7 +643,8 @@ function step(){
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
   H.mixer.update(DT);if(!(G.stop>0))for(const r of robots){r.ch.mixer.update(DT);if(r.ch.post)r.ch.post(r)}
-  H.root.position.set(P.x,P.y,P.z);H.root.rotation.y=P.face;H.root.visible=!(P.inv>0&&P.inv<30&&(P.inv>>2)%2);
+  H.root.position.set(P.x,P.y,P.z);
+  fireAura.visible=FIRE&&P.pow>0;if(fireAura.visible){fireAura.position.copy(H.root.position);fireAura.rotation.y+=.05;fireAura.children.forEach((m,i)=>{if(i<2)m.material.opacity=(i?.1:.08)+rand(0,.06);else m.scale.set(1,rand(.8,2),1)});auraLight.position.set(P.x,1.5+P.y,P.z);auraLight.intensity=8+rand(0,4)}H.root.rotation.y=P.face;H.root.visible=!(P.inv>0&&P.inv<30&&(P.inv>>2)%2);
   for(const r of robots){r.ch.root.position.x=r.x;r.ch.root.position.z=r.z;r.ch.root.rotation.y=r.face}
   document.querySelector('#hp i').style.width=Math.max(0,P.hp)+'%';const en=document.querySelector('#en i');en.style.width=P.en+'%';en.style.background=P.en>=50?'#9df':'#58a';
   const pw=document.getElementById('pw');pw.style.display=P.pow>0?'block':'none';if(P.pow>0){pw.firstChild.style.width=P.pow/POW_T*100+'%';pw.firstChild.style.background=HERO.col}
