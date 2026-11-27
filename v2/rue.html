@@ -130,11 +130,12 @@ function bossAI(r){const R=r.ch,S=r.state;if(S==='down')return;
   if(r.state==='idle'){r.face=Math.atan2(dx,dz);r.cd--;
     if(P.hp<=0){play(R,'Dance_Loop');return}
     if(d>3){const v=r.p2?3:2.4;r.x+=dx/d*v*DT;r.z+=dz/d*v*DT;play(R,'Walk_Loop')}else play(R,'Idle_Loop');
-    if(r.cd<=0){const m=r.p2&&d>2.5&&d<8&&Math.random()<.5?'leap':d<2.8?(Math.random()<.65?'punch':'pound'):d<5&&Math.random()<.3?'pound':'charge';Object.assign(r,{state:m,st:0,hit:0,bounce:0});flash(R,BOSS_COL[m]);
+    if(r.lcd>0)r.lcd--;
+    if(r.cd<=0){const m=r.p2&&!(r.lcd>0)&&d>2.5&&d<8&&Math.random()<.5?'leap':d<2.8?(Math.random()<.65?'punch':'pound'):d<5&&Math.random()<.3?'pound':'charge';Object.assign(r,{state:m,st:0,hit:0,bounce:0});flash(R,BOSS_COL[m]);
       play(R,m==='punch'?'Punch_Cross':m==='charge'?'Crouch_Idle_Loop':'Jump_Start',{once:m!=='charge'})}}
   else if(S==='roar'){ // phase 2: smashes the warehouse front open, the arena grows
     if(r.st===30){facadeG.visible=false;ZONES[3].u1=112;const [x,z]=fromUW(97,0);spark(x,2,z,40,'#9aa0aa',9,.9);G.shake=.6;R.root.scale.multiplyScalar(1.12);r.base='#4a0800';
-      r.base='#1a0600';wolfify(R);spark(r.x,1.6,r.z,40,'#4a3a30',7,.8);sfx('power');msg('THE BEAST SE CHANGE EN LOUP-GAROU !','Il bondit sur toi (cercle violet) · ses charges rebondissent sur les murs');G.msgT=170}
+      r.base='#1a0600';wolfify(R);spark(r.x,1.6,r.z,40,'#4a3a30',7,.8);sfx('power');msg('THE BEAST SE CHANGE EN LOUP-GAROU !','Il bondit sur toi (cercle violet) · esquive ses charges, il s’assomme contre les murs');G.msgT=170}
     if(r.st>=70)endAtk(r)}
   else if(S==='charge'){ // red line = his path; jump over him or step aside
     if(r.st<=5)r.face=Math.atan2(dx,dz);
@@ -143,14 +144,12 @@ function bossAI(r){const R=r.ch,S=r.state;if(S==='down')return;
     if(r.st>=36){const v=r.p2?17:14,x0=r.x+r.dx*v*DT,z0=r.z+r.dz*v*DT;r.x=x0;r.z=z0;keep(r);if(r.st%3===0)spark(r.x,.2,r.z,2,'#c8c0b0',3,.3);
       if(!r.hit&&Math.hypot(P.x-r.x,P.z-r.z)<1.6&&P.y<1.2){r.hit=1;hurtPlayer(18,r.dx,r.dz,r)}
       if(Math.hypot(r.x-x0,r.z-z0)>.01){G.shake=.4;spark(r.x+r.dx*.8,1.5,r.z+r.dz*.8,16,'#ffffff',6,.5); // hit a wall
-        if(r.p2&&r.bounce<2){const [u0,w0]=toUW(x0,z0),[u,w]=toUW(r.x,r.z);let du=(r.dx-r.dz)/S2,dw=(r.dx+r.dz)/S2;if(Math.abs(u-u0)>.005)du=-du;if(Math.abs(w-w0)>.005)dw=-dw;
-          r.bounce++;r.hit=0;r.dx=(du+dw)/S2;r.dz=(dw-du)/S2;r.face=Math.atan2(r.dx,r.dz)}
-        else{r.state='stunned';r.st=0;unflash(r);play(R,'Hit_Head',{once:true})}}
+        r.state='stunned';r.st=0;unflash(r);play(R,'Hit_Head',{once:true})} // always knocked out on the wall (rage bounces removed)
       else if(r.st>130)endAtk(r)}
     return}
   else if(S==='stunned'){if(r.st%12===0){const h=R.bone('DEF-head').getWorldPosition(V3());spark(h.x,h.y+.4,h.z,3,'#ffe14d',1.5,.5)}if(r.st===40)play(R,'Crouch_Idle_Loop');if(r.st>=(r.p2?70:110))endAtk(r)}
   else if(S==='leap'){ // wolf: crouch, pounce on the spot you stood on (violet ring), claw slash on landing
-    if(r.st<14){r.face=Math.atan2(dx,dz);if(r.st===13){Object.assign(r,{tx:P.x,tz:P.z,fx:r.x,fz:r.z});play(R,'Jump_Start',{once:true});fxMesh(new THREE.RingGeometry(1.8,2.1,32),'#c040ff',[P.x,.06,P.z],.6,null,.7).rotation.x=-Math.PI/2}}
+    if(r.st<14){r.face=Math.atan2(dx,dz);if(r.st===13){Object.assign(r,{lcd:300,tx:P.x,tz:P.z,fx:r.x,fz:r.z});play(R,'Jump_Start',{once:true});fxMesh(new THREE.RingGeometry(1.8,2.1,32),'#c040ff',[P.x,.06,P.z],.6,null,.7).rotation.x=-Math.PI/2}}
     else if(r.st<38){const t=(r.st-14)/24;r.x=r.fx+(r.tx-r.fx)*t;r.z=r.fz+(r.tz-r.fz)*t;R.root.position.y=Math.sin(t*Math.PI)*2.2}
     if(r.st===38){R.root.position.y=0;play(R,'Sword_Attack',{once:true});G.shake=.45;spark(r.x,.4,r.z,18,'#c8c0b0',6,.5);
       for(const a of [-.4,0,.4])fxMesh(new THREE.BoxGeometry(.07,.07,2.4),'#ff4040',[r.x,1.3+a,r.z],.25,null,.9).rotation.set(a,r.face,0);
