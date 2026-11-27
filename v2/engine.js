@@ -272,7 +272,7 @@ function makeCerberus(cols){const root=new THREE.Group(),mats=[],m=c=>{const t=t
   scene.add(root);return {root,mats,acts:{},mixer:{update(){}},heads,legs}}
 /* ---------- playable hero, picked in the menu (localStorage mbHero): look, effect colour, L special, power-up form. lock = progress needed (mbLevel) ---------- */
 const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWER-UP'},
-  hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'heal',look:{jacket:'#7a4a22',tee:'#e8d8b8',pants:'#4a4030',boots:'#2a1a10',hair:'#141010',hairStyle:'buzzed+long',skin:'#c8946a'}},
+  hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'heal',look:{jacket:'#b4b8be',tee:'#2a2a30',pants:'#4a4030',boots:'#2a1a10',hair:'#141010',hairStyle:'buzzed+long',skin:'#c8946a'}},
   phantom:{name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'☾ OMBRE',sp:'shadow',perk:'speed',look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#111111',hairStyle:'buzzed',skin:'#fff0ea',skinK:1.3}},
   deadeye:{name:'DEADEYE',col:'#ff3030',fx:'#ff6a6a',form:'◎ ŒIL DE LYNX',sp:'laser',perk:'zap',look:DEADEYE,lock:3},
   ares:{name:'ARÈS',col:'#ff6a20',fx:'#ffa040',form:'⚔ FUREUR',sp:'spin',perk:'dmg',look:{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'},blade:'#ff8a2a',lock:5},
