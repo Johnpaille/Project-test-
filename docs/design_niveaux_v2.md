@@ -7,7 +7,7 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 
 - **Caméra** : isométrique orthographique, qui suit le joueur dans un couloir d'environ 6 m de profondeur.
   - Pendant une vague, l'arène se verrouille : barrières lumineuses, comme les murs invisibles de la V1.
-  - Exceptions : les Enfers (vue de côté) et le vol vers l'Olympe (rail).
+  - Exceptions : le vol vers l'Olympe (rail).
 - **Structure d'un niveau** : 3 sections + 1 séquence spéciale + 1 boss, soit 5 à 8 minutes.
   - Une section = un décor distinct et 1 à 2 vagues.
 - **Un gadget par niveau**, qui ne revient pas ailleurs (auto-scroll, otages, plateformes…). Il sert à varier le jeu.
@@ -167,7 +167,7 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 - Chaque tête tombe séparément.
 
 
-**Fait (`v2/enfers.html`)**, en vue de côté basse sur une bande étroite (pas encore de plateformes en hauteur) : cavernes avec tranchées de lave à sauter (dégâts, retour au dernier point sûr, ennemis projetés dedans brûlés), rives du Styx (ralentit, mains annoncées), geôles où Hawkees est libéré et combat à tes côtés, Cerbère (souffles feu/glace/ombre, charge, bond et onde, une tête tombe à chaque tiers). Il s’enfuit, Pégase descend. Pas encore : plateformes, barque de Charon, raccourcis par les pouvoirs.
+**Fait (`v2/enfers.html`)**, en caméra classique sur une bande étroite (pas encore de plateformes en hauteur) : cavernes avec tranchées de lave à sauter (dégâts, retour au dernier point sûr, ennemis projetés dedans brûlés), rives du Styx (ralentit, mains annoncées), geôles où Hawkees est libéré et combat à tes côtés, Cerbère (souffles feu/glace/ombre, charge, bond et onde, une tête tombe à chaque tiers). Il s’enfuit, Pégase descend. Pas encore : plateformes, barque de Charon, raccourcis par les pouvoirs.
 ## 6. Vers l'Olympe
 
 **Rôle** : niveau de shoot 'em up court (2 à 3 min) à dos de Pégase, en respiration avant la fin.
