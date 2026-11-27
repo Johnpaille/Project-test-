@@ -359,10 +359,11 @@ function updatePlayer(){G.T++;
     if(P.ch%Math.max(2,8-(P.ch/10|0))===0)handArc('DEF-handR');
   }else if(S==='catk'){if(P.st===6)chainLightning(P.full?1.5:1);if(P.st>=26)P.state='idle';}
   else if(S==='beam'){face(); // hold M with charged fists: continuous lightning while held and the fists last, rooted (aim only), damage every 4 frames
-    if(!(P.zap>0)||!held('special2'))P.state='idle';else{const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=7;
-      if(P.st%2===0)bolt(h.x,h.y,h.z,h.x+fx_*R,1.3,h.z+fz*R,HC,.06,1);if(P.st%4===0)bolt(h.x,h.y,h.z,h.x+fx_*R,1.3,h.z+fz*R,'#ffffff',.05,1);
+    if(!(P.zap>0)||!held('special2'))P.state='idle';else{const A=H.acts[ANIM.atk[1]];if(H.cur!==A){play(H,ANIM.atk[1],{once:true,fade:.08});A.time=.3;A.paused=true} // right arm held out (cross punch at full extension)
+      const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=7;
+      if(P.st%2===0)bolt(h.x,h.y,h.z,h.x+fx_*R,h.y,h.z+fz*R,HC,.06,1);if(P.st%4===0)bolt(h.x,h.y,h.z,h.x+fx_*R,h.y,h.z+fz*R,'#ffffff',.05,1);
       if(P.st%12===0)sfx('zap');glow.position.copy(h);glow.intensity=18;
-      if(P.st%4===0)for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,t=dx*fx_+dz*fz;if(t>0&&t<R&&Math.abs(dx*fz-dz*fx_)<1.1){hurtRobot(r,3,fx_,fz,.5,'x');if(r.hp>0&&!r.boss)r.stun=Math.max(r.stun||0,8)}}}}
+      if(P.st%4===0)for(const r of robots)if(alive(r)){const dx=r.x-h.x,dz=r.z-h.z,t=dx*fx_+dz*fz;if(t>-.3&&t<R&&Math.abs(dx*fz-dz*fx_)<1){hurtRobot(r,3,fx_,fz,.5,'x');if(r.hp>0&&!r.boss)r.stun=Math.max(r.stun||0,8)}}}}
   else if(S==='guard'){
     if(!held('guard'))P.state='idle';
     else if(dir.lengthSq()&&['left','right','up','down'].some(pressed))teleport(dir);
@@ -386,7 +387,7 @@ function updatePlayer(){G.T++;
     else if(!HERO.perk&&P.pow%40===0){const r=nearestRobot(P.x,P.z,10);if(r){bolt(P.x,1.6,P.z,r.x,1.4,r.z,HC,.2);hurtRobot(r,6,0,0,1,'x')}}} // form perk: static zaps by default
   if(P.zap>0){--P.zap;if(P.fists){if(P.zap%3===0){const h=H.bone(P.zap%6?'DEF-handL':'DEF-handR').getWorldPosition(V3());bolt(h.x,h.y,h.z,h.x+rand(-.6,.6),h.y+rand(-.4,.6),h.z+rand(-.6,.6),HC,.08,1)}}else if(P.zap%6===0)handArc(P.zap%12?'DEF-handL':'DEF-handR')}else P.fists=0;
   document.getElementById('pow').textContent=[P.pow>0&&HERO.form,P.invis>0&&'INVISIBLE',P.zap>0&&!(P.pow>0&&HERO.perk==='zap')&&'POINGS CHARGÉS',P.state==='power'&&P.en>=100&&!(P.pow>0)&&'transformation…'].filter(Boolean).join(' · ');
-  const LOOP={beam:ANIM.guard,idle:ANIM.idle,walk:ANIM.walk,guard:ANIM.guard,power:ANIM.charge,dash:ANIM.dash};
+  const LOOP={idle:ANIM.idle,walk:ANIM.walk,guard:ANIM.guard,power:ANIM.charge,dash:ANIM.dash};
   if(LOOP[P.state])play(H,LOOP[P.state]);else if(P.state==='jump'&&P.at>=14)play(H,ANIM.jump);else if(P.state==='grab'&&!P.kn)play(H,ANIM.grab);
 }
 function playAtk(){const a=COMBO[P.combo],c=H.acts[ANIM.atk[P.combo]];play(H,ANIM.atk[P.combo],{once:true,fade:.06,speed:clamp(c.getClip().duration/(a.len*DT*1.4),.8,2.5)})}
