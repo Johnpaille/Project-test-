@@ -56,16 +56,16 @@ let runT=0,nextObs=0;
 function updateRun(){if(G.cine||P.hp<=0)return;
   const [u,w]=toUW(P.x,P.z),N=ZONES[G.cleared+1],run=!G.fighting&&G.cleared>=0&&N&&u<N.u0+4;
   runT=run?runT+1:0;
-  if(runT===40){msg('COURSE !','Le train file vers le wagon suivant · saute les attelages (K)');G.msgT=110;nextObs=G.T+120}
+  if(runT===40){msg('COURSE !','Le train file vers le wagon suivant');G.msgT=110;nextObs=G.T+120}
   if(runT>40){[P.x,P.z]=fromUW(u+6*DT,w); // auto run
     const cu=u+9; // where an obstacle spawned 30 m ahead meets the player (closing speed 20 m/s)
-    if(G.T>=nextObs&&cu%(CAR+GAP)>3&&cu%(CAR+GAP)<CAR-3&&cu<N.u0-2){addObstacle(Math.random()<.5?'bridge':'beam',u+30);nextObs=G.T+rand(100,140)}}
+    if(false&&G.T>=nextObs&&cu%(CAR+GAP)>3&&cu%(CAR+GAP)<CAR-3&&cu<N.u0-2){addObstacle(Math.random()<.5?'bridge':'beam',u+30);nextObs=G.T+rand(100,140)}}
   for(let i=obst.length;i--;){const o=obst[i];o.u-=SPD*DT;o.g.position.x=o.u;
     if(!o.done&&o.u<=u){o.done=1;const safe=o.kind==='bridge'?P.state==='power':P.y>.7;
       if(!safe){hurtPlayer(15,...FALL,null);P.kx=FALL[0]*3;P.kz=FALL[1]*3;spark(P.x,o.kind==='bridge'?1.8:.6,P.z,14,'#ffd23a',6,.5)}}
     if(o.u<u-35){LV.remove(o.g);obst.splice(i,1)}}
   // couplings: landing in the gap costs health and puts you on the next wagon
-  if(!G.fighting&&P.y<.05){const g=GAPS.find(g=>u>g&&u<g+GAP);if(g!==undefined){hurtPlayer(10,...FALL.map(v=>-v),null);[P.x,P.z]=fromUW(g+GAP+.4,w);spark(P.x,.3,P.z,12,'#ffb040',5,.5)}}
+  if(!G.fighting&&P.y<.05){const g=GAPS.find(g=>u>g&&u<g+GAP);if(g!==undefined)[P.x,P.z]=fromUW(g+GAP+.4,w)}
   // catenary: charging under the wire is faster
   if(P.state==='power'&&w<WIRE_W+.8){P.en=Math.min(100,P.en+.5);if(G.T%10===0)bolt(P.x,4.3,P.z,P.x,1.7,P.z,'#bff8ff',.12)}}
 function updateScenery(){const pu_=toUW(P.x,P.z)[0];for(const o of movers){o.m.position.x-=SPD*DT;if(o.m.position.x<pu_-o.span/2)o.m.position.x+=o.span}
