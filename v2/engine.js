@@ -67,7 +67,7 @@ const HEADY=ual.scene.getObjectByName('DEF-head').getWorldPosition(new THREE.Vec
 // clip per state; attack clips are time-scaled to fit the combo timings
 const ANIM={idle:'Idle_Loop',walk:'Jog_Fwd_Loop',jump:'Jump_Loop',cast:'Spell_Simple_Shoot',hit:'Hit_Chest',dead:'Death01',atk:['Punch_Jab','Punch_Cross','Sword_Attack'],
   guard:'Spell_Simple_Idle_Loop',charge:'Crouch_Idle_Loop',hold:'Punch_Enter',catk:'Spell_Simple_Shoot',dash:'Sprint_Loop',datk:'Punch_Cross',air:'Punch_Jab',grab:'Push_Loop',knee:'Punch_Jab',throw:'Sword_Attack'};
-const P={x:-18,z:0,y:0,vy:0,face:0,hp:100,en:0,state:'idle',st:0,combo:0,buf:false,inv:0,hits:new Set(),pow:0,invis:0,zap:0,held:null,grabCd:0,ja:0,at:99,jvx:0,jvz:0,hold:0,ch:0,pf:0,tapK:null,tapT:-99};
+const P={lives:3,deadT:0,x:-18,z:0,y:0,vy:0,face:0,hp:100,en:0,state:'idle',st:0,combo:0,buf:false,inv:0,hits:new Set(),pow:0,invis:0,zap:0,held:null,grabCd:0,ja:0,at:99,jvx:0,jvz:0,hold:0,ch:0,pf:0,tapK:null,tapT:-99};
 [P.x,P.z]=fromUW(3,0);P.face=Math.PI*.75;H.root.position.set(P.x,0,P.z);play(H,ANIM.idle);
 
 const robots=[];
@@ -184,8 +184,12 @@ function updateAmbient(){for(const a of ambients){const [w,h,d]=a.area;for(let i
   a.o.geometry.attributes.position.needsUpdate=true}}
 // soft vignette over the 3D view (under the HUD)
 {const v=document.createElement('div');v.style.cssText='position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.42) 100%)';document.body.insertBefore(v,document.body.firstChild.nextSibling)}
-function updateFx(){updateAmbient();auraLight.intensity*=.8;for(let i=fx.length;i--;){const o=fx[i],u=o.userData;u.life-=DT;if(u.v){if(!u.ng)u.v.y-=15*DT;o.position.addScaledVector(u.v,DT);o.scale.setScalar(Math.max(.01,u.life/u.max))}
-  if(u.life<=0){scene.remove(o);o.geometry.dispose?.();fx.splice(i,1)}}glow.intensity=Math.max(0,glow.intensity-60*DT)}
+const numTex=new Map();
+function dmgNum(x,y,z,n,col){const k=n+col;let t=numTex.get(k);if(!t){const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.font='bold 44px Impact,system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#111';g.strokeText(n,64,34);g.fillStyle=col;g.fillText(n,64,34);
+    t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;numTex.set(k,t)}
+  const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));m.renderOrder=10;m.scale.set(1.8,.9,1);m.position.set(x+rand(-.3,.3),y,z+rand(-.3,.3));m.userData={life:1,max:1,v:new THREE.Vector3(0,1.6,0),ng:1,txt:1};scene.add(m);fx.push(m)}
+function updateFx(){updateAmbient();auraLight.intensity*=.8;for(let i=fx.length;i--;){const o=fx[i],u=o.userData;u.life-=DT;if(u.v){if(!u.ng)u.v.y-=15*DT;o.position.addScaledVector(u.v,DT);const k=Math.max(.01,u.life/u.max);if(u.txt)o.material.opacity=Math.min(1,k*2);else o.scale.setScalar(k)}
+  if(u.life<=0){scene.remove(o);if(u.txt)o.material.dispose();else o.geometry.dispose?.();fx.splice(i,1)}}glow.intensity=Math.max(0,glow.intensity-60*DT)}
 
 /* ---------- input: same actions as V1 (keyboard + gamepad); movement also on ZQSD/WASD ---------- */
 const keys={},prev={},pad={};
@@ -229,7 +233,7 @@ const unflash=r=>flash(r.ch,r.boss?L.BOSS_COL[r.state]||r.base||'#000000':r.ally
 function hurtRobot(r,dmg,nx,nz,kb,src='p'){if(r.hp<=0)return;if(src==='c')L.onLightning?.(r);
   if(src!=='x'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=HERO.perk==='dmg'?2:1.5;kb*=1.3;chainPerk(r,dmg)}P.en=Math.min(100,P.en+6)}
   if(src==='p')bolt(P.x,1.5,P.z,r.x,1.4,r.z,HC);
-  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;if(kb>=1)sfx(kb>6||r.boss?'heavy':'hit');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':HC,big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);if(!r.boss)G.hs=Math.max(G.hs,big?6:kb>1?3:0); // shortcut: no hitstop on bosses (felt heavy), retune per boss later
+  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;if(kb>=1)sfx(kb>6||r.boss?'heavy':'hit');if(dmg>=.5)dmgNum(r.x,(r.boss?3:2.3),r.z,Math.round(dmg),kb>6||dmg>=20?'#ffd23a':'#ffffff');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':HC,big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);if(!r.boss)G.hs=Math.max(G.hs,big?6:kb>1?3:0); // shortcut: no hitstop on bosses (felt heavy), retune per boss later
   if(r.hp<=0){if(!r.boss)G.hs=10;G.shake=.4}
   if(r.hp<=0){if(r.boss)return L.bossDown(r);if(P.held===r)releaseGrab();r.state='dead';r.st=0;r.ally=0;play(r.ch,'Death',{once:true});return}
   if(r.state==='grabbed')return; // a held robot takes the hit in place
@@ -242,9 +246,12 @@ function hurtPlayer(dmg,nx,nz,src){if(P.inv>0||P.hp<=0)return;
     if(P.st<=10){sfx('parry');P.en=Math.min(100,P.en+10);src.stun=70;src.state='walk';src.kx=-nx*4;src.kz=-nz*4;shield.material.color.set('#ffffff');glow.position.set(P.x,1.5,P.z);glow.intensity=30;G.shake=.15;return} // parry
     P.hp=Math.max(1,P.hp-dmg*.2);P.kx=nx*2;P.kz=nz*2;spark(P.x+Math.sin(P.face)*.7,1.3,P.z+Math.cos(P.face)*.7,4,'#fff');return}
   if(P.invis>0)setInvis(0);if(P.held)releaseGrab();
-  P.hp-=dmg;sfx('hurt');P.inv=40;P.kx=nx*5;P.kz=nz*5;flash(H,'#ff2222');G.shake=.25;G.hs=Math.max(G.hs,4);spark(P.x,1.4,P.z,10,'#f55');
-  if(P.hp<=0){sfx('ko');P.state='dead';play(H,ANIM.dead,{once:true});msg('K.O.','Entrée pour recommencer')}else if(P.state!=='cast'){P.state='hit';P.st=0;play(H,ANIM.hit,{once:true,speed:1.5})}}
+  P.hp-=dmg;sfx('hurt');P.inv=40;P.kx=nx*5;P.kz=nz*5;flash(H,'#ff2222');G.shake=.25;if(src&&!src.boss)G.hs=Math.max(G.hs,4);spark(P.x,1.4,P.z,10,'#f55');
+  if(P.hp<=0){sfx('ko');P.state='dead';P.deadT=G.T;P.lives--;showLives();play(H,ANIM.dead,{once:true});msg(P.lives>0?'K.O.':'GAME OVER',P.lives>0?'Vies restantes : '+P.lives+' · J ou Entrée pour repartir':'Entrée pour recommencer le niveau')}else if(P.state!=='cast'){P.state='hit';P.st=0;play(H,ANIM.hit,{once:true,speed:1.5})}}
 // special 1 (L): lightning from the sky on every robot around
+function revive(){pressedNow.attack=false;Object.assign(P,{hp:100,inv:120,state:'idle',st:0,kx:0,kz:0});flash(H,'#000000');play(H,ANIM.idle);msg('');sfx('power');glow.position.set(P.x,1.5,P.z);glow.intensity=40;spark(P.x,1,P.z,20,HC,6)}
+const livesEl=document.createElement('span');livesEl.style.cssText='color:#ff5a6a;margin-left:6px;letter-spacing:2px';document.querySelector('#hud b').after(livesEl);
+function showLives(){livesEl.textContent='❤'.repeat(Math.max(0,P.lives))}showLives();
 function storm(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,4,P.z);glow.intensity=40;G.shake=.3;
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10){bolt(r.x+rand(-1,1),14,r.z+rand(-1,1),r.x,0,r.z,'#fff7b0',.3);bolt(r.x,14,r.z,r.x,0,r.z,'#9df',.3);hurtRobot(r,28,Math.sign(r.x-P.x)||1,0,3,'c')}
   for(let i=0;i<4;i++){const x=P.x+rand(-9,9),z=P.z+rand(-6,6);bolt(x,14,z,x,0,z,'#fff7b0',.25)}}
@@ -319,7 +326,7 @@ function keep(o){let [u,w]=toUW(o.x,o.z);const wd=L?.WD??WD;u=clamp(u,UB[0],UB[1
 const msgEl=document.getElementById('msg');function msg(h,s=''){msgEl.innerHTML=h?`<h1>${h}</h1><div>${s}</div>`:''}
 function updatePlayer(){G.T++;
   if(P.inv>0&&--P.inv===0)flash(H,'#000000');if(P.inv===30)flash(H,'#000000');
-  if(P.state==='dead'){if(pressed('attack')||keys.enter)location.reload();return}
+  if(P.state==='dead'){if(!(P.lives>0)&&(pressed('attack')||keys.enter))location.reload();return}
   const dx=(held('right')?1:0)-(held('left')?1:0),dz=(held('down')?1:0)-(held('up')?1:0);
   const dir=new THREE.Vector3().addScaledVector(RIGHT,dx).addScaledVector(UP,-dz);if(dir.lengthSq())dir.normalize();
   const spd=P.pow>0?(HERO.perk==='speed'?8.5:7.2):6,face=()=>{if(dir.lengthSq())P.face=Math.atan2(dir.x,dir.z)};
@@ -454,6 +461,7 @@ function step(){
   if(G.hs>0&&!G.paused&&!G.cine){G.hs--;return} // hitstop: freeze a few frames on impact, input edges stay pending
   pollInput();if(pressed('back')&&!G.cine)setPause(!G.paused);if(G.paused)return;
   if(G.over&&!G.cine&&keys.enter)location.reload();
+  if(P.hp<=0&&P.lives>0&&!G.cine&&G.T-P.deadT>40&&(pressed('attack')||keys.enter))revive();
   if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic);
   if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}

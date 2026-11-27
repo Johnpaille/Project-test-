@@ -39,7 +39,7 @@ const gates=[];
 const Pg=makePegasus(),FACE_R=Math.PI*.75,shots=[];let cool=0;
 function player(){
   if(P.inv>0&&--P.inv===0)flash(H,'#000000');
-  if(P.hp<=0){if(pressed('attack'))location.reload();return}
+  if(P.hp<=0){if(!(P.lives>0)&&pressed('attack'))location.reload();return}
   const dx=(held('right')?1:0)-(held('left')?1:0),dz=(held('down')?1:0)-(held('up')?1:0); // screen right = +u, screen down = +w
   let [u,w]=toUW(P.x,P.z);u+=(dx*6+(G.fighting?0:5))*DT;w+=dz*6*DT;
   if(P.kx){P.x+=P.kx*DT;P.z+=P.kz*DT;P.kx*=.85;P.kz*=.85;if(Math.abs(P.kx)+Math.abs(P.kz)<.05)P.kx=P.kz=0;[u,w]=toUW(P.x,P.z)}
