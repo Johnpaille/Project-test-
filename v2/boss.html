@@ -39,12 +39,13 @@ const B=[ // name, level, colour, build, animation cycle [clip, once], per-frame
   ['CERBÈRE','Niveau 5 · Les Enfers','#ff6a20',()=>{const R=makeCerberus(EL.map(e=>e[0]));R.root.rotation.y=FACE;return R},[],
     (b,t)=>{const R=b.R;R.legs.forEach((l,i)=>l.rotation.x=Math.sin(t/6+i*1.6)*.4);R.heads.forEach((h,i)=>{h.rotation.x=Math.sin(t/15+i)*.1;if((t+i*60)%180<40&&t%3===0){const p=h.getWorldPosition(V3()),d=fromUW(0,1);spark(p.x+d[0]*.6,p.y,p.z+d[1]*.6,3,EL[i][0],3,.4)}})}],
   ['ZEUS','Niveau 7 · L’Olympe','#fff7b0',()=>human(makeZeus()),[['Idle_Loop'],['Spell_Simple_Shoot',1],['Sword_Attack',1],['Spell_Simple_Idle_Loop']],
-    (b,t)=>{if(t%150===80){const h=b.R.bone('DEF-handR').getWorldPosition(V3());bolt(h.x,h.y,h.z,h.x+rand(-1,1),0,h.z+2,'#fff7b0',.25)}}]];
+    (b,t)=>{b.r={hp:1,p2:t%900>300,enr:t%900>600}; // gallery cycles calm, phase 2, enraged
+      if(t%150===80){const h=b.R.bone('DEF-handR').getWorldPosition(V3());bolt(h.x,h.y,h.z,h.x+rand(-1,1),0,h.z+2,'#fff7b0',.25)}}]];
 const bosses=B.map(([name,lvl,col,make,cyc,extra],i)=>{const R=make(),[x,z]=fromUW(4+i*6,W);R.root.position.set(x,0,z);if(cyc[0])play(R,cyc[0][0]);
   const el=document.createElement('div');el.className='lab';el.innerHTML='<b style="color:'+col+'">'+name+'</b>'+lvl;document.body.appendChild(el);return {R,x,z,cyc,extra,el,k:0}});
 const v=V3();H.root.scale.setScalar(1e-4); // the hero only drives the camera here
 start({ZONES:[{u0:0,u1:46,name:'',hint:'',wave:[]}],gates:[],spawn(){},spawnBoss(){},bossAI(){},bossDown(){},BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],
   update(){const t=G.T,cam=window.__v2?.cam;
-    bosses.forEach((b,i)=>{b.R.mixer.update(DT);b.R.post?.();if(b.cyc.length&&(t+i*37)%160===0){b.k=(b.k+1)%b.cyc.length;const [c,once]=b.cyc[b.k];play(b.R,c,{once:!!once})}b.extra?.(b,t);
+    bosses.forEach((b,i)=>{b.R.mixer.update(DT);b.R.post?.(b.r);if(b.cyc.length&&(t+i*37)%160===0){b.k=(b.k+1)%b.cyc.length;const [c,once]=b.cyc[b.k];play(b.R,c,{once:!!once})}b.extra?.(b,t);
       if(cam){v.set(b.x,3.6,b.z).project(cam);b.el.style.left=(v.x+1)/2*innerWidth+'px';b.el.style.top=(1-v.y)/2*innerHeight+'px';b.el.style.display=v.x<-1.2||v.x>1.2?'none':'block'}})}});
 </script></body></html>

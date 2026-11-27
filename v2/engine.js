@@ -166,7 +166,15 @@ function makeZeus(){const S='#e6bc9c',R=makeChar(ual,2.5/HEADY,()=>'#ffffff');dr
   part(R,'DEF-spine002',new THREE.BoxGeometry(.2,1,.05),toga,[.05,.1,.21],[0,0,.65]);                                  // sash over the left shoulder
   part(R,'DEF-spine002',new THREE.BoxGeometry(.2,1,.05),toga,[.05,.1,-.19],[0,0,-.65]);
   part(R,'DEF-hips',new THREE.CylinderGeometry(.32,.5,1,14,1,true),toga,[0,-.42,0]);                                 // robe skirt
-  R.bolt=part(R,'DEF-handR',new THREE.SphereGeometry(.13,10,8),glowM('#fff7b0'));return R}
+  R.bolt=part(R,'DEF-handR',new THREE.SphereGeometry(.13,10,8),glowM('#fff7b0'));
+  // static crackling around him: a spark every ~14 frames, more in phase 2 (r.p2), a storm when enraged (r.enr) with strikes to the floor
+  const gm={},arc=(a,b,col,w,life)=>{const pts=[];for(let i=0;i<=8;i++){const k=i/8,j=i&&i<8?.18:0;pts.push(a.clone().lerp(b,k).add(V3().set(rand(-j,j),rand(-j,j),rand(-j,j))))} // thick glowing arc (bolt() is a 1px line)
+    const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,w,4),gm[col]||=glowM(col));m.userData={life,max:life};scene.add(m);fx.push(m)};
+  let t=0;R.post=r=>{if(!R.root.parent||!R.root.visible||r&&r.hp<=0)return;t++;const lv=r&&r.enr?2:r&&r.p2?1:0;if(t%[14,7,3][lv])return;
+    const p=R.root.position,a=rand(0,6.28),y=p.y+rand(.6,2.7),R1=rand(.9,1.4+lv*.5),b=a+rand(-1.2,1.2),col=lv>1?'#ffe060':'#fff7b0';
+    arc(V3().set(p.x+Math.cos(a)*.35,y,p.z+Math.sin(a)*.35),V3().set(p.x+Math.cos(b)*R1,y+rand(-.9,.9),p.z+Math.sin(b)*R1),col,.025+lv*.01,.14);
+    if(lv>1&&t%12===0)arc(V3().set(p.x,p.y+2.6,p.z),V3().set(p.x+rand(-2.5,2.5),0,p.z+rand(-2.5,2.5)),col,.05,.18)};
+  return R}
 // Indigo: see-through mist creature. Legs sink into a swirling cloud, wisps rise off him (R.post runs each frame after the mixer)
 let puffT;const puffTex=()=>puffT||(puffT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
   r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})());
@@ -581,7 +589,7 @@ function step(){
   if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
-  H.mixer.update(DT);for(const r of robots){r.ch.mixer.update(DT);if(r.ch.post)r.ch.post()}
+  H.mixer.update(DT);for(const r of robots){r.ch.mixer.update(DT);if(r.ch.post)r.ch.post(r)}
   H.root.position.set(P.x,P.y,P.z);H.root.rotation.y=P.face;H.root.visible=!(P.inv>0&&P.inv<30&&(P.inv>>2)%2);
   for(const r of robots){r.ch.root.position.x=r.x;r.ch.root.position.z=r.z;r.ch.root.rotation.y=r.face}
   document.querySelector('#hp i').style.width=Math.max(0,P.hp)+'%';const en=document.querySelector('#en i');en.style.width=P.en+'%';en.style.background=P.en>=50?'#9df':'#58a';
