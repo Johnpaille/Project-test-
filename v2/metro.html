@@ -7,7 +7,7 @@
 </head><body style="margin:0;background:#0a0820">
 <div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0a0820">Chargement des modèles 3D…</div>
 <script type="module">
-// Level 2, Toit du métro: fights on 4 wagons, automatic run sections in between (jump the couplings, crouch under low bridges, jump the gantries), boss Deadeye.
+// Level 2, Toit du métro: fights on 4 wagons, automatic run sections in between, boss Deadeye.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -46,25 +46,14 @@ const gates=[22,72,94,144,166,216].map(u=>{const g=new THREE.Group();g.position.
   for(const y of [.5,1.1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,5.6),glowM('#ffd23a'));m.position.y=y;beams.add(m)}
   const f=new THREE.Mesh(new THREE.BoxGeometry(.2,1.4,5.6),fieldM('#ffd23a',.12));f.position.y=.8;beams.add(f);g.add(beams);return {u,beams}});
 
-/* ---------- run sections: automatic forward run between arenas; low bridges (crouch: hold H), gantries (jump), couplings (jump) ---------- */
-const obst=[],FALL=[-.707,.707]; // FALL: world direction of -u (knockback backwards)
-function addObstacle(kind,u){const g=new THREE.Group();g.position.x=u;LV.add(g);const stripes=toon('#e0b020');
-  if(kind==='bridge'){g.add(lb(1.6,.9,12,toon('#4a4f5a'),0,2.05,0),lb(1.62,.2,12,stripes,0,1.7,0),lb(1,6,1,dark,0,-1.4,-4.5),lb(1,6,1,dark,0,-1.4,4.5))}
-  else{g.add(lb(.35,.35,7,stripes,0,.55,0),lb(.3,4,.3,dark,0,-1.4,-3.4),lb(.3,4,.3,dark,0,-1.4,3.4))}
-  obst.push({kind,g,u});msg(kind==='bridge'?'PONT BAS !':'PORTIQUE !',kind==='bridge'?'Accroupis-toi : maintiens H':'Saute : K');G.msgT=70}
-let runT=0,nextObs=0;
+/* ---------- run sections: automatic forward run between arenas, couplings crossed on the fly (no dodge obstacles, removed 2026-11-27) ---------- */
+let runT=0;
 function updateRun(){if(G.cine||P.hp<=0)return;
   const [u,w]=toUW(P.x,P.z),N=ZONES[G.cleared+1],run=!G.fighting&&G.cleared>=0&&N&&u<N.u0+4;
   runT=run?runT+1:0;
-  if(runT===40){msg('COURSE !','Le train file vers le wagon suivant');G.msgT=110;nextObs=G.T+120}
-  if(runT>40){[P.x,P.z]=fromUW(u+6*DT,w); // auto run
-    const cu=u+9; // where an obstacle spawned 30 m ahead meets the player (closing speed 20 m/s)
-    if(false&&G.T>=nextObs&&cu%(CAR+GAP)>3&&cu%(CAR+GAP)<CAR-3&&cu<N.u0-2){addObstacle(Math.random()<.5?'bridge':'beam',u+30);nextObs=G.T+rand(100,140)}}
-  for(let i=obst.length;i--;){const o=obst[i];o.u-=SPD*DT;o.g.position.x=o.u;
-    if(!o.done&&o.u<=u){o.done=1;const safe=o.kind==='bridge'?P.state==='power':P.y>.7;
-      if(!safe){hurtPlayer(15,...FALL,null);P.kx=FALL[0]*3;P.kz=FALL[1]*3;spark(P.x,o.kind==='bridge'?1.8:.6,P.z,14,'#ffd23a',6,.5)}}
-    if(o.u<u-35){LV.remove(o.g);obst.splice(i,1)}}
-  // couplings: landing in the gap costs health and puts you on the next wagon
+  if(runT===40){msg('COURSE !','Le train file vers le wagon suivant');G.msgT=110}
+  if(runT>40){[P.x,P.z]=fromUW(u+6*DT,w)} // auto run
+  // couplings: stepping into the gap puts you straight on the next wagon
   if(!G.fighting&&P.y<.05){const g=GAPS.find(g=>u>g&&u<g+GAP);if(g!==undefined)[P.x,P.z]=fromUW(g+GAP+.4,w)}
   // catenary: charging under the wire is faster
   if(P.state==='power'&&w<WIRE_W+.8){P.en=Math.min(100,P.en+.5);if(G.T%10===0)bolt(P.x,4.3,P.z,P.x,1.7,P.z,'#bff8ff',.12)}}
