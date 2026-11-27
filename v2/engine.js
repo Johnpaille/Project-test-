@@ -475,7 +475,7 @@ function noise(dur,freq,vol,type='lowpass'){const t0=AC.currentTime,n=AC.createB
 const SFX={swing:()=>noise(.08,2500,.08,'bandpass'),hit:()=>{noise(.1,900,.25);tone('square',160,50,.1,.1)},heavy:()=>{noise(.2,600,.35);tone('square',120,30,.2,.15)},
   hurt:()=>{noise(.15,700,.3);tone('square',220,60,.15,.12)},jump:()=>tone('square',220,440,.12,.05),zap:()=>{tone('sawtooth',900,80,.35,.1);noise(.35,4000,.15,'highpass')},
   parry:()=>tone('square',880,1320,.12,.08),power:()=>tone('square',440,880,.3,.08),ko:()=>tone('triangle',300,40,.5,.18),pickup:()=>tone('square',523,1046,.15,.07),pause:()=>tone('square',660,660,.08,.07)};
-function sfx(k){if(!AC||AC.state!=='running')return;if(!SG){SG=AC.createGain();SG.gain.value=.5;SG.connect(AC.destination)}const t=performance.now();if(t-(lastSfx[k]||0)<45)return;lastSfx[k]=t;SFX[k]()}
+function sfx(k){if(!AC||AC.state!=='running')return;if(!SG){SG=AC.createGain();SG.gain.value=.25;SG.connect(AC.destination)}const t=performance.now();if(t-(lastSfx[k]||0)<45)return;lastSfx[k]=t;SFX[k]()}
 const muteBtn=document.createElement('button');muteBtn.id='mute';muteBtn.title='Musique (P)';muteBtn.setAttribute('aria-label','Couper ou remettre la musique');
 muteBtn.style.cssText='position:fixed;right:16px;top:40px;z-index:5;background:#0008;color:#fff;border:1px solid #556;border-radius:6px;font-size:15px;padding:2px 8px;cursor:pointer';
 const setMute=m=>{muted=m;muteBtn.textContent=m?'♪ off':'♪';if(MG)MG.gain.value=m?0:.45;try{localStorage.setItem('mbMute',m?'1':'0')}catch(_){}};setMute(muted);document.body.appendChild(muteBtn);
