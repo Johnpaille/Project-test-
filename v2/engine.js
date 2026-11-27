@@ -216,7 +216,8 @@ const unflash=r=>flash(r.ch,r.boss?L.BOSS_COL[r.state]||r.base||'#000000':r.ally
 function hurtRobot(r,dmg,nx,nz,kb,src='p'){if(r.hp<=0)return;if(src==='c')L.onLightning?.(r);
   if(src!=='x'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=1.5;kb*=1.3;chainPerk(r,dmg)}P.en=Math.min(100,P.en+6)}
   if(src==='p')bolt(P.x,1.5,P.z,r.x,1.4,r.z);
-  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;sfx(kb>6||r.boss?'heavy':'hit');flash(r.ch,'#ffffff');r.fl=6;spark(r.x,1.4,r.z,8,'#bfe8ff');glow.position.set(r.x,2,r.z);glow.intensity=20;G.shake=.15;
+  if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;sfx(kb>6||r.boss?'heavy':'hit');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':'#bfe8ff',big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);G.hs=Math.max(G.hs,big?6:3);
+  if(r.hp<=0){G.hs=10;G.shake=.4}
   if(r.hp<=0){if(r.boss)return L.bossDown(r);if(P.held===r)releaseGrab();r.state='dead';r.st=0;r.ally=0;play(r.ch,'Death',{once:true});return}
   if(r.state==='grabbed')return; // a held robot takes the hit in place
   if(r.boss){r.kx=nx*kb*.2;r.kz=nz*kb*.2;return} // Indigo shrugs hits off and keeps his attack going
@@ -228,7 +229,7 @@ function hurtPlayer(dmg,nx,nz,src){if(P.inv>0||P.hp<=0)return;
     if(P.st<=10){sfx('parry');P.en=Math.min(100,P.en+10);src.stun=70;src.state='walk';src.kx=-nx*4;src.kz=-nz*4;shield.material.color.set('#ffffff');glow.position.set(P.x,1.5,P.z);glow.intensity=30;G.shake=.15;return} // parry
     P.hp=Math.max(1,P.hp-dmg*.2);P.kx=nx*2;P.kz=nz*2;spark(P.x+Math.sin(P.face)*.7,1.3,P.z+Math.cos(P.face)*.7,4,'#fff');return}
   if(P.invis>0)setInvis(0);if(P.held)releaseGrab();
-  P.hp-=dmg;sfx('hurt');P.inv=40;P.kx=nx*5;P.kz=nz*5;flash(H,'#ff2222');G.shake=.2;spark(P.x,1.4,P.z,6,'#f55');
+  P.hp-=dmg;sfx('hurt');P.inv=40;P.kx=nx*5;P.kz=nz*5;flash(H,'#ff2222');G.shake=.25;G.hs=Math.max(G.hs,4);spark(P.x,1.4,P.z,10,'#f55');
   if(P.hp<=0){sfx('ko');P.state='dead';play(H,ANIM.dead,{once:true});msg('K.O.','Entrée pour recommencer')}else if(P.state!=='cast'){P.state='hit';P.st=0;play(H,ANIM.hit,{once:true,speed:1.5})}}
 // special 1 (L): lightning from the sky on every robot around
 function storm(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,4,P.z);glow.intensity=40;G.shake=.3;
@@ -284,7 +285,7 @@ shield.material.userData.outlineParameters={visible:false};shield.visible=false;
 
 /* ---------- update ---------- */
 // shared mutable state (levels read and write it through G)
-const G={shake:0,over:false,T:0,zone:0,cleared:-1,fighting:false,msgT:0},UB=[0,0];
+const G={shake:0,hs:0,over:false,T:0,zone:0,cleared:-1,fighting:false,msgT:0},UB=[0,0];
 // keep a body inside the open part of the level (the locked zone during a fight)
 function keep(o){let [u,w]=toUW(o.x,o.z);const wd=L?.WD??WD;u=clamp(u,UB[0],UB[1]);w=clamp(w,-wd,wd);[o.x,o.z]=fromUW(u,w)}
 const msgEl=document.getElementById('msg');function msg(h,s=''){msgEl.innerHTML=h?`<h1>${h}</h1><div>${s}</div>`:''}
@@ -409,6 +410,7 @@ function updateEproj(){for(let i=eproj.length;i--;){const p=eproj[i],m=p.m;m.pos
 
 
 function step(){
+  if(G.hs>0&&!G.paused&&!G.cine){G.hs--;return} // hitstop: freeze a few frames on impact, input edges stay pending
   pollInput();if(pressed('back')&&!G.cine)setPause(!G.paused);if(G.paused)return;
   if(G.over&&!G.cine&&keys.enter)location.reload();
   if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic);
@@ -467,11 +469,11 @@ pauseBtn.addEventListener('pointerdown',e=>e.stopPropagation());pauseBtn.addEven
 function setPause(p){G.paused=p;pauseEl.style.display=p?'flex':'none';if(p){sfx('pause');pauseEl.querySelector('button').focus()}else last=performance.now();if(AC)p?AC.suspend():AC.resume()}
 let acc=0,last=performance.now();
 function placeCam(){const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],-1.4),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
-  cam.position.copy(tgt).add(CAM_OFF);if(G.shake>0){cam.position.x+=rand(-G.shake,G.shake);cam.position.y+=rand(-G.shake,G.shake);G.shake=Math.max(0,G.shake-DT)}
+  cam.position.copy(tgt).add(L?.camOff??CAM_OFF);if(G.shake>0){cam.position.x+=rand(-G.shake,G.shake);cam.position.y+=rand(-G.shake,G.shake);G.shake=Math.max(0,G.shake-DT)}
   cam.lookAt(tgt);sun.position.set(P.x+8,20,P.z+6);sun.target.position.set(P.x,0,P.z)}
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,cam);requestAnimationFrame(frame)}
 // level: {ZONES, gates, WD? (half width of the walkable strip), spawn(x,z,kind), spawnBoss(x,z), bossAI(r), bossDown(r), BOSS_COL, update(t), bossName, bossColor:[label,bar]}
-// optional: music / bossMusic (see music()), intro cutscene (see startCine); hooks bossDmg(r) damage factor, onLightning(r), onStrike(reach,fx,fz), onKnock(r) -> true if it killed r
+// optional: camOff (world camera offset, e.g. a lower side view), music / bossMusic (see music()), intro cutscene (see startCine); hooks bossDmg(r) damage factor, onLightning(r), onStrike(reach,fx,fz), onKnock(r) -> true if it killed r
 function start(level){L=level;music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook

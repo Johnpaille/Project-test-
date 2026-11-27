@@ -8,7 +8,7 @@
 <div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0a0820">Chargement des modèles 3D…</div>
 <script type="module">
 // Level 5, Les Enfers: lava caverns, the Styx (slows, hands grab), Hawkees freed from a cage and fighting alongside, boss Cerberus (3 heads that fall one by one) -> Pegasus.
-// shortcut: stays in the iso camera (the design doc asks for a side camera for platforming), lava pits stand in for the jumps.
+// shortcut: side camera + narrow strip + lava trenches to jump, but no raised platforms (the engine has no ground height), add them with a floor height per u.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -41,9 +41,8 @@ const gates=ZONES.slice(1).map(Z=>{const g=new THREE.Group();g.position.x=Z.u0;L
   const f=new THREE.Mesh(new THREE.BoxGeometry(.2,1.4,13),fieldM('#9fffd0',.12));f.position.y=.8;beams.add(f);g.add(beams);return {u:Z.u0,beams}});
 
 /* ---------- lava pits (fall = damage, back to the last safe spot; enemies thrown in burn), the Styx (slows, hands grab) ---------- */
-const pits=[[8,2.5,1.4],[14,-2.5,1.6],[21,3.2,1.2],[60,-3,1.4],[72,2.8,1.3],[86,-3.4,1.2],[94,3,1.2]].map(([u,w,r])=>{const [x,z]=fromUW(u,w),m=new THREE.Mesh(new THREE.CircleGeometry(r,24),glowM('#ff5a10'));
-  m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);scene.add(m);const rim=new THREE.Mesh(new THREE.RingGeometry(r,r+.15,24),noInk(new THREE.MeshBasicMaterial({color:'#1a0a08'})));rim.rotation.x=-Math.PI/2;rim.position.set(x,.035,z);scene.add(rim);return {x,z,r,m}});
-const inPit=o=>pits.find(p=>Math.hypot(o.x-p.x,o.z-p.z)<p.r*.85);
+const WDE=2.2,pits=[[8,1.6],[14,1.8],[21,1.5],[60,1.7],[69,1.5],[73,1.6]].map(([u,r])=>{lb(r+.3,.06,2*WDE+1.4,dark,u,.02,0);const m=lb(r,.08,2*WDE+1.2,glowM('#ff5a10'),u,.04,0);return {u,r,m}}); // trenches across the strip
+const inPit=o=>pits.find(p=>Math.abs(toUW(o.x,o.z)[0]-p.u)<p.r*.4);
 const styx=lb(26,.04,13,fieldM('#2aff9a',.22),39,.02,0);const STYX=[26,52],inStyx=o=>{const u=toUW(o.x,o.z)[0];return u>STYX[0]&&u<STYX[1]};
 let safe=[0,0],px=null,pz=null;const hands=[];
 function updateHazards(t){
@@ -54,7 +53,7 @@ function updateHazards(t){
     if(inStyx(P)&&G.T%100===0){const x=P.x+rand(-1,1),z=P.z+rand(-1,1);hands.push({x,z,t:0});fxMesh(new THREE.CircleGeometry(1.1,20),'#9fffd0',[x,.05,z],.8).rotation.x=-Math.PI/2}}
   for(let i=hands.length;i--;){const h=hands[i];if(++h.t===45){const arm=fxMesh(new THREE.BoxGeometry(.25,1.4,.25),'#5aff9a',[h.x,.7,h.z],.6,null,.9);spark(h.x,.3,h.z,10,'#9fffd0',4,.5);
       if(Math.hypot(P.x-h.x,P.z-h.z)<1.2&&P.y<.6)hurtPlayer(10,0,0,null)}if(h.t>45)hands.splice(i,1)}
-  for(const p of pits)p.m.material.color.setHSL(.04,1,.5+.08*Math.sin(t/200+p.x));
+  for(const p of pits)p.m.material.color.setHSL(.04,1,.5+.08*Math.sin(t/200+p.u));
   souls.forEach((s,i)=>{s.position.y+=Math.sin(t/600+i)*.004;s.position.x+=.01;if(s.position.x>100)s.position.x=0})}
 function onKnock(r){if(!r.boss&&inPit(r)){kill(r);spark(r.x,.5,r.z,20,'#ff8a2a',6,.5);r.blow=[0,0,-2];return true}}
 
@@ -139,8 +138,8 @@ ambient({n:120,col:'#ff7a2a',v:[.2,1.2,0],area:[36,9,16],size:3,op:.9,sway:.5});
 {for(let i=0;i<40;i++){const u=rand(0,100),w=(Math.random()<.5?-1:1)*rand(3,6.2);if(Math.random()<.4){const s=lc(.2,.3,bone,u,.15,w);const e=new THREE.Mesh(new THREE.SphereGeometry(.21,10,8),bone);e.position.set(u,.3,w);LV.add(e);for(const k of [-1,1])lb(.06,.06,.02,dark,u+k*.07,.32,w+.2)}
     else{const b=lc(.05,.7,bone,u,.06,w);b.rotation.z=Math.PI/2;b.rotation.y=rand(0,3)}}
   for(let i=0;i<18;i++){const m=lb(rand(1,3),.02,.09,glowM('#ff5a10'),rand(0,100),.02,rand(-5,5));m.rotation.y=rand(0,3)}
-  for(let u=1;u<100;u+=rand(4,8)){const h=rand(1,2.6);lc(rand(.3,.55),h,rock,u,h/2,rand(6,6.6),{r2:.03})}}
-start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,onKnock,bossName:'CERBÈRE',bossColor:['#ff6a50','#a01818'],
+  for(let u=1;u<100;u+=rand(4,8)){const h=rand(1,2.6);lc(rand(.3,.55),h,rock,u,h/2,rand(-4.2,-3.4),{r2:.03})}}
+start({WD:WDE,camOff:new THREE.Vector3(17,6,17),music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,onKnock,bossName:'CERBÈRE',bossColor:['#ff6a50','#a01818'],
   update:t=>{updateHazards(t);updateCage()}});
 </script>
 </body></html>

@@ -167,7 +167,7 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 - Chaque tête tombe séparément.
 
 
-**Fait (`v2/enfers.html`)**, en vue isométrique (pas de caméra de côté) : cavernes avec fosses de lave (dégâts, retour au dernier point sûr, ennemis projetés dedans brûlés), rives du Styx (ralentit, mains annoncées), geôles où Hawkees est libéré et combat à tes côtés, Cerbère (souffles feu/glace/ombre, charge, bond et onde, une tête tombe à chaque tiers). Il s’enfuit, Pégase descend. Pas encore : plateformes, barque de Charon, raccourcis par les pouvoirs.
+**Fait (`v2/enfers.html`)**, en vue de côté basse sur une bande étroite (pas encore de plateformes en hauteur) : cavernes avec tranchées de lave à sauter (dégâts, retour au dernier point sûr, ennemis projetés dedans brûlés), rives du Styx (ralentit, mains annoncées), geôles où Hawkees est libéré et combat à tes côtés, Cerbère (souffles feu/glace/ombre, charge, bond et onde, une tête tombe à chaque tiers). Il s’enfuit, Pégase descend. Pas encore : plateformes, barque de Charon, raccourcis par les pouvoirs.
 ## 6. Vers l'Olympe
 
 **Rôle** : niveau de shoot 'em up court (2 à 3 min) à dos de Pégase, en respiration avant la fin.
