@@ -186,7 +186,8 @@ function makeWerewolf(){const R=makeChar(ual,2.9/HEADY,()=>'#ffffff');dress(R,{j
   part(R,'DEF-spine003',new THREE.SphereGeometry(.22,12,8),fur,[0,.16,-.14]).scale.set(1.4,.7,.9);                  // mane
   for(let i=0;i<7;i++)part(R,'DEF-spine003',new THREE.ConeGeometry(.07,.3,5),i%2?lt:fur,[(i-3)*.08,.24,-.22],[-.7,0,-(i-3)*.18]); // mane spikes
   part(R,'DEF-hips',new THREE.ConeGeometry(.11,.8,6),fur,[0,-.2,-.45],[-2,0,0]);                                       // tail
-  const B=n=>R.bone(n);R.post=()=>{B('DEF-spine002').rotation.x+=.3;B('DEF-neck').rotation.x-=.25;for(const s of 'LR'){B('DEF-upper_arm'+s).scale.y*=1.15;B('DEF-forearm'+s).scale.y*=1.1}};
+  const B=n=>R.bone(n),bend=(b,a)=>{if(b.userData.q&&b.quaternion.equals(b.userData.q))return;b.rotation.x+=a;b.userData.q=b.quaternion.clone()}; // some clips have no track for a bone: never stack the edit on last frame's
+  R.post=()=>{bend(B('DEF-spine002'),.3);bend(B('DEF-neck'),-.25);for(const s of 'LR'){B('DEF-upper_arm'+s).scale.y=1.15;B('DEF-forearm'+s).scale.y=1.1}};
   return R}
 // Cerberus (primitives, faces +z): mastiff body, jointed legs with paws, 3 necks to snarling heads (mouth and eyes glow in each head's element), spiked collars, snake tail.
 // API used by the levels: heads[i] (hide when it falls; a charred stump stays), legs[i].rotation.x (walk), mats (toon only, for flashes)
