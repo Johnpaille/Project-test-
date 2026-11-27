@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3,makeAres}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3,makeAres,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 /* ---------- SkyCell: 4 zones along the screen-right axis ---------- */
 const ZONES=[
@@ -189,6 +189,12 @@ const CH=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-1,2]],MUSIC={bpm:118,root:38,
   bass:CH.map(([r])=>`${r} . ${r} . `.repeat(4)).join(''),
   lead:CH.map(([a,b,c])=>`${a+24} ${b+24} ${c+24} ${b+24} `.repeat(4)).join(''),
   k:'x..x..x.x..x..x.',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},BOSS_MUSIC={...MUSIC,bpm:132,k:'x.x.x.x.x.x.x.x.',h:'xxxxxxxxxxxxxxxx'};
+/* ---------- extra detail: drifting dust, hazard stripes, pipes, zone signs, floor numbers ---------- */
+ambient({n:120,col:'#cfe0ff',v:[.4,.25,0],area:[36,8,16],size:2,op:.5,sway:.3});
+{for(const u of [13,39,65,89])decal((g,W,H)=>{for(let x=-H;x<W;x+=H*.9){g.fillStyle='#e0b020';g.beginPath();g.moveTo(x,0);g.lineTo(x+H*.45,0);g.lineTo(x+H*1.45,H);g.lineTo(x+H,H);g.fill()}},24,.45,u,.015,-6.3,{flat:true,px:1024});
+  for(const y of [6.6,7.1])lb(52,.22,.22,toon('#56607a'),52,y,-6.95);for(const u of [30,48,56,74])lb(.22,6,.22,toon('#56607a'),u,3.5,-6.95);
+  ZONES.forEach((Z,i)=>{decal((g,W,H)=>{g.fillStyle='#111';g.fillRect(0,0,W,H);g.fillStyle='#e0b020';g.fillRect(0,0,W,H*.12);g.fillRect(0,H*.88,W,H*.12);g.font='bold '+(H*.38|0)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('ZONE 0'+(i+1),W/2,H/2)},2.4,.8,Z.u0+3,i?4.6:3,-6.94);
+    decal((g,W,H)=>{g.fillStyle='rgba(255,255,255,.18)';g.font='bold '+(H*.9|0)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('0'+(i+1),W/2,H/2)},4,2.4,Z.u0+13,.016,1.5,{flat:true})})}
 start({music:MUSIC,bossMusic:BOSS_MUSIC,ZONES,gates,spawn:spawnRobot,spawnBoss,bossAI,bossDown:sealBoss,BOSS_COL,bossName:'INDIGO',bossColor:['#a99cff','#7a6cff'],onStrike:hitBoxes,
   onKnock:r=>{if(r.pris)return false;const u=toUW(r.x,r.z)[0];if(gates.some(g=>g.beams.visible&&Math.abs(u-g.u)<1)||fences.some(f=>f.on&&Math.abs(u-f.u)<1)){laserKill(r);return true}}, // thrown into a live laser
   update:t=>{updateHazards();animDecor(t);for(const c of clouds){c.position.x-=DT*1.5;if(c.position.x<-110)c.position.x=110}}});

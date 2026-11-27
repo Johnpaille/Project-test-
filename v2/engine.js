@@ -152,7 +152,27 @@ function aura(){const a=AURA[Math.random()*AURA.length|0].getWorldPosition(new T
   for(let i=1;i<=5;i++)pts.push(a.clone().add(new THREE.Vector3(rand(-.5,.5),rand(-.5,.5),rand(-.5,.5)).multiplyScalar(i/5)));
   const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0),12,.02,4),arcMat);m.userData={life:.08,max:.08};scene.add(m);fx.push(m);
   auraLight.position.copy(a);auraLight.intensity=4}
-function updateFx(){auraLight.intensity*=.8;for(let i=fx.length;i--;){const o=fx[i],u=o.userData;u.life-=DT;if(u.v){if(!u.ng)u.v.y-=15*DT;o.position.addScaledVector(u.v,DT);o.scale.setScalar(Math.max(.01,u.life/u.max))}
+// decal: a transparent canvas-drawn plane in the level frame (graffiti, posters, signs, floor markings). flat=true lays it on the ground
+function decal(draw,w,h,u,y,wz,{flat=false,px=256}={}){const c=document.createElement('canvas');c.width=px;c.height=Math.round(px*h/w);const g=c.getContext('2d');draw(g,c.width,c.height);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),noInk(new THREE.MeshToonMaterial({map:t,gradientMap:grad,transparent:true,depthWrite:false})));
+  m.position.set(u,y,wz);if(flat)m.rotation.x=-Math.PI/2;LV.add(m);return m}
+/* ---------- ambience: particles drifting around the hero (rain, embers, dust, motes). streak>0 draws them as lines (rain) ---------- */
+const ambients=[];
+function ambient({n=200,col='#ffffff',size=3,v=[0,-1,0],area=[36,10,16],y0=0,add=true,streak=0,sway=0,op=.8}){
+  const geo=new THREE.BufferGeometry(),p=new Float32Array(n*3*(streak?2:1)),seed=[];for(let i=0;i<n;i++)seed.push([rand(-.5,.5)*area[0],y0+Math.random()*area[1],rand(-.5,.5)*area[2],rand(0,6.28)]);
+  geo.setAttribute('position',new THREE.BufferAttribute(p,3));
+  const o=streak?new THREE.LineSegments(geo,noInk(new THREE.LineBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending})))
+    :new THREE.Points(geo,noInk(new THREE.PointsMaterial({color:col,size,sizeAttenuation:false,transparent:true,opacity:op,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending})));
+  o.frustumCulled=false;scene.add(o);const a={o,seed,v,area,y0,streak,sway,p};ambients.push(a);return a}
+function updateAmbient(){for(const a of ambients){const [w,h,d]=a.area;for(let i=0;i<a.seed.length;i++){const s=a.seed[i];
+    s[0]+=a.v[0]*DT+(a.sway?Math.sin(G.T/40+s[3])*a.sway*DT:0);s[1]+=a.v[1]*DT;s[2]+=a.v[2]*DT;
+    if(s[1]<a.y0)s[1]+=h;else if(s[1]>a.y0+h)s[1]-=h;for(const [k,L2] of [[0,w],[2,d]]){if(s[k]<-L2/2)s[k]+=L2;else if(s[k]>L2/2)s[k]-=L2}
+    const x=P.x+s[0],y=s[1],z=P.z+s[2],j=i*3*(a.streak?2:1);a.p[j]=x;a.p[j+1]=y;a.p[j+2]=z;
+    if(a.streak){a.p[j+3]=x-a.v[0]*a.streak;a.p[j+4]=y-a.v[1]*a.streak;a.p[j+5]=z-a.v[2]*a.streak}}
+  a.o.geometry.attributes.position.needsUpdate=true}}
+// soft vignette over the 3D view (under the HUD)
+{const v=document.createElement('div');v.style.cssText='position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.42) 100%)';document.body.insertBefore(v,document.body.firstChild.nextSibling)}
+function updateFx(){updateAmbient();auraLight.intensity*=.8;for(let i=fx.length;i--;){const o=fx[i],u=o.userData;u.life-=DT;if(u.v){if(!u.ng)u.v.y-=15*DT;o.position.addScaledVector(u.v,DT);o.scale.setScalar(Math.max(.01,u.life/u.max))}
   if(u.life<=0){scene.remove(o);o.geometry.dispose?.();fx.splice(i,1)}}glow.intensity=Math.max(0,glow.intensity-60*DT)}
 
 /* ---------- input: same actions as V1 (keyboard + gamepad); movement also on ZQSD/WASD ---------- */
@@ -456,5 +476,5 @@ function start(level){L=level;music(L.music);if(L.intro)startCine(L.intro);ZONES
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,handBlade,makePegasus,held,sfx};
+  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,handBlade,makePegasus,held,sfx,ambient,decal};
 };

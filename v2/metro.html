@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,play,flash,CYAN,P,H,robots,spark,bolt,glow,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,spawnGang,metroCar,V3,makeDeadeye,aimLaser,eshot}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,play,flash,CYAN,P,H,robots,spark,bolt,glow,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,spawnGang,metroCar,V3,makeDeadeye,aimLaser,eshot,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 scene.background.set('#0b1030');scene.fog.color.set('#0b1030');scene.fog.near=40;scene.fog.far=95;hemi.color.set('#7a88d8');hemi.groundColor.set('#1a1430');hemi.intensity=1;sun.color.set('#b8c8ff');sun.intensity=1.4;
 /* ---------- the train: 10 wagons of 22 m with 2 m couplings. Wagons 1, 4, 7, 10 are arenas; the ones between are run sections ---------- */
@@ -126,6 +126,10 @@ const CH=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-2,2]],MUSIC={bpm:140,root:40,
   bass:CH.map(([r])=>`${r} ${r} ${r+12} ${r} `.repeat(4)).join(''),
   lead:CH.map(([a,b,c])=>[a,b,c,b,a,b,c,b+12].map(n=>(n+24)+' .').join(' ')).join(' '),
   k:'x...x...x...x...',s:'....x.......x...',h:'..x...x...x...x.'},BOSS_MUSIC={...MUSIC,bpm:152,k:'x.x.x...x.x.x...',h:'x.xxx.xxx.xxx.xx'};
+/* ---------- extra detail: wind streaks, roof vents and handrails, signals rushing past ---------- */
+ambient({n:160,col:'#dfe8ff',v:[-21,0,21],streak:.03,area:[40,7,14],y0:.2,op:.3});
+for(let k=0;k<NCAR;k++){const u0=k*(CAR+GAP);for(const du of [4,11,18])lb(1.4,.25,1,toon('#7a828c'),u0+du,.12,1.7);lb(CAR-1,.06,.06,toon('#c0392b'),u0+CAR/2,.38,-2.6);for(let du=1;du<CAR;du+=3)lb(.06,.38,.06,toon('#5a606a'),u0+du,.19,-2.6)}
+for(let i=0;i<6;i++){const g=new THREE.Group();LV.add(g);g.position.x=i*16+5;g.add(lb(.2,3.5,.2,dark,0,-1.6,3.8),lb(.4,.8,.3,dark,0,.4,3.8),lb(.22,.22,.1,glowM(i%2?'#ff3030':'#30ff60'),0,.55,3.97));mover(g,96)}
 start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,WD,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossName:'DEADEYE',bossColor:['#d8d8d8','#c0392b'],onKnock,
   update:()=>{updateScenery();updateRun()}});
 </script>

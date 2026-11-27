@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,handArc,say,fade,startCine,spawnGang,V3,GANG,makeZeus,handBlade}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,handArc,say,fade,startCine,spawnGang,V3,GANG,makeZeus,handBlade,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 scene.background.set('#bcd4f4');scene.fog.color.set('#d8e4f8');scene.fog.near=50;scene.fog.far=110;hemi.color.set('#ffffff');hemi.groundColor.set('#b0a090');hemi.intensity=1.2;sun.color.set('#fff4dd');sun.intensity=2.2;
 const ZONES=[
@@ -116,6 +116,14 @@ const intro={len:220,camU:6,u(t){if(t===1){[P.x,P.z]=fromUW(3,0);P.face=Math.PI*
 const MUSIC={bpm:112,root:41,bass:'0 . . 0 . . 0 . 5 . . 5 . . 5 . 3 . . 3 . . 3 . 7 . . 7 . 5 . .',
   lead:'24 . . 28 . . 31 . 36 . . . 35 . 31 . 29 . . 33 . . 36 . 33 . . . 31 . 29 . 27 . . 31 . . 34 . 39 . . . 38 . 34 . 31 . . 35 . . 38 . 36 . . . . . . .',
   k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},BOSS_MUSIC={...MUSIC,bpm:140,k:'x.x.x.x.x.x.x.x.',h:'xxxxxxxxxxxxxxxx'};
+/* ---------- extra detail: golden motes, storm rain from the 3rd zone, banners, statues, laurel pots, gold floor trims ---------- */
+ambient({n:140,col:'#fff2b0',v:[.1,.4,0],area:[36,8,16],size:3,op:.7,sway:.4});
+{const rain=ambient({n:450,col:'#c8d4f0',v:[-1,-18,-.5],streak:.03,area:[40,14,20],add:false,op:0});setInterval(()=>{const m=rain.o.material;m.opacity+=((G.zone>=2?.45:0)-m.opacity)*.05},50);
+  for(const u of [4.5,15,25.5,46.5,57,67.5,88.5,95.5])decal((g,W,H)=>{g.fillStyle='#2a4a9a';g.fillRect(W*.1,0,W*.8,H*.9);g.beginPath();g.moveTo(W*.1,H*.9);g.lineTo(W*.5,H);g.lineTo(W*.9,H*.9);g.fill();
+    g.fillStyle='#d4a82a';g.fillRect(W*.1,0,W*.8,H*.06);g.font='bold '+(W*.5|0)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Ζ',W/2,H*.45)},1.2,3,u,5.6,-6.85);
+  for(const u of [14,38,62]){lb(1.2,1,1.2,gold,u,.5,-5.6);lc(.3,1.5,marble,u,1.75,-5.6);const h=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),marble);h.position.set(u,2.75,-5.6);LV.add(h);const a=lb(.12,.9,.12,marble,u+.35,2.4,-5.6);a.rotation.z=-.6}
+  for(let u=6;u<100;u+=13){lc(.35,.5,gold,u,.25,5.8);const b=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),toon('#4a8a3a'));b.position.set(u,.85,5.8);b.castShadow=true;LV.add(b)}
+  for(const w of [-5.3,5.3])lb(104,.02,.14,gold,50,.01,w)}
 start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossDmg,onStrike:hitWells,bossName:'ZEUS',bossColor:['#fff7b0','#d4a82a'],
   update:t=>{updateDebris();updateSky()}});
 </script>

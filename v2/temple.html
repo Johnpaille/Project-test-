@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,dress,bulk,spawnGang,V3,GANG,makeAres,makeZeus}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,say,fade,startCine,dress,bulk,spawnGang,V3,GANG,makeAres,makeZeus,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 // sunset over the ruins
 scene.background.set('#c8706a');scene.fog.color.set('#b0607a');scene.fog.near=45;scene.fog.far=100;hemi.color.set('#ffd0a0');hemi.groundColor.set('#5a3a5a');hemi.intensity=1.1;sun.color.set('#ffb070');sun.intensity=2;
@@ -145,6 +145,13 @@ const intro={len:240,camU:6,u(t){
 const MUSIC={bpm:100,root:38,bass:'0 . . 0 . . 7 . 0 . . 0 . . 1 . 0 . . 0 . . 7 . 5 . . 4 . . 1 .',
   lead:'24 . 25 . 28 . 29 . 31 . . . 29 28 25 . 24 . . . 31 . 29 . 28 . 25 . 24 . . . 36 . 34 . 31 . 29 . 31 . . . 29 28 25 . 24 . 25 . 28 . 25 . 24 . . . . . . .',
   k:'x.....x.x.......',s:'....x.......x...',h:'..x...x...x...x.'},BOSS_MUSIC={...MUSIC,bpm:124,k:'x.x...x.x.x...x.',h:'x.xxx.xxx.xxx.xx'};
+/* ---------- extra detail: dust motes and embers, rubble, fallen drums, banners, hanging vines ---------- */
+ambient({n:140,col:'#ffd9a0',v:[.2,.3,0],area:[36,7,16],size:3,op:.6,sway:.4});ambient({n:40,col:'#ff8a2a',v:[0,1.4,0],area:[36,5,16],size:3,op:.8});
+{for(let i=0;i<45;i++){const w=(Math.random()<.5?-1:1)*rand(4.2,6.2),m=lb(rand(.2,.5),rand(.15,.35),rand(.2,.5),Math.random()<.5?stone:marble,rand(0,100),.1,w);m.rotation.y=rand(0,3)}
+  for(const [u,w] of [[5,-5.4],[29,5.2],[57,-5.6],[81,5.4],[97,-5.4]]){const d=lc(.45,1,marble,u,.45,w);d.rotation.z=Math.PI/2;d.rotation.y=rand(0,3)}
+  [['Α',3],['Ρ',19],['Η',43],['Σ',61],['Ω',87],['Δ',97]].forEach(([l,u])=>decal((g,W,H)=>{g.fillStyle='#8a1a2a';g.fillRect(W*.1,0,W*.8,H*.9);g.beginPath();g.moveTo(W*.1,H*.9);g.lineTo(W*.5,H);g.lineTo(W*.9,H*.9);g.fill();
+    g.strokeStyle='#d4a82a';g.lineWidth=W*.05;g.strokeRect(W*.18,H*.05,W*.64,H*.78);g.fillStyle='#d4a82a';g.font='bold '+(W*.42|0)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(l,W/2,H*.45)},1.3,3.2,u,5.4,-6.85));
+  for(let u=2;u<100;u+=rand(3,7)){const h=rand(1,3.2);lb(.14,h,.1,ivy,u,7.9-h/2,-6.35)}}
 start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossDmg,bossName:'ARÈS',bossColor:['#ff8a2a','#d04010'],onStrike:hitCols,
   update:t=>{updateHostages();updateCols();updateFire();animDecor(t)}});
 </script>
