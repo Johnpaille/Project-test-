@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3,makeAres,ambient,decal,makeIndigo}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,toon,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,hurtPlayer,alive,unflash,keep,msg,pressed,G,eshot,eproj,start,say,fade,startCine,dress,bulk,V3,makeAres,ambient,decal,makeIndigo,makeRig}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 /* ---------- SkyCell: 4 zones along the screen-right axis ---------- */
 const ZONES=[
@@ -86,7 +86,7 @@ const ROBO={g:{suit:'#5a6274',joint:'#ff3040',hp:40},s:{suit:'#3e4656',joint:'#f
 const RA={Walking:'Jog_Fwd_Loop',Idle:'Idle_Loop',Punch:'Punch_Cross',Death:'Death01',Dance:'Dance_Loop',Hit:'Hit_Chest'},GUN={Walking:'Walk_Loop',Idle:'Pistol_Idle_Loop',Punch:'Pistol_Shoot'};
 function visor(ch,col){ch.root.updateMatrixWorld(true);const k=ch.root.scale.x,head=ch.bone('DEF-head'),m=new THREE.Mesh(new THREE.BoxGeometry(.2*k,.05*k,.06*k),glowM(col));
   m.position.copy(head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.09*k,.1*k)));scene.add(m);head.attach(m)}
-function spawnRobot(x,z,kind='g'){const K=ROBO[kind],R=makeChar(ual,1.85/HEADY,n=>n==='M_Joints'?K.joint:K.suit);
+function spawnRobot(x,z,kind='g'){const K=ROBO[kind],R=makeRig(ual,1.85/HEADY,n=>n==='M_Joints'?K.joint:K.suit);
   for(const [a,c] of Object.entries({...RA,...(K.gun?GUN:{})}))R.acts[a]=R.acts[c];if(!K.pris)visor(R,K.joint);
   const r={ch:R,x,z,face:0,hp:K.hp,state:'walk',st:0,cd:rand(40,90),kx:0,kz:0,gun:K.gun,pris:K.pris,ally:K.pris?Infinity:0};R.root.position.set(x,0,z);play(R,'Walking');robots.push(r);return r}
 

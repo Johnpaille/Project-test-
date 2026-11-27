@@ -47,24 +47,26 @@ const ual=await new Promise((ok,ko)=>loader.parse(Uint8Array.from(atob(window.UA
 /* ---------- Universal Base Characters (models/ubc.js, optional): textured body on the UE skeleton. A hidden UAL rig plays our clips and the body copies
    its bone rotations every frame (rest-pose offsets, world space). Body bones are renamed to the UAL names, so bone()/dress()/gear work unchanged ---------- */
 const ubc=window.UBC_M?await new Promise((ok,ko)=>loader.parse(Uint8Array.from(atob(window.UBC_M),c=>c.charCodeAt(0)).buffer,'',ok,ko)):null;
-const ubcHair=window.UBC_HAIR?await new Promise((ok,ko)=>loader.parse(Uint8Array.from(atob(window.UBC_HAIR),c=>c.charCodeAt(0)).buffer,'',ok,ko)):null;
+const ubcHairs={};for(const [k,b] of Object.entries(window.UBC_HAIRS||{}))ubcHairs[k]=await new Promise((ok,ko)=>loader.parse(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer,'',ok,ko));
+let ubcHairMap;ubc?.scene.traverse(o=>{if(o.material?.name==='MI_Hair_1')ubcHairMap=o.material.map});
 const UBC_MAP={pelvis:'hips',spine_01:'spine001',spine_02:'spine002',spine_03:'spine003',neck_01:'neck',Head:'head'};
 for(const [s,S] of [['l','L'],['r','R']]){for(const [a,b] of [['clavicle','shoulder'],['upperarm','upper_arm'],['lowerarm','forearm'],['hand','hand'],['thigh','thigh'],['calf','shin'],['foot','foot'],['ball','toe']])UBC_MAP[a+'_'+s]=b+S;
   for(const f of ['index','middle','pinky','ring'])for(const i of [1,2,3])UBC_MAP[f+'_0'+i+'_'+s]='f_'+f+'0'+i+S;for(const i of [1,2,3])UBC_MAP['thumb_0'+i+'_'+s]='thumb0'+i+S}
-function makeUBC(h,D,hair){const root=SkeletonUtils.clone(ubc.scene),mats=[];let hairMap;ubc.scene.traverse(o=>{if(o.material?.name==='MI_Hair_1')hairMap=o.material.map});root.traverse(o=>{if(o.isBone&&UBC_MAP[o.name])o.name='DEF-'+UBC_MAP[o.name];
-    if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=toon('#ffffff',{map:o.material.map});mats.push(o.material)}});
-  if(hair&&ubcHair){const m=ubcHair.scene.getObjectByProperty('isMesh',true).clone();m.material=toon(hair,{map:hairMap});m.castShadow=true;root.updateMatrixWorld(true);root.add(m);root.getObjectByName('DEF-head').attach(m)} // hair modelled in the body's rest-pose space, tinted grey texture
+function makeUBC(h,D,colorOf){const root=SkeletonUtils.clone(ubc.scene),mats=[];root.traverse(o=>{if(o.isBone&&UBC_MAP[o.name])o.name='DEF-'+UBC_MAP[o.name];
+    if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material=toon(colorOf?colorOf(o.material.name):'#ffffff',{map:o.material.map});mats.push(o.material)}});
   root.updateMatrixWorld(true);const s0=h/root.getObjectByName('DEF-head').getWorldPosition(V3()).y;root.scale.setScalar(s0);scene.add(root);
-  D=D||makeChar(ual,h/HEADY,()=>'#ffffff');const d0=D.root.scale.x;D.root.position.set(0,0,0);D.root.rotation.set(0,0,0);D.root.traverse(o=>{if(o.isMesh)o.visible=false});
+  D=D||makeRig(ual,h/HEADY,()=>'#ffffff');const d0=D.root.scale.x;D.root.position.set(0,0,0);D.root.rotation.set(0,0,0);D.root.traverse(o=>{if(o.isMesh)o.visible=false});
   for(const a of Object.values(D.acts))a.stop();root.updateMatrixWorld(true);D.root.updateMatrixWorld(true);
   const Q=()=>new THREE.Quaternion(),pairs=[];root.traverse(b=>{const s=b.isBone&&b.name.startsWith('DEF-')&&D.bone(b.name);if(s)pairs.push({d:b,s,off:s.getWorldQuaternion(Q()).invert().multiply(b.getWorldQuaternion(Q()))})});
   const hd=root.getObjectByName('DEF-hips'),hs=D.bone('DEF-hips'),k=hd.getWorldPosition(V3()).y/hs.getWorldPosition(V3()).y,q=Q(),qp=Q(),v=V3();
   const sync=()=>{D.root.position.copy(root.position);D.root.quaternion.copy(root.quaternion);D.root.scale.setScalar(d0*root.scale.x/s0);D.root.updateMatrixWorld(true);
     hs.getWorldPosition(v).sub(D.root.position).multiplyScalar(k).add(root.position);hd.parent.updateWorldMatrix(true,false);hd.position.copy(hd.parent.worldToLocal(v));
     for(const p of pairs){p.s.getWorldQuaternion(q).multiply(p.off);p.d.parent.getWorldQuaternion(qp);p.d.quaternion.copy(qp.invert().multiply(q))}};
-  return {root,mats,acts:D.acts,cur:null,drv:D,bone:n=>root.getObjectByName(n),mixer:{update(dt){D.mixer.update(dt);sync()}}}}
+  return {root,mats,acts:D.acts,cur:null,drv:D,ubc:1,bone:n=>root.getObjectByName(n),mixer:{update(dt){D.mixer.update(dt);sync()}}}}
 document.getElementById('load').remove();
-function makeChar(gltf,scale,colorOf){
+// humans use the textured UBC body when models/ubc.js is loaded; makeRig keeps the plain mannequin (robots, Indigo, the hidden driver)
+function makeChar(gltf,scale,colorOf){return gltf===ual&&ubc?makeUBC(scale*HEADY,null,colorOf):makeRig(gltf,scale,colorOf)}
+function makeRig(gltf,scale,colorOf){
   const root=SkeletonUtils.clone(gltf.scene),mats=[];root.scale.setScalar(scale);
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;const m=toon(colorOf(o.material.name,o.material.color));m.skinning=true;o.material=m;mats.push(m)}});
   scene.add(root);const mixer=new THREE.AnimationMixer(root),acts={};for(const c of gltf.animations)acts[c.name]=mixer.clipAction(c);
@@ -77,7 +79,7 @@ function flash(ch,col){for(const m of ch.mats)m.emissive.set(col)}
 
 // hero: Thunderstruck, "Tempête" costume (black suit, cyan joints, chest bolt, visor). Bone names lose their dots in three.js.
 const CYAN='#3ef0ff';ual.scene.updateMatrixWorld(true);
-const HEADY=ual.scene.getObjectByName('DEF-head').getWorldPosition(new THREE.Vector3()).y,H=makeChar(ual,2.05/HEADY,n=>n==='M_Joints'?CYAN:'#1b1d2a');
+const HEADY=ual.scene.getObjectByName('DEF-head').getWorldPosition(new THREE.Vector3()).y,H=makeRig(ual,2.05/HEADY,n=>n==='M_Joints'?CYAN:'#1b1d2a');
 function thunderGear(visor){const fwd=new THREE.Vector3(0,0,1),k=2.05/HEADY;H.root.updateMatrixWorld(true);const wp=n=>H.bone(n).getWorldPosition(new THREE.Vector3());
   const stick=(mesh,b,pos)=>{mesh.position.copy(pos);mesh.lookAt(pos.clone().add(fwd));mesh.castShadow=true;scene.add(mesh);H.bone(b).attach(mesh)};
   const sh=new THREE.Shape([[0,.11],[-.05,0],[0,0],[-.03,-.11],[.06,.02],[.01,.02],[.04,.11]].map(p=>new THREE.Vector2(...p)));
@@ -96,19 +98,23 @@ const robots=[];
 const SKIN='#e0ac7e',V3=()=>new THREE.Vector3(),pick=a=>a[Math.random()*a.length|0];
 function dress(R,L){const m=R.root;m.updateMatrixWorld(true);const meshes=[];m.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)});
   const hipsY=m.getObjectByName('DEF-hips').getWorldPosition(V3()).y,H0=m.getObjectByName('DEF-head').getWorldPosition(V3()).y/1.6*1.8,c=new THREE.Color(),v=V3(),head=new THREE.Box3();R.mats.length=0;
+  const U=R.ubc,J=L.joints?['upper_arm','forearm','hand','thigh','shin','foot'].flatMap(b=>['L','R'].map(sd=>m.getObjectByName('DEF-'+b+sd).getWorldPosition(V3()))):[],JR=(H0*.032)**2;
   for(const mesh of meshes){const geo=mesh.geometry=mesh.geometry.clone(),si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bones=mesh.skeleton.bones,n=geo.attributes.position.count,col=new Float32Array(n*3);
-    for(let i=0;i<n;i++){let b=0,w=-1;for(let k=0;k<4;k++){const ww=sw.getComponent(i,k);if(ww>w){w=ww;b=si.getComponent(i,k)}}
+    const uv=geo.attributes.uv;for(let i=0;i<n;i++){let b=0,w=-1,sk=0;for(let k=0;k<4;k++){const ww=sw.getComponent(i,k);if(ww>w){w=ww;b=si.getComponent(i,k)}}
       const name=bones[b].name;mesh.getVertexPosition(i,v);v.applyMatrix4(mesh.matrixWorld);let t;
-      if(L.gloves&&/-(hand|f_|thumb)/.test(name)){t=L.gloves;if(L.flatUV&&geo.attributes.uv)geo.attributes.uv.setXY(i,...L.flatUV)} // textured body: sample a neutral grey texel so the colour stays pure
-      else if(/-(head|neck|hand|f_|thumb)/.test(name)){t=L.skin||SKIN;if(name==='DEF-head')head.expandByPoint(v)}
+      if(L.gloves&&/-(hand|f_|thumb)/.test(name))t=L.gloves;
+      else if(/-(head|neck|hand|f_|thumb)/.test(name)){t=L.skin||(U?'#ffffff':SKIN);sk=1;if(name==='DEF-head')head.expandByPoint(v)}
       else if(/foot|toe|heel/i.test(name)||(/shin/i.test(name)&&v.y<H0*.14))t=L.boots;
       else if(/thigh|shin/i.test(name)||(/hips/i.test(name)&&v.y<hipsY+H0*.03))t=L.pants;
       else if(/spine|hips|breast|pelvis/i.test(name)&&v.z>0&&Math.abs(v.x)<H0*.05)t=L.tee;
       else t=L.jacket;
-      c.set(t);col.set([c.r,c.g,c.b],i*3)}
+      if(!sk&&J.some(p=>p.distanceToSquared(v)<JR))t=L.joints;
+      c.set(t);if(U&&!sk&&uv){uv.setXY(i,.1,.39);c.multiplyScalar(1.5)} // textured body: clothes sample a flat grey texel (x1.5 brings it back to the colour)
+      col.set([c.r,c.g,c.b],i*3)}
     geo.setAttribute('color',new THREE.BufferAttribute(col,3));mesh.material=toon('#ffffff',{vertexColors:true,map:mesh.material.map||null});R.mats.push(mesh.material)}
   const hs=head.getSize(V3()),hc=head.getCenter(V3()),hb=m.getObjectByName('DEF-head'),stick=o=>{scene.add(o);hb.attach(o)};
-  if(L.hair){const h=new THREE.Mesh(new THREE.SphereGeometry(.5,18,12,0,Math.PI*2,0,Math.PI*.55),toon(L.hair));h.scale.set(hs.x*1.12,hs.y*.9,hs.z*1.15);h.position.set(hc.x,hc.y+hs.y*.08,hc.z-hs.z*.06);h.rotation.x=-.25;stick(h)}
+  if(L.hair&&U&&ubcHairs[L.hairStyle||'parted']){const h=ubcHairs[L.hairStyle||'parted'].scene.getObjectByProperty('isMesh',true).clone();h.material=toon(L.hair,{map:ubcHairMap});h.castShadow=true;m.add(h);hb.attach(h);R.mats.push(h.material)} // real hairstyle, modelled in the rest pose
+  else if(L.hair){const h=new THREE.Mesh(new THREE.SphereGeometry(.5,18,12,0,Math.PI*2,0,Math.PI*.55),toon(L.hair));h.scale.set(hs.x*1.12,hs.y*.9,hs.z*1.15);h.position.set(hc.x,hc.y+hs.y*.08,hc.z-hs.z*.06);h.rotation.x=-.25;stick(h)}
   if(L.mohawk){const k=new THREE.Mesh(new THREE.BoxGeometry(hs.x*.18,hs.y*.45,hs.z*1.05),toon(L.mohawk));k.position.set(hc.x,hc.y+hs.y*.55,hc.z-hs.z*.05);stick(k)}}
 // bulk build: push bind-pose vertices away from their bone axis (inverse of Phantom's slim); call after dress (geometry already cloned)
 const BULK=[[/spine|hips/,1],[/shoulder/,1.4],[/upper_arm|forearm/,1.05],[/thigh|shin/,1]];
@@ -199,7 +205,7 @@ function makeZeus(){const S='#e6bc9c',R=makeChar(ual,2.5/HEADY,()=>'#ffffff');dr
 // Indigo: see-through mist creature. Legs sink into a swirling cloud, wisps rise off him (R.post runs each frame after the mixer)
 let puffT;const puffTex=()=>puffT||(puffT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
   r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})());
-function makeIndigo(){const R=makeChar(ual,2.6/HEADY,n=>n==='M_Joints'?'#b0a4ff':'#2c2878');for(const m of R.mats){m.transparent=true;m.opacity=.55;m.depthWrite=false}
+function makeIndigo(){const R=makeRig(ual,2.6/HEADY,n=>n==='M_Joints'?'#b0a4ff':'#2c2878');for(const m of R.mats){m.transparent=true;m.opacity=.55;m.depthWrite=false}
   const pm=c=>noInk(new THREE.SpriteMaterial({map:puffTex(),color:c,transparent:true,opacity:.4,depthWrite:false})),k0=R.root.scale.x,
     cloud=[...Array(12)].map((_,i)=>{const s=new THREE.Sprite(pm(i%2?'#7a6cff':'#3a2c9a'));scene.add(s);return s}),wm=pm('#9a8cff');let t=0;
   R.post=()=>{t+=DT;const p=R.root.position,k=R.root.scale.x/k0,on=!!R.root.parent&&R.root.visible;
@@ -272,9 +278,11 @@ const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWE
   zeus:{name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ ROI DES DIEUX',look:{jacket:'#eeeeee',tee:'#d4a82a',pants:'#eeeeee',boots:'#d4a82a',hair:'#f4f4f4'},blade:'#fff7b0',lock:8}};
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}}; // storage can be blocked (private mode)
 let HID=store('mbHero');if(!HEROES[HID]||(HEROES[HID].lock||0)>+(store('mbLevel')||1))HID='thunder';
-const HERO=HEROES[HID],HC=HERO.fx;
+const HERO=HEROES[HID],HC=HERO.fx,THUNDER={jacket:'#1b1d2a',tee:'#1b1d2a',pants:'#1b1d2a',boots:'#1b1d2a',gloves:'#1b1d2a',joints:CYAN,hair:'#a07840'}; // Thunderstruck: black suit, cyan joints, short dark-blond hair
+if(ubc){H.root.traverse(o=>{if(o.isMesh)o.visible=false});Object.assign(H,makeUBC(2.05,{...H}))} // textured body, the old rig drives it
 if(HERO.look){H.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false});dress(H,HERO.look);if(HERO.blade)handBlade(H,1,HERO.blade)} // hide Thunderstruck's bolt and visor
-else if(ubc){H.root.traverse(o=>{if(o.isMesh)o.visible=false});Object.assign(H,makeUBC(2.05,{...H},'#a07840'));dress(H,{jacket:'#1b1d2a',tee:'#1b1d2a',pants:'#1b1d2a',boots:'#0e1a22',skin:'#ffffff',gloves:CYAN,flatUV:[.1,.39]});thunderGear(0);play(H,ANIM.idle)} // textured body, the old rig drives it
+else if(ubc){dress(H,THUNDER);thunderGear(0)}
+play(H,ANIM.idle);
 document.querySelector('#hud b').textContent=HERO.name;
 // Pegasus, built from primitives facing +z; g.wings flap (rotate z), g.legs
 function makePegasus(){const g=new THREE.Group(),W=toon('#f4f4f8'),gold=toon('#d4a82a'),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
@@ -678,5 +686,5 @@ function start(level){L=level;{const n={rue:1,metro:2,index:3,temple:4,enfers:5,
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,makeIndigo,makeUBC,handBlade,makePegasus,held,sfx,ambient,decal,HERO,HID,store};
+  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,makeIndigo,makeUBC,makeRig,THUNDER,handBlade,makePegasus,held,sfx,ambient,decal,HERO,HID,store};
 };
