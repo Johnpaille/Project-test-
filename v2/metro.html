@@ -7,7 +7,7 @@
 </head><body style="margin:0;background:#0a0820">
 <div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0a0820">Chargement des modèles 3D…</div>
 <script type="module">
-// Level 2, Toit du métro: fights on 4 wagons, automatic run sections in between, boss Deadeye.
+// Level 2, Toit du métro: fights on 4 wagons, walk across the wagons in between, boss Deadeye.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -46,13 +46,9 @@ const gates=[22,72,94,144,166,216].map(u=>{const g=new THREE.Group();g.position.
   for(const y of [.5,1.1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,5.6),glowM('#ffd23a'));m.position.y=y;beams.add(m)}
   const f=new THREE.Mesh(new THREE.BoxGeometry(.2,1.4,5.6),fieldM('#ffd23a',.12));f.position.y=.8;beams.add(f);g.add(beams);return {u,beams}});
 
-/* ---------- run sections: automatic forward run between arenas, couplings crossed on the fly (no dodge obstacles, removed 2026-11-27) ---------- */
-let runT=0;
+/* ---------- between arenas: free walk to the next wagon, couplings crossed on the fly (auto run and dodge obstacles removed 2026-11-27) ---------- */
 function updateRun(){if(G.cine||P.hp<=0)return;
-  const [u,w]=toUW(P.x,P.z),N=ZONES[G.cleared+1],run=!G.fighting&&G.cleared>=0&&N&&u<N.u0+4;
-  runT=run?runT+1:0;
-  if(runT===40){msg('COURSE !','Le train file vers le wagon suivant');G.msgT=110}
-  if(runT>40){[P.x,P.z]=fromUW(u+6*DT,w)} // auto run
+  const [u,w]=toUW(P.x,P.z);
   // couplings: stepping into the gap puts you straight on the next wagon
   if(!G.fighting&&P.y<.05){const g=GAPS.find(g=>u>g&&u<g+GAP);if(g!==undefined)[P.x,P.z]=fromUW(g+GAP+.4,w)}
   // catenary: charging under the wire is faster

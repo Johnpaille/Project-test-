@@ -73,7 +73,7 @@ Héros jouables : Thunderstruck (foudre, cyan), Hawkees (feu, orange), Phantom (
 - Il recule de wagon en wagon : il faut le rattraper entre deux obstacles.
 - Phase 2 (Deadeye 2) : rafales en éventail.
 
-**Fait (`v2/metro.html`)** : alternance arène / course. 10 wagons, combats sur les wagons 1, 4, 7 et 10 ; entre eux, course automatique sans obstacle (les phases d’esquive ont été retirées le 27/11, jugées pénibles ; les attelages se franchissent seuls). La ville, les poteaux et la voie défilent. Caténaire côté fond : recharge plus rapide, ennemis projetés dessous électrocutés. Deadeye : garde ses distances, tir visé (le laser se fige juste avant le tir), rafale de 3, coup de pied ; phase 2 : éventail de 5 et 2 punks en renfort. Fin : il indique SkyCell. Pas encore : Deadeye qui recule de wagon en wagon, ennemis qui descendent d’un pont, tunnels.
+**Fait (`v2/metro.html`)** : alternance arène / course. 10 wagons, combats sur les wagons 1, 4, 7 et 10 ; entre eux, on avance librement jusqu’au wagon suivant (course automatique et phases d’esquive retirées le 27/11, jugées pénibles ; les attelages se franchissent seuls). La ville, les poteaux et la voie défilent. Caténaire côté fond : recharge plus rapide, ennemis projetés dessous électrocutés. Deadeye : garde ses distances, tir visé (le laser se fige juste avant le tir), rafale de 3, coup de pied ; phase 2 : éventail de 5 et 2 punks en renfort. Fin : il indique SkyCell. Pas encore : Deadeye qui recule de wagon en wagon, ennemis qui descendent d’un pont, tunnels.
 
 ## 3. SkyCell (prototype existant)
 
