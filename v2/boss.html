@@ -31,7 +31,7 @@ const EL=[['#ff6a20','feu'],['#9df','glace'],['#a070ff','ombre']];
 const FACE=Math.PI/4,W=-2.4; // facing the camera, a bit behind the walk line
 const human=R=>(R.root.rotation.y=FACE,R);
 const B=[ // name, level, colour, build, animation cycle [clip, once], per-frame extra
-  ['THUNDERSTRUCK','Héros · Universal Base Characters','#3ef0ff',()=>{const R=makeUBC(2.05);dress(R,{jacket:'#1b1d2a',tee:'#1b1d2a',pants:'#1b1d2a',boots:'#0e1a22',skin:'#ffffff',gloves:'#3ef0ff',flatUV:[.1,.39]});return human(R)},[['Idle_Loop'],['Punch_Cross',1],['Sprint_Loop'],['Sword_Attack',1],['Jump_Start',1]]],
+  ['THUNDERSTRUCK','Héros · Universal Base Characters','#3ef0ff',()=>{const R=makeUBC(2.05,null,'#a07840');dress(R,{jacket:'#1b1d2a',tee:'#1b1d2a',pants:'#1b1d2a',boots:'#0e1a22',skin:'#ffffff',gloves:'#3ef0ff',flatUV:[.1,.39]});return human(R)},[['Idle_Loop'],['Punch_Cross',1],['Sprint_Loop'],['Sword_Attack',1],['Jump_Start',1]]],
   ['THE BEAST','Niveau 1 · Rue de nuit','#ff6a50',()=>{const R=makeChar(ual,2.6/HEADY,()=>'#ffffff');dress(R,BEAST);bulk(R,1.55);return human(R)},[['Idle_Loop'],['Punch_Cross',1],['Crouch_Idle_Loop'],['Sprint_Loop'],['Jump_Start',1]]],
   ['THE BEAST · LOUP-GAROU','Niveau 1 · phase 2','#c040ff',()=>human(makeWerewolf()),[['Idle_Loop'],['Sword_Attack',1],['Jump_Start',1],['Hit_Head',1]]],
   ['DEADEYE','Niveau 2 · Toit du métro','#d8d8d8',()=>human(makeDeadeye().ch),[['Pistol_Idle_Loop'],['Pistol_Reload',1],['Walk_Loop']]],
