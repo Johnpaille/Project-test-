@@ -325,6 +325,7 @@ function updatePlayer(){G.T++;
   const S=P.state;
   if(S==='idle'||S==='walk'){
     if(P.en>=50&&pressed('special'))return special();
+    if(P.fists&&held('special2')){P.state='beam';P.st=0;return}
     if(P.en>=50&&pressed('special2'))return zapFists();
     if(pressed('power'))return power();
     if(pressed('guard')){if(dir.lengthSq())return teleport(dir);P.state='guard';P.st=0;shield.material.color.set('#ffffff');return}
@@ -356,9 +357,9 @@ function updatePlayer(){G.T++;
     if(!held('attack')){if(P.ch>=CH_MIN){P.state='catk';P.st=0;P.full=P.ch>=CH_FULL;play(H,ANIM.catk,{once:true,speed:1.6})}else P.state='idle';return}
     if(++P.ch===CH_FULL){glow.position.copy(H.bone('DEF-handR').getWorldPosition(new THREE.Vector3()));glow.intensity=25;G.shake=.1}
     if(P.ch%Math.max(2,8-(P.ch/10|0))===0)handArc('DEF-handR');
-  }else if(S==='catk'){if(P.st===6){if(P.fists){P.state='beam';P.st=0}else chainLightning(P.full?1.5:1)}if(P.st>=26&&P.state==='catk')P.state='idle';}
-  else if(S==='beam'){face(); // charged attack with charged fists: continuous lightning until the fists run out, rooted (aim only), damage every 4 frames
-    if(!(P.zap>0))P.state='idle';else{const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=7;
+  }else if(S==='catk'){if(P.st===6)chainLightning(P.full?1.5:1);if(P.st>=26)P.state='idle';}
+  else if(S==='beam'){face(); // hold M with charged fists: continuous lightning while held and the fists last, rooted (aim only), damage every 4 frames
+    if(!(P.zap>0)||!held('special2'))P.state='idle';else{const h=H.bone('DEF-handR').getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=7;
       if(P.st%2===0)bolt(h.x,h.y,h.z,h.x+fx_*R,1.3,h.z+fz*R,HC,.06,1);if(P.st%4===0)bolt(h.x,h.y,h.z,h.x+fx_*R,1.3,h.z+fz*R,'#ffffff',.05,1);
       if(P.st%12===0)sfx('zap');glow.position.copy(h);glow.intensity=18;
       if(P.st%4===0)for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,t=dx*fx_+dz*fz;if(t>0&&t<R&&Math.abs(dx*fz-dz*fx_)<1.1){hurtRobot(r,3,fx_,fz,.5,'x');if(r.hp>0&&!r.boss)r.stun=Math.max(r.stun||0,8)}}}}
@@ -369,6 +370,7 @@ function updatePlayer(){G.T++;
   }else if(S==='power'){ // hold H: fill the gauge, keep holding at full for the power-up
     if(!held('charge')){P.state='idle';return}
     if(P.en>=50&&pressed('special'))return special();
+    if(P.fists&&held('special2')){P.state='beam';P.st=0;return}
     if(P.en>=50&&pressed('special2'))return zapFists();
     const was=P.en;P.en=Math.min(100,P.en+.4);
     if(was<100&&P.en>=100){G.shake=.15;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
@@ -376,7 +378,7 @@ function updatePlayer(){G.T++;
     if(P.st%5===0)aura();
   }else if(S==='grab')updateGrab(dir);
   else if(S==='throw'&&P.st>=16)P.state='idle';
-  else if(S==='cast'&&P.st>30)P.state='idle';
+  else if(S==='cast'&&P.st>30)P.state=P.fists&&held('special2')?'beam':'idle';
   else if(S==='hit'&&P.st>18)P.state='idle';
   keep(P);
   if(P.pow>0){P.pow--;if(P.pow%3===0)aura();
