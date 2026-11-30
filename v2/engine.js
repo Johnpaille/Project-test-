@@ -561,7 +561,7 @@ shield.material.userData.outlineParameters={visible:false};shield.visible=false;
 // shared mutable state (levels read and write it through G)
 const G={aegis:0,smoke:null,stop:0,slow:0,frz:false,shake:0,hs:0,over:false,T:0,zone:0,cleared:-1,fighting:false,msgT:0},UB=[0,0];
 // keep a body inside the open part of the level (the locked zone during a fight)
-function keep(o){let [u,w]=toUW(o.x,o.z);const wd=L?.WD??WD;u=clamp(u,UB[0],UB[1]);w=clamp(w,-wd,wd);[o.x,o.z]=fromUW(u,w)}
+function keep(o){if(L?.keep)return L.keep(o);let [u,w]=toUW(o.x,o.z);const wd=L?.WD??WD;u=clamp(u,UB[0],UB[1]);w=clamp(w,-wd,wd);[o.x,o.z]=fromUW(u,w)}
 const msgEl=document.getElementById('msg');function msg(h,s=''){msgEl.innerHTML=h?`<h1>${h}</h1><div>${s}</div>`:''}
 function updatePlayer(){G.T++;
   if(P.inv>0&&--P.inv===0)flash(H,'#000000');if(P.inv===30)flash(H,'#000000');
@@ -684,6 +684,7 @@ function updateRobots(){
     if(r.state==='dead'){if(r.blow){r.x+=r.blow[0]*7*DT;r.z+=r.blow[1]*7*DT;R.root.position.y+=(r.blow[2]-r.st*.25)*DT}else if(r.st>70)R.root.position.y-=DT*1.5;continue}
     if(r.boss){if(!r.enr&&r.hp>0&&r.hp<r.max*.3){r.enr=1;msg('⚠ '+L.bossName+' ENRAGÉ !');sfx('power');G.shake=.4;flash(r.ch,'#ff2020');r.fl=20}
       L.bossAI(r);if(r.enr&&r.hp>0&&G.T%3===0)L.bossAI(r);continue}
+    if(r.sleep){if(r.state==='hit'||Math.hypot(P.x-r.x,P.z-r.z)<r.sleep)r.sleep=0;else{play(R,'Idle');continue}} // placed enemies wait until the hero comes near (or they get hit)
     if(r.state==='grabbed'){r.x=P.x+Math.sin(P.face)*1.1;r.z=P.z+Math.cos(P.face)*1.1;r.face=P.face+Math.PI;play(R,'Idle');continue}
     if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.88;r.kz*=.88;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
     if(Math.abs(r.kx)+Math.abs(r.kz)>4&&L.onKnock?.(r))continue; // knocked into something deadly (SkyCell lasers)
@@ -691,9 +692,9 @@ function updateRobots(){
     if(r.stun>0){r.stun--;play(R,'Idle');if(r.stun%15===0)strike(r.x-.3,1.8,r.z,r.x+.3,.6,r.z,'#bff8ff',.1);continue}
     if(r.ally>0&&--r.ally===0){r.hp=0;r.state='dead';r.st=0;unflash(r);play(R,'Death',{once:true});continue} // control wears off: it collapses
     // targets: controlled robots hunt the others; the rest hunt the player, or wander while he is invisible
-    const tgt=r.ally>0?nearestRobot(r.x,r.z,40,r):null,lost=!tgt&&P.invis>0;
+    const tgt=r.ally>0?nearestRobot(r.x,r.z,L.explore?12:40,r):null,lost=!tgt&&P.invis>0;
     if(lost&&(!r.wx||r.st%120===0)){r.wx=r.x+rand(-5,5);r.wz=r.z+rand(-4,4)}
-    if(r.ally>0&&!tgt){play(R,r.pris?'Dance':'Idle');continue}
+    if(r.ally>0&&!tgt){const pd=Math.hypot(P.x-r.x,P.z-r.z);if(L.explore&&pd>3){r.face=Math.atan2(P.x-r.x,P.z-r.z);r.x+=(P.x-r.x)/pd*4*DT;r.z+=(P.z-r.z)/pd*4*DT;play(R,'Walking');keep(r)}else play(R,r.pris&&!L.explore?'Dance':'Idle');continue} // free-roaming levels: the ally follows the hero
     const tx=tgt?tgt.x:lost?r.wx:P.x,tz=tgt?tgt.z:lost?r.wz:P.z,dx=tx-r.x,dz=tz-r.z,d=Math.hypot(dx,dz)||1;
     if(r.gun&&!tgt&&!lost&&P.hp>0){r.face=Math.atan2(dx,dz); // gunner: keeps 4.5-8 m away and fires slow bolts
       if(r.state==='shoot'){if(r.st===14)eshot(r.x,r.z,dx/d,dz/d,'#ff3040',10,6);if(r.st>45){r.state='walk';r.cd=rand(80,140)}}
@@ -708,7 +709,7 @@ function updateRobots(){
     keep(r)}
   for(let i=robots.length;i--;)if(robots[i].state==='dead'&&robots[i].st>160){scene.remove(robots[i].ch.root);robots.splice(i,1)}
 }
-function updateWaves(){if(G.msgT>0&&--G.msgT===0&&!G.over)msg('');
+function updateWaves(){if(G.msgT>0&&--G.msgT===0&&!G.over)msg('');if(L.explore)return; // exploration levels run their own progression
   if(G.over||P.hp<=0)return;
   if(G.fighting){if(robots.some(alive))return;G.fighting=false;G.cleared=G.zone;msg('ZONE SÉCURISÉE','→');G.msgT=90}
   else{const n=G.cleared+1,N=ZONES[n];{if(N&&!N.seen&&toUW(P.x,P.z)[0]>N.u0+4){G.zone=n;N.seen=1;msg(N.name,N.hint);G.msgT=150;
@@ -750,7 +751,7 @@ function step(){
 }
 /* ---------- cutscenes: {len, u(t) run each frame, end() cleanup, camU camera position}; the level script moves P, H and its actors ---------- */
 const sayEl=document.getElementById('say'),fadeEl=document.getElementById('fade');
-function say(who='',text='',col='#ffe14d'){if(who==='THUNDERSTRUCK'){who=HERO.name;col=HERO.col} // cutscene lines are written for Thunderstruck, spoken by the picked hero
+function say(who='',text='',col='#ffe14d',raw){if(who==='THUNDERSTRUCK'&&!raw){who=HERO.name;col=HERO.col} // cutscene lines are written for Thunderstruck, spoken by the picked hero
   sayEl.innerHTML=text?(who?'<b style="color:'+col+'">'+who+'</b><br>':'<i>')+text+(who?'':'</i>'):''}
 const fade=v=>{fadeEl.style.opacity=clamp(v,0,1)};
 function startCine(c){G.cine={t:0,...c};document.body.classList.add('cine')}
@@ -800,7 +801,7 @@ const pauseBtn=document.createElement('button');pauseBtn.textContent='⏸';pause
 pauseBtn.addEventListener('pointerdown',e=>e.stopPropagation());pauseBtn.addEventListener('click',()=>{if(!G.cine)setPause(!G.paused)});document.body.appendChild(pauseBtn);
 function setPause(p){G.paused=p;pauseEl.style.display=p?'flex':'none';if(p){sfx('pause');pauseEl.querySelector('button').focus()}else last=performance.now();if(AC)p?AC.suspend():AC.resume()}
 let acc=0,last=performance.now();
-function placeCam(){const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],-1.4),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
+function placeCam(){const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],G.cine?.camW??(L?.explore?toUW(P.x,P.z)[1]:-1.4)),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
   cam.position.copy(tgt).add(L?.camOff??CAM_OFF);if(G.shake>0){cam.position.x+=rand(-G.shake,G.shake);cam.position.y+=rand(-G.shake,G.shake);G.shake=Math.max(0,G.shake-DT)}
   cam.lookAt(tgt);sun.position.set(P.x+8,20,P.z+6);sun.target.position.set(P.x,0,P.z)}
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,cam);requestAnimationFrame(frame)}
