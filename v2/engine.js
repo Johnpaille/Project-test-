@@ -143,6 +143,15 @@ function aimLaser(from,to){laserSight.visible=!!from;if(from)laserSight.geometry
 // gods: Ares (bronze skin, gold armour, fire sword) and Zeus (white robes and beard). A glowing blade in the right hand, along the forearm.
 function handBlade(R,len,col,s='R'){R.root.updateMatrixWorld(true);const hand=R.bone('DEF-hand'+s),p=hand.getWorldPosition(V3()),dir=p.clone().sub(R.bone('DEF-forearm'+s).getWorldPosition(V3())).normalize(),
   b=new THREE.Mesh(new THREE.BoxGeometry(.08,.1,len),glowM(col));b.geometry.translate(0,0,len/2+.05);b.position.copy(p);b.lookAt(p.clone().add(dir));scene.add(b);hand.attach(b);return b}
+// katana in the s hand: blade continues the forearm, tilted forward (hangs low and forward at rest, thrusts on punches)
+function katana(R,s){R.root.updateMatrixWorld(true);const hand=R.bone('DEF-hand'+s),p=hand.getWorldPosition(V3()),k=new THREE.Group(),
+    steel=toon('#f2f4fa',{emissive:'#4a4466'}),dark=toon('#1a1420'),add=(g,m,z)=>{const o=new THREE.Mesh(g,m);o.position.z=z;o.castShadow=true;k.add(o);return o};
+  add(new THREE.CylinderGeometry(.024,.024,.3,8).rotateX(Math.PI/2),dark,-.05);                       // wrapped grip
+  add(new THREE.CylinderGeometry(.075,.075,.018,14).rotateX(Math.PI/2),toon('#9a8450'),.11);            // tsuba
+  add(new THREE.BoxGeometry(.035,.1,.9).translate(0,0,.45),steel,.12);                  // blade
+  add(new THREE.BoxGeometry(.04,.02,.88).translate(0,.055,.44),glowM('#c8a8ff'),.12); // violet glint on the edge
+  add(new THREE.ConeGeometry(.05,.16,4).rotateX(Math.PI/2).scale(.7,1,1),steel,1.1);  // kissaki
+  const dir=p.clone().sub(R.bone('DEF-forearm'+s).getWorldPosition(V3())).normalize();k.position.copy(p);k.lookAt(p.clone().add(dir).add(V3().set(0,0,.6)));scene.add(k);hand.attach(k);return k}
 // gear kit: meshes stuck on bones in the bind pose. Call right after makeChar/dress/bulk, before any animation (the character faces +z, its left is +x).
 const UPY=new THREE.Vector3(0,1,0),boneAt=(R,n)=>{R.root.updateMatrixWorld(true);return R.bone(n).getWorldPosition(V3())};
 function stick(R,n,m,pos){m.position.copy(pos);m.castShadow=true;scene.add(m);R.bone(n).attach(m);return m}
@@ -287,7 +296,7 @@ play(H,ANIM.idle);
 document.querySelector('#hud b').textContent=HERO.name;
 const FIRE=HERO.sp==='fire',FLY_T=180,TSTOP=240; // Hawkees: fire instead of lightning, flies (3 s of hover per jump) instead of teleporting, G stops time (4 s)
 const BLITZ=HERO.sp==='blitz',SLOW_T=240; // Phantom: super speed and twin blades (no teleport, no invisibility); G slows the world to half speed (4 s)
-if(BLITZ){for(const sd of['R','L'])handBlade(H,.55,'#e8ddff',sd);const h=document.getElementById('help');h.innerHTML=h.innerHTML.replace('G : invisible','G : super vitesse').replace('(+direction : téléport)','(+direction : esquive éclair)').replace('poings chargés (maintenir : rayon','ruée tranchante (maintenir : rafale de lames').replace('L : tempête','L : blitz')}
+if(BLITZ){for(const sd of['R','L'])katana(H,sd);const h=document.getElementById('help');h.innerHTML=h.innerHTML.replace('G : invisible','G : super vitesse').replace('(+direction : téléport)','(+direction : esquive éclair)').replace('poings chargés (maintenir : rayon','ruée tranchante (maintenir : rafale de lames').replace('L : tempête','L : blitz')}
 if(FIRE){const h=document.getElementById('help');h.innerHTML=h.innerHTML.replace('G : invisible','G : arrêt du temps').replace(' (+direction : téléport)','').replace('poings chargés (maintenir : rayon','boule de feu (maintenir : lance-flammes').replace('K/Espace : sauter','K/Espace : sauter (maintenir en l’air : vol)').replace('L : tempête','L : gerbe de feu')}
 // Pegasus, built from primitives facing +z; g.wings flap (rotate z), g.legs
 // metro car of the Steel City elevated line, built along local x (use it inside LV); roof top at y = hgt
