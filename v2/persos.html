@@ -22,14 +22,14 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,scene,hemi,toon,fromUW,lb,ual,HEADY,makeChar,play,bolt,dress,V3,handBlade,katana,rifle,aresGear,zeusGear,bulk,THUNDER,HEROES,store,start,G,H}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,scene,hemi,toon,fromUW,lb,ual,HEADY,makeChar,play,bolt,dress,V3,handBlade,katana,rifle,aresGear,zeusGear,heroGear,bulk,THUNDER,HEROES,store,start,G,H}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 scene.background.set('#141228');scene.fog.color.set('#141228');hemi.intensity=1.4;
 const ids=Object.keys(HEROES),U1=8+ids.length*6;
 lb(U1+10,1,14,toon('#2a2840'),U1/2,-.5,0);for(let u=-3;u<U1;u+=6)lb(.08,.02,14,toon('#3a3858'),u,.01,0);
 const FACE=Math.PI/4,W=-2.4,lvl=+(store('mbLevel')||1),CYC=[['Idle_Loop'],['Punch_Jab',1],['Punch_Cross',1],['Sprint_Loop'],['Spell_Simple_Shoot',1],['Jump_Start',1]];
 const heroes=ids.map((id,i)=>{const h=HEROES[id],R=makeChar(ual,(id==='zeus'?2.4:2.05)/HEADY,()=>'#ffffff');dress(R,h.look||THUNDER);
   // same gear as in game (built in the bind pose, before facing the camera)
-  if(id==='phantom')for(const s of['R','L'])katana(R,s);else if(id==='deadeye')rifle(R);else if(id==='ares')aresGear(R);else if(id==='zeus'){bulk(R,1.28);zeusGear(R);R.bolt.visible=false}else if(h.blade)handBlade(R,1,h.blade);
+  if(id==='phantom')for(const s of['R','L'])katana(R,s);else if(id==='deadeye')rifle(R);else if(id==='ares')aresGear(R);else if(id==='zeus'){bulk(R,1.28);zeusGear(R);R.bolt.visible=false}else if(h.blade)handBlade(R,1,h.blade);else heroGear(R,id);
   R.root.rotation.y=FACE;
   const [x,z]=fromUW(4+i*6,W);R.root.position.set(x,0,z);play(R,'Idle_Loop');
   const el=document.createElement('div');el.className='lab';el.innerHTML='<b style="color:'+h.col+'">'+h.name+'</b>'+h.form+((h.lock||0)>lvl?' · 🔒 niveau '+h.lock:'');document.body.appendChild(el);return {R,x,z,h,el,k:0}});
