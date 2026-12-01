@@ -304,7 +304,9 @@ const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWE
   phantom:{name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'» HYPERVITESSE',sp:'blitz',perk:'speed',look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#111111',hairStyle:'buzzed',skin:'#fff0ea',skinK:1.3}},
   deadeye:{name:'DEADEYE',col:'#ff3030',fx:'#ff6a6a',form:'◎ ŒIL DE LYNX',sp:'laser',perk:'zap',look:DEADEYE,lock:3},
   ares:{name:'ARÈS',col:'#ff6a20',fx:'#ffa040',form:'⚔ FUREUR',sp:'spin',perk:'dmg',look:{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'},blade:'#ff8a2a',lock:5},
-  zeus:{name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ OLYMPIEN',look:ZEUS_LOOK,lock:7},
+  zeus:{name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ OLYMPIEN',look:ZEUS_LOOK,lock:7,h:2.4},
+  beast:{name:'THE BEAST',col:'#ff6a50',fx:'#ffb090',form:'🐺 LOUP-GAROU',sp:'beast',perk:'dmg',look:{jacket:'#b07a58',tee:'#b07a58',skin:'#b07a58',pants:'#3a3f52',boots:'#1e1a18',hair:'#1a1412'},lock:2,h:2.35},
+  indigo:{name:'INDIGO',col:'#9a8cff',fx:'#c8beff',form:'✦ SURCHARGE',sp:'copy',look:{jacket:'#8a7cff',tee:'#6a5cff',skin:'#b0a4ff',pants:'#6a5cff',boots:'#4a3cc8',gloves:'#8a7cff'},lock:4},
   karnak:{name:'KARNAK',col:'#ffa020',fx:'#ffc860',form:'▣ OVERDRIVE',sp:'armor',perk:'armor',look:{jacket:'#2e3846',tee:'#3a4656',pants:'#2e3846',boots:'#1e242c',gloves:'#2e3846',skin:'#e08a2a'},lock:6},
   necrosis:{name:'NECROSIS',col:'#7cff6a',fx:'#b0ff9a',form:'☣ HYDE',sp:'hex',perk:'dmg',look:{jacket:'#1a1a1e',tee:'#3a1a3a',pants:'#1a1a1e',boots:'#0e0e10',hair:'#d8d8d0',skin:'#d8cfc0'},lock:6},
   aetos:{name:'AETOS',col:'#6ab8ff',fx:'#bfe4ff',form:'✧ FORME ASTRALE',sp:'astral',perk:'heal',look:{jacket:'#2a3a6a',tee:'#e8e2d0',pants:'#2a3a6a',boots:'#5a4630',hair:'#5a3a22',hairStyle:'long',skin:'#c8946a'},lock:6}};
@@ -330,6 +332,13 @@ function heroGear(R,id){const st=toon('#3a4656',{emissive:'#0c1018'}),dk=toon('#
     R.orb=part(R,'DEF-handL',new THREE.SphereGeometry(.1,10,8),tox);
     R.hyde=[];for(let i=0;i<5;i++)R.hyde.push(part(R,'DEF-spine003',new THREE.ConeGeometry(.06,.3,5),toon('#4a5a3a'),[(i-2)*.1,.2,-.2],[-.8,0,-(i-2)*.2]));
     for(const sd of 'LR')R.hyde.push(seg(R,'DEF-forearm'+sd,'DEF-hand'+sd,.13,.1,toon('#5a6a48'),.1,1));R.hyde.forEach(o=>o.visible=false)}
+  else if(id==='beast'){bulk(R,1.45);const fur=toon('#4a3c32'),iv=toon('#ece4d2');R.wolf=[];const w=o=>(o.visible=false,R.wolf.push(o),o);
+    w(part(R,'DEF-head',new THREE.CylinderGeometry(.06,.1,.26,8).rotateX(Math.PI/2),fur,[0,-.03,.2]));w(part(R,'DEF-head',new THREE.BoxGeometry(.07,.05,.05),toon('#111111'),[0,0,.33])); // muzzle, nose
+    for(const s of [-1,1]){w(part(R,'DEF-head',new THREE.ConeGeometry(.06,.22,4),fur,[s*.1,.2,-.03],[-.2,0,-s*.35]));w(part(R,'DEF-head',new THREE.BoxGeometry(.06,.025,.02),glowM('#ff2020'),[s*.06,.05,.15]));
+      const sd=s>0?'L':'R',f=boneAt(R,'DEF-forearm'+sd),h=boneAt(R,'DEF-hand'+sd),d=h.clone().sub(f).normalize();
+      for(const j of [-1,0,1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.03,.28,4),iv);c.quaternion.setFromUnitVectors(UPY,d);w(stick(R,'DEF-hand'+sd,c,h.clone().addScaledVector(d,.22).add(V3().set(0,-.02,j*.05))))}}
+    w(part(R,'DEF-spine003',new THREE.SphereGeometry(.2,12,8),fur,[0,.14,-.12])).scale.set(1.4,.7,.9);w(part(R,'DEF-hips',new THREE.ConeGeometry(.09,.7,6),fur,[0,-.2,-.4],[-2,0,0]))}
+  else if(id==='indigo'){for(const m of R.mats){m.transparent=true;m.opacity=.8}for(const s of [-1,1])part(R,'DEF-head',new THREE.BoxGeometry(.06,.025,.02),glowM('#e0d8ff'),[s*.06,.03,.17])}
   else if(id==='aetos'){const au=toon('#d4a82a');                                                            // mystic: hooded robe, eagle amulet, potion belt
     part(R,'DEF-hips',new THREE.CylinderGeometry(.3,.46,.95,14,1,true),both(toon('#2a3a6a')),[0,-.38,0]);
     part(R,'DEF-spine002',new THREE.OctahedronGeometry(.07),glowM('#9ad8ff'),[0,.12,.2]);part(R,'DEF-spine002',new THREE.TorusGeometry(.09,.015,6,16),au,[0,.12,.19]);
@@ -339,7 +348,7 @@ function heroGear(R,id){const st=toon('#3a4656',{emissive:'#0c1018'}),dk=toon('#
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}}; // storage can be blocked (private mode)
 let HID=store('mbHero');if(!HEROES[HID]||(HEROES[HID].lock||0)>+(store('mbLevel')||1))HID='thunder';
 const HERO=HEROES[HID],HC=HERO.fx,THUNDER={jacket:'#1b1d2a',tee:'#1b1d2a',pants:'#1b1d2a',boots:'#1b1d2a',gloves:'#1b1d2a',joints:CYAN,hair:'#a07840'}; // Thunderstruck: black suit, cyan joints, short dark-blond hair
-if(ubc){H.root.traverse(o=>{if(o.isMesh)o.visible=false});Object.assign(H,makeUBC(HID==='zeus'?2.4:2.05,{...H}))} // textured body, the old rig drives it
+if(ubc){H.root.traverse(o=>{if(o.isMesh)o.visible=false});Object.assign(H,makeUBC(HERO.h||2.05,{...H}))} // textured body, the old rig drives it
 if(HERO.look){H.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false});dress(H,HERO.look);if(HERO.sp==='spin')aresGear(H);else if(HID==='zeus'){bulk(H,1.28);zeusGear(H);H.bolt.visible=false}else if(HERO.blade)handBlade(H,1,HERO.blade);else heroGear(H,HID)} // hide Thunderstruck's bolt and visor
 else if(ubc){dress(H,THUNDER);thunderGear(0)}
 play(H,ANIM.idle);
@@ -354,9 +363,11 @@ const SNIPER=HERO.sp==='laser'; // Deadeye: sniper rifle, heavy shot, slow-mo ai
 if(SNIPER){rifle(H);const h=document.getElementById('help');h.innerHTML=h.innerHTML.replace('G : invisible','G : fumigène').replace('(+direction : téléport)','(+direction : roulade)').replace('poings chargés (maintenir : rayon, vide la barre bleue)','tir lourd (maintenir : mise en joue au ralenti puis tir perforant, vide la barre bleue)').replace('L : tempête','L : tir laser')}
 const BLITZ=HERO.sp==='blitz',SLOW_T=240; // Phantom: super speed and twin blades (no teleport, no invisibility); G slows the world to half speed (4 s)
 if(BLITZ){for(const sd of['R','L'])katana(H,sd);const h=document.getElementById('help');h.innerHTML=h.innerHTML.replace('G : invisible','G : super vitesse').replace('(+direction : téléport)','(+direction : esquive éclair)').replace('poings chargés (maintenir : rayon','ruée tranchante (maintenir : rafale de lames').replace('L : tempête','L : blitz')}
-const KARNAK=HID==='karnak',ARMOR_T=300,NECRO=HID==='necrosis',AETOS=HID==='aetos',REBELS=KARNAK||NECRO||AETOS; // rebels: Karnak (armoured tank), Necrosis (Jekyll mage / Hyde brute), Aetos (astral double, potions)
+const BEAST=HID==='beast',INDIGO=HID==='indigo',KARNAK=HID==='karnak',ARMOR_T=300,NECRO=HID==='necrosis',AETOS=HID==='aetos',REBELS=KARNAK||NECRO||AETOS||BEAST||INDIGO; // REBELS: heroes with plain coloured hit sparks (the 3 rebels and the playable bosses Beast / Indigo) // rebels: Karnak (armoured tank), Necrosis (Jekyll mage / Hyde brute), Aetos (astral double, potions)
 const HELP={karnak:['G : surcharge du blindage','(+direction : bond du tigre)','salve de missiles (maintenir : canon du bras','L : barrage de missiles'],
   necrosis:['G : malédiction (en Hyde : rugissement)','(+direction : pas d’ombre)','trait maudit (maintenir : drain de vie','L : onde nécrotique (en Hyde : séisme)'],
+  beast:['G : rugissement','(+direction : bond)','charge d’épaule (en loup-garou : bond sur la cible) (maintenir : coups au sol','L : onde de choc'],
+  indigo:['G : absorbe les étincelles (recharge)','(+direction : téléport copié)','pouvoir copié au hasard (maintenir : rayon','L : spécial copié au hasard'],
   aetos:['G : potion (soin si blessé, sinon explosive)','(+direction : pas astral)','lance astrale (maintenir : double astral','L : frappe astrale']}[HID];
 if(HELP){const h=document.getElementById('help');h.innerHTML=h.innerHTML.replace('G : invisible',HELP[0]).replace('(+direction : téléport)',HELP[1]).replace('poings chargés (maintenir : rayon',HELP[2]).replace('L : tempête',HELP[3])}
 if(KARNAK)aegis.material.color.set('#40d8ff');
@@ -485,7 +496,7 @@ function hurtPlayer(dmg,nx,nz,src){if(P.inv>0||P.hp<=0)return;
   if(AETOS&&P.pow>0){P.pow=Math.max(1,P.pow-30);P.inv=20;spark(P.x,1.3,P.z,8,HC,4,.3);return} // astral form: hits pass through, each one costs half a second of the form
   if(KARNAK&&(G.armor>0||P.pow>0)){dmg*=G.armor>0?.3:.5;spark(P.x,1.3,P.z,6,'#40d8ff',4,.25)} // armour overcharge / Overdrive
   if(P.invis>0)setInvis(0);if(P.held)releaseGrab();
-  P.hp-=dmg;sfx('hurt');P.inv=40;const tank=(ARES||NECRO)&&P.pow>0||KARNAK&&G.armor>0,kk=tank?0:5;P.kx=nx*kk;P.kz=nz*kk;flash(H,'#ff2222');G.shake=.25;if(src&&!src.boss)G.hs=Math.max(G.hs,4);spark(P.x,1.4,P.z,10,'#f55');
+  P.hp-=dmg;sfx('hurt');P.inv=40;const tank=(ARES||NECRO||BEAST)&&P.pow>0||KARNAK&&G.armor>0,kk=tank?0:5;P.kx=nx*kk;P.kz=nz*kk;flash(H,'#ff2222');G.shake=.25;if(src&&!src.boss)G.hs=Math.max(G.hs,4);spark(P.x,1.4,P.z,10,'#f55');
   if(P.hp<=0){sfx('ko');P.state='dead';P.deadT=G.T;P.lives--;showLives();play(H,ANIM.dead,{once:true});msg(P.lives>0?'K.O.':'GAME OVER',P.lives>0?'Vies restantes : '+P.lives+' · J ou Entrée pour repartir':'Entrée pour recommencer le niveau')}else if(P.state!=='cast'&&!tank){P.state='hit';P.st=0;play(H,ANIM.hit,{once:true,speed:1.5})}}
 // special 1 (L): lightning from the sky on every robot around
 function revive(){pressedNow.attack=false;Object.assign(P,{hp:100,inv:120,state:'idle',st:0,kx:0,kz:0});flash(H,'#000000');play(H,ANIM.idle);msg('');sfx('power');glow.position.set(P.x,1.5,P.z);glow.intensity=40;spark(P.x,1,P.z,20,HC,6)}
@@ -499,6 +510,8 @@ function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state
   if(HERO.sp==='fire')for(let k=-2;k<=2;k++)shootZap(14,P.face+k*.18);
   else if(HERO.sp==='armor')for(const r of robots.filter(r=>alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10).slice(0,6)){const m=fxMesh(new THREE.BoxGeometry(.05,.05,1),'#ffb060',[(P.x+r.x)/2,2.2,(P.z+r.z)/2],.2,V3(),.8);m.scale.z=Math.hypot(r.x-P.x,r.z-P.z);m.rotation.y=Math.atan2(r.x-P.x,r.z-P.z);spark(r.x,1.2,r.z,20,'#ff6a20',6,.5);G.shake=.35;hurtRobot(r,24,Math.sign(r.x-P.x)||1,0,6,'c')} // missile barrage
   else if(HERO.sp==='hex'&&P.pow>0)slam(); // Hyde: ground pound
+  else if(HERO.sp==='beast'){G.shake=.5;sfx('heavy');for(let i=0;i<24;i++){const a=i/24*6.28;spark(P.x+Math.sin(a)*4,.2,P.z+Math.cos(a)*4,2,'#c8a070',5,.45)} // shockwave
+    for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<5)hurtRobot(r,26,Math.sign(r.x-P.x)||1,Math.sign(r.z-P.z),10,'c')}
   else if(HERO.sp==='blitz'||AETOS){let x=P.x,z=P.z;const hit=[];for(let n=0;n<5;n++){let b=null,bd=9;for(const r of robots)if(alive(r)&&!hit.includes(r)){const d=Math.hypot(r.x-x,r.z-z);if(d<bd){bd=d;b=r}}if(!b)break;hit.push(b);trail(x,z,b.x,b.z,AETOS?'#6ab8ff':undefined);x=b.x;z=b.z;if(AETOS)spark(b.x,1.3,b.z,8,HC,5,.3);else slash(b.x,1.3,b.z);hurtRobot(b,AETOS?20:22,0,0,6,'c')}
     if(hit.length&&!AETOS){const a=Math.atan2(x-P.x,z-P.z);P.x=x-Math.sin(a)*1.2;P.z=z-Math.cos(a)*1.2;P.face=a;P.inv=Math.max(P.inv,30)}}
   else{const fx_=Math.sin(P.face),fz=Math.cos(P.face),R=HERO.sp==='laser'?14:NECRO?4.5:3.2;if(HERO.sp==='laser'){const m=fxMesh(new THREE.BoxGeometry(.09,.09,R),'#ff3030',[P.x+fx_*R/2,1.4,P.z+fz*R/2],.25,V3(),.9);m.rotation.y=P.face;sfx('zap')}else for(let i=0;i<10;i++){const a=i/10*Math.PI*2;spark(P.x+Math.sin(a)*2,1,P.z+Math.cos(a)*2,3,HC,4)}
@@ -535,6 +548,12 @@ function spear(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.ca
 function potion(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});
   if(P.hp<60){P.hp=Math.min(100,P.hp+30);sfx('power');spark(P.x,1.4,P.z,16,'#7cff6a',3,.5);return} // hurt: drinks a healing potion
   sfx('swing');shootZap(10);const p=proj[proj.length-1];p.m.material=glowM('#c86aff');p.m.scale.set(2,2,2);p.vx*=.6;p.vz*=.6;p.life=50;p.boom=1}
+function pounce(){if(P.en<50)return;P.en-=50;const t=nearestRobot(P.x,P.z,10),d=t?V3().set(t.x-P.x,0,t.z-P.z).normalize():V3().set(Math.sin(P.face),0,Math.cos(P.face));P.face=Math.atan2(d.x,d.z);warLeap(d)}
+// Indigo: every power is borrowed from another hero at random; in the Surcharge form two fire at once for one cost
+const COPY=[fireball,blitzDash,javelin,missiles,spear,curseBolt,shieldCharge,throwSword];
+function copyPower(){const e=P.en;pick(COPY)();if(P.pow>0&&P.en<e){P.en=e;pick(COPY)()}}
+function copySpecial(){HERO.sp=pick(['','fire','blitz','laser','armor','astral']);special();HERO.sp='copy'}
+function absorb(){if(P.abs>G.T)return;P.abs=G.T+300;sfx('power');for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<6){bolt(r.x,1.4,r.z,P.x,1.4,P.z,'#9a8cff',.25,1);P.en=Math.min(100,P.en+15);if(!r.boss)r.stun=Math.max(r.stun||0,30)}} // drains divine sparks, 5 s cooldown
 function armorUp(){if(P.en<50||G.armor>0)return;P.en-=50;G.armor=ARMOR_T;sfx('power');G.shake=.2;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
 function heavyShot(){if(P.en<50)return;P.en-=50;shot(34,false,10);P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6})}
 // G for Deadeye: smoke grenade 5 m ahead, enemies inside are blinded (stunned) for 5 s, bosses ignore it
@@ -585,7 +604,7 @@ function speedUp(){if(P.en<50||G.slow>0)return;P.en-=50;G.slow=SLOW_T;sfx('power
 function timeStop(){if(P.en<50||G.stop>0)return;P.en-=50;G.stop=TSTOP;sfx('power');G.shake=.3;glow.position.set(P.x,2,P.z);glow.intensity=40;renderer.domElement.style.filter='grayscale(.85) contrast(1.1)'}
 function power(){if(P.en<POW_COST)return;P.en-=POW_COST;setInvis(1);glow.position.set(P.x,1.5,P.z);glow.intensity=20}
 function sidestep(dir){const fx_=dir.lengthSq()?dir.x:Math.sin(P.face),fz=dir.lengthSq()?dir.z:Math.cos(P.face),x0=P.x,z0=P.z;const d=BLITZ?4.5:3.5;P.x+=fx_*d;P.z+=fz*d;keep(P);if(BLITZ)trail(x0,z0,P.x,P.z);else{const c=REBELS?HC:'#9a8a7a';spark(x0,.3,z0,8,c,3,.3);spark(P.x,.3,P.z,6,c,3,.3);sfx('swing')}P.inv=Math.max(P.inv,15);P.state='idle';P.st=0}
-function teleport(dir){if(BLITZ||SNIPER||NECRO||AETOS)return sidestep(dir);if(ARES||KARNAK)return warLeap(dir);const fx_=dir.lengthSq()?dir.x:Math.sin(P.face),fz=dir.lengthSq()?dir.z:Math.cos(P.face);let best=null,bd=12;
+function teleport(dir){if(BLITZ||SNIPER||NECRO||AETOS)return sidestep(dir);if(ARES||KARNAK||BEAST)return warLeap(dir);const fx_=dir.lengthSq()?dir.x:Math.sin(P.face),fz=dir.lengthSq()?dir.z:Math.cos(P.face);let best=null,bd=12;
   for(const r of robots){if(!alive(r))continue;const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx_+dz*fz)/d>.3){bd=d;best=r}}
   const x0=P.x,z0=P.z;if(best){const d=Math.hypot(best.x-P.x,best.z-P.z);P.x=best.x+(best.x-P.x)/d*1.6;P.z=best.z+(best.z-P.z)/d*1.6;P.face=Math.atan2(best.x-P.x,best.z-P.z)}
   else{P.x+=fx_*5;P.z+=fz*5}P.inv=Math.max(P.inv,12);P.state='idle';P.st=0;
@@ -599,7 +618,7 @@ function updateGrab(dir){const r=P.held;if(P.kn>0)P.kn--;
   if(pressed('jump')){releaseGrab();r.stun=40;jump(new THREE.Vector3(Math.sin(P.face),0,Math.cos(P.face)),5);return}
   if(pressed('power')&&P.en>=POW_COST)return mindControl(r);
   if(!pressed('attack'))return;
-  if(dir.lengthSq()){P.held=null;P.grabCd=30;P.state='throw';P.st=0;P.face=Math.atan2(dir.x,dir.z);r.state='walk';hurtRobot(r,12,dir.x,dir.z,12);play(H,ANIM.throw,{once:true,speed:1.6});G.shake=.25;return}
+  if(dir.lengthSq()){P.held=null;P.grabCd=30;P.state='throw';P.st=0;P.face=Math.atan2(dir.x,dir.z);r.state='walk';hurtRobot(r,BEAST?24:12,dir.x,dir.z,12);play(H,ANIM.throw,{once:true,speed:1.6});G.shake=.25;return}
   P.knees++;P.kn=10;play(H,ANIM.knee,{once:true,speed:2});
   if(P.knees>=3){P.held=null;P.grabCd=30;P.state='idle';r.state='walk';hurtRobot(r,5,Math.sin(P.face),Math.cos(P.face),8)}else hurtRobot(r,5,0,0,0)}
 function mindControl(r){P.en-=POW_COST;P.held=null;P.grabCd=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});
@@ -635,10 +654,10 @@ function updatePlayer(){G.T++;
   const beamOn=P.mT>=MHOLD&&P.en>=10&&!(NECRO&&P.pow>0); // Hyde: no magic
   const S=P.state;
   if(S==='idle'||S==='walk'){
-    if(P.en>=50&&pressed('special'))return special();
+    if(P.en>=50&&pressed('special'))return INDIGO?copySpecial():special();
     if(beamOn){P.state='beam';P.st=0;return}
-    if(P.en>=50&&P.mTap)return FIRE?fireball():BLITZ?blitzDash():SNIPER?heavyShot():ARES?(P.pow>0?throwSword():shieldCharge()):ZEUS?javelin():KARNAK?missiles():NECRO?(P.pow>0?shieldCharge():curseBolt()):AETOS?spear():zapFists();
-    if(pressed('power'))return FIRE?timeStop():BLITZ?speedUp():SNIPER?smoke():ARES?warCry():ZEUS?raiseAegis():KARNAK?armorUp():NECRO?hex():AETOS?potion():power();
+    if(P.en>=50&&P.mTap)return FIRE?fireball():BLITZ?blitzDash():SNIPER?heavyShot():ARES?(P.pow>0?throwSword():shieldCharge()):ZEUS?javelin():BEAST?(P.pow>0?pounce():shieldCharge()):INDIGO?copyPower():KARNAK?missiles():NECRO?(P.pow>0?shieldCharge():curseBolt()):AETOS?spear():zapFists();
+    if(pressed('power'))return FIRE?timeStop():BLITZ?speedUp():SNIPER?smoke():ARES?warCry():ZEUS?raiseAegis():BEAST?warCry():INDIGO?absorb():KARNAK?armorUp():NECRO?hex():AETOS?potion():power();
     if(pressed('guard')){if(dir.lengthSq()&&!FIRE)return teleport(dir);P.state='guard';P.st=0;shield.material.color.set('#ffffff');return}
     if(held('charge')){P.state='power';P.st=0;P.pf=0;return}
     if(pressed('jump'))return jump(dir);
@@ -686,6 +705,7 @@ function updatePlayer(){G.T++;
           if(P.st%3===0){const a=rand(0,6.3);spark(P.x+Math.sin(a)*1.8,1.2,P.z+Math.cos(a)*1.8,2,'#ff6a20',2,.25)}
           if(P.st%6===0)for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<2.4)hurtRobot(r,9,Math.sign(r.x-P.x)||1,Math.sign(r.z-P.z),4,'x')}
         else if(P.st%10===0)spark(P.x+fx_*.7,1.3,P.z+fz*.7,2,'#ffe0a0',1,.2)}
+      else if(BEAST){if(P.st%24===12){play(H,ANIM.atk[2],{once:true,speed:2});slam()}}
       else if(KARNAK){if(P.st%4===0){const mz=H.muzzle.getWorldPosition(V3());shootZap(P.pow>0?4.5:3,P.face+rand(-.06,.06));const p=proj[proj.length-1];p.m.position.set(mz.x+fx_*.3,mz.y,mz.z+fz*.3);p.m.scale.set(.6,.6,2);p.vx*=1.4;p.vz*=1.4;p.src='x';spark(mz.x,mz.y,mz.z,2,'#ffd060',3,.1)} // arm cannon: rapid fire
         if(P.st%8===0)sfx('zap');G.shake=Math.max(G.shake,.04)}
       else if(AETOS){const T=twin,tp=T.root.position;if(!T.root.visible){T.root.visible=true;tp.set(P.x,0,P.z);spark(P.x,1.4,P.z,12,HC,4,.4)} // astral double fights alone
@@ -709,9 +729,9 @@ function updatePlayer(){G.T++;
     else if(P.st===11)shield.material.color.set(CYAN); // end of the parry window
   }else if(S==='power'){ // hold H: fill the gauge, keep holding at full for the power-up
     if(!held('charge')){P.state='idle';return}
-    if(P.en>=50&&pressed('special'))return special();
+    if(P.en>=50&&pressed('special'))return INDIGO?copySpecial():special();
     if(beamOn){P.state='beam';P.st=0;return}
-    if(P.en>=50&&P.mTap)return FIRE?fireball():BLITZ?blitzDash():SNIPER?heavyShot():ARES?(P.pow>0?throwSword():shieldCharge()):ZEUS?javelin():KARNAK?missiles():NECRO?(P.pow>0?shieldCharge():curseBolt()):AETOS?spear():zapFists();
+    if(P.en>=50&&P.mTap)return FIRE?fireball():BLITZ?blitzDash():SNIPER?heavyShot():ARES?(P.pow>0?throwSword():shieldCharge()):ZEUS?javelin():BEAST?(P.pow>0?pounce():shieldCharge()):INDIGO?copyPower():KARNAK?missiles():NECRO?(P.pow>0?shieldCharge():curseBolt()):AETOS?spear():zapFists();
     const was=P.en;P.en=Math.min(100,P.en+.4);
     if(was<100&&P.en>=100){G.shake=.15;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
     if(P.en>=100&&!(P.pow>0)&&++P.pf>=60)return startForm();
@@ -733,6 +753,7 @@ function updatePlayer(){G.T++;
     if(f&&P.pow%15===0)for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<4.5){bolt(P.x,2.2,P.z,r.x,1.4,r.z,'#ffe060',.15,1);hurtRobot(r,7,0,0,1,'x')}}
   if(KARNAK){const f=P.pow>0;H.claws.forEach(c=>c.visible=f);if(G.armor>0)G.armor--;aegis.visible=G.armor>0;aegis.position.set(P.x,1.3+P.y,P.z);aegis.material.opacity=.12+Math.sin(G.T*.3)*.04}
   if(NECRO){const f=P.pow>0;H.root.scale.setScalar(H0S*(f?1.3:1));if(f!==!!H.hy){H.hy=f;for(const m of H.mats)m.color.set(f?'#9ab088':'#ffffff');H.hyde.forEach(o=>o.visible=f);H.orb.visible=!f;G.shake=.3;spark(P.x,1.4,P.z,20,'#7cff6a',5,.5)}} // Hyde: bigger, sickly skin, spikes
+  if(BEAST){const f=P.pow>0;H.root.scale.setScalar(H0S*(f?1.25:1));if(f!==!!H.hy){H.hy=f;for(const m of H.mats)m.color.set(f?'#8a7060':'#ffffff');H.wolf.forEach(o=>o.visible=f);G.shake=.35;spark(P.x,1.6,P.z,30,'#4a3a30',7,.6);sfx('power')}} // werewolf: bigger, fur, wolf head, claws
   if(AETOS){const f=P.pow>0;if(f!==!!H.ast){H.ast=f;H.root.traverse(o=>{if(o.isMesh){o.material.transparent=f;o.material.opacity=f?.5:1}})}} // astral form: see-through
   if(G.smoke){const m=G.smoke;if(--m.t<=0)G.smoke=null;else{if(m.t%4===0)fxMesh(new THREE.SphereGeometry(rand(.6,1.1),8,6),'#8a8a90',[m.x+rand(-2.5,2.5),rand(.3,1.8),m.z+rand(-2.5,2.5)],rand(.8,1.2),V3().set(0,.3,0),.35);
     for(const r of robots)if(alive(r)&&!r.boss&&Math.hypot(r.x-m.x,r.z-m.z)<3)r.stun=Math.max(r.stun||0,10)}}
