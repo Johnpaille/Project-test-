@@ -98,7 +98,7 @@ function bossDown(r){r.state='down';r.st=0;if(r.sh)scene.remove(r.sh);r.ch.root.
   Object.assign(P,{state:'idle',y:0,vy:0,kx:0,kz:0});startCine(ending(r))}
 
 /* ---------- ending: lightning duel (V1 ending for Thunderstruck), Zeus jailed, sunrise over the city ---------- */
-function ending(Z){let beam;return {len:900,u(t){const zp=V3().set(Z.x,1.5,Z.z),pp=V3().set(P.x,1.5,P.z);this.camU=(toUW(P.x,P.z)[0]+toUW(Z.x,Z.z)[0])/2;
+function ending(Z){let beam;return {len:980,u(t){const zp=V3().set(Z.x,1.5,Z.z),pp=V3().set(P.x,1.5,P.z);this.camU=(toUW(P.x,P.z)[0]+toUW(Z.x,Z.z)[0])/2;
     if(t===1){P.face=Math.atan2(Z.x-P.x,Z.z-P.z);play(H,'Idle_Loop')}
     if(t===20)say('ZEUS','Un mortel… a vaincu le roi des dieux ? Non ! Ma foudre n’a pas dit son dernier mot !','#fff7b0');
     if(t===140){say();play(Z.ch,'Spell_Simple_Shoot');play(H,'Spell_Simple_Shoot')}
@@ -108,9 +108,11 @@ function ending(Z){let beam;return {len:900,u(t){const zp=V3().set(Z.x,1.5,Z.z),
     if(t===330){say();glow.position.copy(zp);glow.intensity=90;G.shake=.8;spark(zp.x,zp.y,zp.z,50,CYAN,8,.8);play(Z.ch,'Death01',{once:true});play(H,'Idle_Loop')}
     if(t===400)say('','Privé de sa foudre, Zeus fut enfermé dans les geôles du Tartare.');
     if(t>=400&&t<520){scene.background.lerp(new THREE.Color('#ffd8a0'),.03);sun.intensity+=(2.4-sun.intensity)*.05}
+    if(t===460)rebels.forEach((r,i)=>{[r.x,r.z]=fromUW(toUW(P.x,P.z)[0]-1.5-i,(i?2:-2));r.face=Math.atan2(P.x-r.x,P.z-r.z);arrive(r)}); // the rebels hold the army back, then join the hero at dawn
     if(t===520)say('THUNDERSTRUCK','On rentre à la maison.',CYAN);
-    if(t===620)say('','Le soleil se leva sur la ville. Ses nouveaux protecteurs veillaient.');
-    fade(t>=720&&t<780?(t-720)/60:t>=780?1:0);if(t===780){say();msg('FIN','Merci d’avoir joué à Mythic Brawl')}},
+    if(t===580&&rebels.length){const h=HEROES[rebels[0].id];say(h.name,'Les peuples de l’Olympe sont libres. La rébellion a gagné.',h.col)}
+    if(t===660)say('','Le soleil se leva sur la ville. Ses nouveaux protecteurs veillaient.');
+    fade(t>=800&&t<860?(t-800)/60:t>=860?1:0);if(t===860){say();msg('FIN','Merci d’avoir joué à Mythic Brawl')}},
   end(){try{localStorage.setItem('mbLevel',7)}catch{}location.href='../index.html'}}}
 
 /* ---------- the rebels (Karnak, Necrosis, Aetos, minus the one being played) join the assault: they follow, fight, and each has a signature power ---------- */

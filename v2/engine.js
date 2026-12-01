@@ -428,6 +428,9 @@ const BIND={left:['arrowleft','q','a'],right:['arrowright','d'],up:['arrowup','z
   attack:['j','w'],jump:['k',' '],special:['l','c'],special2:['m','v'],charge:['h','b'],power:['g'],guard:['f','shift','n'],back:['escape']};
 // gamepad, same layout as V1: A jump, B special, X attack, Y special 2, LB/RB charge, LT/RT guard, stick clicks power
 try{const k=JSON.parse(localStorage.getItem('mbKeys')||'{}');for(const a in k)if(BIND[a]&&a!=='back')BIND[a]=k[a]}catch{} // keys remapped in the menu
+if(store('mbKeys')){const K=a=>{const k=BIND[a][0];return k===' '?'Espace':k==='shift'?'Maj':k.startsWith('arrow')?'flèche':k.toUpperCase()},h=document.getElementById('help'); // help follows the remapped keys
+  const M={'ZQSD/flèches':(m=>m.every(Boolean)?m.join('').toUpperCase()+'/flèches':'flèches')(['up','left','down','right'].map(a=>BIND[a].find(k=>!k.startsWith('arrow')))),'K/Espace :':K('jump')+' :','F/Maj :':K('guard')+' :','H maintenu':K('charge')+' maintenu','(J, J+dir, K, G)':'('+K('attack')+', '+K('attack')+'+dir, '+K('jump')+', '+K('power')+')','J :':K('attack')+' :','L :':K('special')+' :','M :':K('special2')+' :','G :':K('power')+' :'};
+  h.innerHTML=h.innerHTML.replace(/ZQSD\/flèches|K\/Espace :|F\/Maj :|H maintenu|\(J, J\+dir, K, G\)|\b[JLMG] :/g,m=>M[m])}
 const PAD={jump:[0],special:[1],attack:[2],special2:[3],charge:[4,5],guard:[6,7],power:[10,11],back:[8]};
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k.startsWith('arrow')||k===' ')e.preventDefault();keys[k]=true});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -494,7 +497,7 @@ function storm(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.ca
 // special (L), per hero: storm (Thunderstruck, Zeus), fire fan (Hawkees), shadow strike (Phantom), piercing laser (Deadeye), blade whirl (Ares)
 function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,1.5,P.z);glow.intensity=35;G.shake=.25;sfx('power');
   if(HERO.sp==='fire')for(let k=-2;k<=2;k++)shootZap(14,P.face+k*.18);
-  else if(HERO.sp==='armor')for(const r of robots.filter(r=>alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10).slice(0,6)){const m=fxMesh(new THREE.BoxGeometry(.05,.05,1),'#ffb060',[(P.x+r.x)/2,2.2,(P.z+r.z)/2],.2,V3(),.8);m.scale.z=Math.hypot(r.x-P.x,r.z-P.z);m.rotation.y=Math.atan2(r.x-P.x,r.z-P.z);explode(r.x,r.z,r);hurtRobot(r,16,Math.sign(r.x-P.x)||1,0,6,'c')} // missile barrage
+  else if(HERO.sp==='armor')for(const r of robots.filter(r=>alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10).slice(0,6)){const m=fxMesh(new THREE.BoxGeometry(.05,.05,1),'#ffb060',[(P.x+r.x)/2,2.2,(P.z+r.z)/2],.2,V3(),.8);m.scale.z=Math.hypot(r.x-P.x,r.z-P.z);m.rotation.y=Math.atan2(r.x-P.x,r.z-P.z);spark(r.x,1.2,r.z,20,'#ff6a20',6,.5);G.shake=.35;hurtRobot(r,24,Math.sign(r.x-P.x)||1,0,6,'c')} // missile barrage
   else if(HERO.sp==='hex'&&P.pow>0)slam(); // Hyde: ground pound
   else if(HERO.sp==='blitz'||AETOS){let x=P.x,z=P.z;const hit=[];for(let n=0;n<5;n++){let b=null,bd=9;for(const r of robots)if(alive(r)&&!hit.includes(r)){const d=Math.hypot(r.x-x,r.z-z);if(d<bd){bd=d;b=r}}if(!b)break;hit.push(b);trail(x,z,b.x,b.z,AETOS?'#6ab8ff':undefined);x=b.x;z=b.z;if(AETOS)spark(b.x,1.3,b.z,8,HC,5,.3);else slash(b.x,1.3,b.z);hurtRobot(b,AETOS?20:22,0,0,6,'c')}
     if(hit.length&&!AETOS){const a=Math.atan2(x-P.x,z-P.z);P.x=x-Math.sin(a)*1.2;P.z=z-Math.cos(a)*1.2;P.face=a;P.inv=Math.max(P.inv,30)}}
