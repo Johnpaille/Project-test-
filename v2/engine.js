@@ -780,6 +780,7 @@ function updateRobots(){
     if(r.state==='hit'){if(r.st>20){r.state='walk';play(R,'Walking')}continue}
     if(r.stun>0){r.stun--;play(R,'Idle');if(r.stun%15===0)strike(r.x-.3,1.8,r.z,r.x+.3,.6,r.z,'#bff8ff',.1);continue}
     if(r.ally>0&&--r.ally===0){r.hp=0;r.state='dead';r.st=0;unflash(r);play(R,'Death',{once:true});continue} // control wears off: it collapses
+    if(r.ai&&!(r.ally>0)&&r.ai(r))continue; // scripted behaviour (training dummies); true = skip the default AI
     // targets: controlled robots hunt the others; the rest hunt the player, or wander while he is invisible
     const tgt=r.ally>0?nearestRobot(r.x,r.z,L.explore?12:40,r):null,lost=!tgt&&P.invis>0;
     if(lost&&(!r.wx||r.st%120===0)){r.wx=r.x+rand(-5,5);r.wz=r.z+rand(-4,4)}

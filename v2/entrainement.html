@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mythic Brawl V2 · Entraînement</title>
+<script src="models/ual1.js"></script>
+<script src="models/ubc.js"></script>
+<script>// fresh engine.js on every load: a cached old engine with a new page stalls on the loading screen
+document.write('<script src="engine.js?'+Date.now()+'"><\/script>');
+const showErr=m=>{const l=document.getElementById('load');if(l)l.textContent='Erreur : '+m+' · Ctrl+F5 pour recharger'};
+addEventListener('error',e=>showErr(e.message));addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason))</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>#pick{position:fixed;left:50%;top:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:min(560px,70vw);z-index:5}
+  #pick button{font:12px system-ui,sans-serif;padding:3px 8px;border-radius:6px;border:2px solid #444;background:#1d1838;color:#fff;cursor:pointer}#pick button[aria-pressed=true]{border-color:#ffd23a}#pick button:disabled{opacity:.35;cursor:default}
+  body.cine #pick{display:none}</style>
+</head><body style="margin:0;background:#1a1d26">
+<div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#1a1d26">Chargement des modèles 3D…</div>
+<div id="pick"></div>
+<script type="module">
+// Training: no waves, no death. Stations of dummies to learn a hero's moves: punching bags, forward punchers, straight shooters, regular thugs, a brute. Dead dummies come back. Pick another hero at the top (reloads).
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
+const {DT,scene,hemi,sun,toon,fromUW,lb,play,P,robots,hurtPlayer,G,start,spawnGang,eshot,decal,HEROES,HID,store,keep,GANG}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+
+scene.background.set('#2a2f3e');scene.fog.color.set('#2a2f3e');scene.fog.near=60;scene.fog.far=120;hemi.intensity=1.1;sun.intensity=1.8;
+const U1=66;
+lb(U1+4,1,13.5,toon('#8a6a48'),U1/2,-.5,0);lb(U1+4,6,1,toon('#3a4050'),U1/2,3,-7);lb(1,6,14,toon('#3a4050'),-2.5,3,0);lb(1,6,14,toon('#3a4050'),U1+2.5,3,0);
+for(let u=4;u<U1;u+=12)lb(.12,.02,12,toon('#e8e0d0'),u-2,.01,0); // floor lines between stations
+
+/* ---------- hero picker: unlocked heroes, switching reloads the page ---------- */
+{const lvl=+(store('mbLevel')||1),el=document.getElementById('pick');for(const [id,h] of Object.entries(HEROES)){const b=document.createElement('button');b.textContent=h.name;b.style.color=h.col;
+  b.disabled=(h.lock||0)>lvl;b.setAttribute('aria-pressed',id===HID);b.onclick=()=>{store('mbHero',id);location.reload()};b.onkeydown=e=>e.preventDefault();el.appendChild(b)}}
+
+/* ---------- dummies: scripted behaviours (r.ai, true = skip the default AI); they walk back to their spot after a knockback ---------- */
+const [ux,uz]=(([a,b],[c,d])=>[c-a,d-b])(fromUW(0,0),fromUW(1,0)),F0=Math.atan2(-ux,-uz); // facing toward -u (the hero comes from the left)
+const back=r=>{const dx=r.x0-r.x,dz=r.z0-r.z,d=Math.hypot(dx,dz);if(d<.4)return false;r.x+=dx/d*2.5*DT;r.z+=dz/d*2.5*DT;r.face=Math.atan2(dx,dz);play(r.ch,'Walking');keep(r);return true};
+const front=(r,R)=>{const dx=P.x-r.x,dz=P.z-r.z,fx=Math.sin(r.face),fz=Math.cos(r.face),t=dx*fx+dz*fz;return t>0&&t<R&&Math.abs(dx*fz-dz*fx)<1&&P.y<1};
+const AI={
+  sac:r=>{if(!back(r)){r.face=F0;play(r.ch,'Idle')}return true},
+  frap:r=>{if(r.state==='punch'){if(r.st===22&&front(r,2.2))hurtPlayer(6,Math.sin(r.face),Math.cos(r.face),r);if(r.st>50){r.state='walk';r.st=0}return true}
+    if(back(r))return true;r.face=F0;play(r.ch,'Idle');if(r.st>70){r.state='punch';r.st=0;play(r.ch,'Punch',{once:true})}return true},
+  tir:r=>{if(back(r))return true;r.face=F0;play(r.ch,'Idle');if(r.st>110){r.st=0;play(r.ch,'Punch',{once:true});eshot(r.x,r.z,Math.sin(r.face),Math.cos(r.face),'#ff3040',8,6)}return true}};
+const suit=c=>()=>({jacket:c,tee:c,pants:'#3a3a44',boots:'#22222a',hair:'#22252c'}); // one colour per dummy type
+GANG.sac={look:()=>({jacket:'#d8c8a0',tee:'#d8c8a0',skin:'#d8c8a0',pants:'#a89870',boots:'#6a5a40'}),hp:60};GANG.frap={look:suit('#a02a2a'),hp:40};GANG.tir={look:suit('#2a7a4a'),hp:30};
+const SPOTS=[[8,-2,'sac'],[8,2,'sac'],[20,-2,'frap'],[20,2,'frap'],[32,-3,'tir'],[32,3,'tir'],[44,-2,'v'],[44,2,'p'],[58,0,'b']];
+const LABEL={8:['SACS','immobiles : combos et pouvoirs'],20:['FRAPPEURS','frappent devant eux : garde, parade'],32:['TIREURS','tirent tout droit : esquive ou pare'],44:['VOYOUS','attaquent (approche pour les réveiller)'],58:['BRUTE','lourde, résiste au recul']};
+for(const [u,[t,s2]] of Object.entries(LABEL))decal((g,W,H)=>{g.fillStyle='rgba(10,12,20,.7)';g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe9a0';g.font='bold '+(H*.36|0)+'px system-ui,sans-serif';g.fillText(t,W/2,H*.32);g.fillStyle='#ffffff';g.font=(H*.22|0)+'px system-ui,sans-serif';g.fillText(s2,W/2,H*.72)},6,1.5,+u,.02,4.6,{flat:true,px:768});
+const dummies=SPOTS.map(s=>({s,r:null}));
+function place(d){const [u,w,k]=d.s,[x,z]=fromUW(u,w),r=spawnGang(x,z,k);Object.assign(r,{x0:x,z0:z,face:F0,cd:60});if(AI[k]){r.ai=AI[k];r.gun=0}else r.sleep=5;d.r=r}
+dummies.forEach(place);
+
+start({explore:true,ZONES:[{u0:0,u1:U1,name:'ENTRAÎNEMENT',hint:'',wave:[]}],gates:[],spawn:spawnGang,spawnBoss(){},bossAI(){},bossDown(){},BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],
+  update:t=>{if(P.hp<30)P.hp=100;P.en=Math.min(100,P.en+.25); // no death, the blue gauge refills by itself
+    for(const d of dummies)if(d.r.state==='dead'&&d.r.st>=120)place(d)}}); // dead dummies come back
+document.getElementById('wave').textContent='ENTRAÎNEMENT';
+</script>
+</body></html>
