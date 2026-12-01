@@ -36,6 +36,9 @@
     <a href="v2/enfers.html" id="v9"><b>Niveau 5 · Les Enfers</b><span>Lave, Styx et ses mains, Hawkees à libérer, boss Cerbère à trois têtes</span></a>
     <a href="v2/olympe.html" id="v11"><b>Niveau 6 · L’Olympe</b><span>Hoplites, archers, sentinelles, puits de puissance, boss Zeus en 2 phases et fin du jeu</span></a>
   </div>
+  <h2>V2 · Evil Run</h2>
+  <p style="margin:0 0 8px;color:#ccd">Joue un boss contre Phantom, Hawkees puis Thunderstruck (finis le jeu pour débloquer)</p>
+  <div class="row" id="evil"></div>
   <h2>V2 · personnages (vitrines)</h2>
   <div class="row">
     <a href="v2/thunder.html" id="v4"><b>Thunderstruck</b><span>Accessoires : aura de power-up, cape, lame, feu</span></a>
@@ -55,6 +58,7 @@ const get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>
 const lvl=+(get('mbLevel')||1),LEVELS=['v2','v7','v3','v8','v9','v11'];
 LEVELS.forEach((id,i)=>{if(i+1>lvl)document.getElementById(id).classList.add('locked')});
 const HEROES=[['thunder','Thunderstruck',0],['hawkees','Hawkees',0],['phantom','Phantom',0],['beast','The Beast',2,'bats The Beast (niveau 1)'],['deadeye','Deadeye',3,'bats Deadeye (niveau 2)'],['indigo','Indigo',4,'bats Indigo (niveau 3)'],['ares','Arès',5,'bats Arès (niveau 4)'],['karnak','Karnak',6,'libère le prisonnier des Enfers (niveau 5)'],['necrosis','Necrosis',6,'libère le prisonnier des Enfers (niveau 5)'],['aetos','Aetos',6,'libère le prisonnier des Enfers (niveau 5)'],['zeus','Zeus',7,'finis le jeu']];
+for(const [id,name] of [['beast','The Beast'],['deadeye','Deadeye'],['indigo','Indigo'],['ares','Arès'],['zeus','Zeus']]){const b=document.createElement('button');b.className='hero';b.disabled=lvl<7;b.textContent=(b.disabled?'🔒 ':'')+name;b.onclick=()=>{set('mbEvil',id);location.href='v2/evil.html'};document.getElementById('evil').appendChild(b)} // Evil Run: pick a boss, play v2/evil.html
 let hero=get('mbHero')||'thunder';const hb=document.getElementById('heroes');
 for(const [id,name,lock,how] of HEROES){const b=document.createElement('button');b.className='hero';b.disabled=lvl<lock;b.textContent=(b.disabled?'🔒 ':'')+name;if(b.disabled)b.title='Pour débloquer : '+how;
   b.setAttribute('aria-pressed',hero===id);b.onclick=()=>{hero=id;set('mbHero',id);for(const o of hb.children)o.setAttribute('aria-pressed',o===b)};hb.appendChild(b)}

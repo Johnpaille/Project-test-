@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mythic Brawl V2 · Evil Run</title>
+<script src="models/ual1.js"></script>
+<script src="models/ubc.js"></script>
+<script>// the playable boss picked in the menu (mbEvil) overrides the hero; fresh engine.js on every load
+window.MB_HERO=(()=>{try{return localStorage.getItem('mbEvil')}catch{}})()||'beast';
+document.write('<script src="engine.js?'+Date.now()+'"><\/script>');
+const showErr=m=>{const l=document.getElementById('load');if(l)l.textContent='Erreur : '+m+' · Ctrl+F5 pour recharger'};
+addEventListener('error',e=>showErr(e.message));addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason))</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body style="margin:0;background:#0b1030">
+<div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:18px system-ui,sans-serif;color:#fff;background:#0b1030">Chargement des modèles 3D…</div>
+<script type="module">
+// Evil Run: play a boss through Steel City at night. 3 waves of cops and rebel citizens, each followed by a duel: Phantom, then Hawkees, then Thunderstruck (AI with their real moves).
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
+const {DT,rand,scene,hemi,sun,toon,toUW,fromUW,LV,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,robots,spark,bolt,glow,fxMesh,hurtPlayer,keep,msg,G,start,say,fade,startCine,spawnGang,V3,GANG,dress,katana,THUNDER,HEROES,HERO,eshot,unflash,ambient,sfx}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const pick=a=>a[Math.random()*a.length|0];
+
+scene.background.set('#0b1030');scene.fog.color.set('#0b1030');scene.fog.near=50;scene.fog.far=100;hemi.color.set('#7a88d8');hemi.groundColor.set('#1a1430');hemi.intensity=.9;sun.color.set('#b8c8ff');
+const ZONES=[
+  {u0:0,u1:26,name:'BOULEVARD',hint:'La police de Steel City te barre la route',wave:[[14,-3,'cop'],[18,3,'cop'],[21,0,'gun']]},
+  {u0:26,u1:48,name:'DUEL · PHANTOM',hint:'Il fonce en ligne droite (trait violet) : sors de l’axe',boss:1},
+  {u0:48,u1:74,name:'MARCHÉ',hint:'Les citoyens se rebellent contre toi',wave:[[14,-3,'cit'],[16,3,'cit'],[20,0,'cop'],[2,0,'cit'],[21,-4,'gun']]},
+  {u0:74,u1:96,name:'DUEL · HAWKEES',hint:'Boules de feu, lance-flammes et pluie de feu (cercles au sol)',boss:1},
+  {u0:96,u1:122,name:'PARVIS DE LA MAIRIE',hint:'Dernier barrage avant Thunderstruck',wave:[[14,-3,'cop'],[16,3,'gun'],[20,0,'cit'],[18,-4,'cit'],[2,3,'cop'],[21,4,'gun']]},
+  {u0:122,u1:144,name:'DUEL · THUNDERSTRUCK',hint:'Téléport dans ton dos, foudre du ciel (cercles), rayon',boss:1}];
+const uniform=()=>({jacket:'#1e2a5a',tee:'#d8dce8',pants:'#1e2a5a',boots:'#111111',hair:pick(['#111111','#3a2414','#a07840'])});
+GANG.cop={look:uniform,hp:40,spd:2.6,dmg:8};
+GANG.gun={look:uniform,hp:28,spd:2.4,dmg:6,gun:1};
+GANG.cit={look:()=>({jacket:pick(['#6a8a3a','#8a5a3a','#3a6a8a','#8a3a5a']),tee:'#e8e4da',pants:pick(['#3b4a63','#4a4030']),boots:'#4a2f1c',hair:pick(['#3a2414','#111111','#a07840'])}),hp:30,spd:3,dmg:6};
+
+/* ---------- décor: night avenue, facades with lit windows, street lamps, police cars ---------- */
+const canvasTex=(w,h,draw,rx=1,ry=1)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;return t};
+const asphalt=canvasTex(128,128,g=>{g.fillStyle='#2b2e3a';g.fillRect(0,0,128,128);for(let i=0;i<300;i++){g.fillStyle=Math.random()<.5?'#33374a':'#24262f';g.fillRect(Math.random()*128,Math.random()*128,2,2)}},40,4);
+const facade=b=>toon('#ffffff',{map:canvasTex(128,256,g=>{g.fillStyle=b;g.fillRect(0,0,128,256);for(let r=0;r<5;r++)for(let c=0;c<3;c++){g.fillStyle=Math.random()<.35?'#ffd27a':'#141826';g.fillRect(12+c*40,14+r*48,26,30)}})});
+const U0=-2,U1=146,UM=(U0+U1)/2;
+lb(U1-U0,1,13.5,toon('#ffffff',{map:asphalt}),UM,-.5,0);lb(1,8,14,toon('#22252e'),U0-.5,4,0);lb(1,8,14,toon('#22252e'),U1+.5,4,0);
+const FAC=['#4a4f62','#5a4a52','#3e5060','#5a5448'].map(facade);
+for(let u=0;u<U1;u+=7)lb(6.8,rand(7,11),2,pick(FAC),u+3.4,4,-8);
+for(const w of [-5.3,5.3])lb(U1-U0,.02,.14,toon('#e0b020'),UM,.01,w);
+for(let u=5;u<U1;u+=12){lc(.12,4,toon('#22252e'),u,2,-5.8);lb(.9,.12,.3,toon('#22252e'),u,4,-5.4);lc(.25,.2,glowM('#ffe9b0'),u,3.9,-5.1,{noShadow:1})}
+for(const u of [20,62,110]){lb(3.4,1,1.7,toon('#e8e8ee'),u,.6,-4.2);lb(2,.6,1.5,toon('#1e2a5a'),u,1.35,-4.2);lb(.5,.15,1.2,glowM(u%2?'#ff2030':'#2050ff'),u,1.75,-4.2)} // police cars
+const gates=ZONES.slice(1).map(Z=>{const g=new THREE.Group(),beams=new THREE.Group();LV.add(g);for(const y of [.5,1.1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.05,.18,13),glowM('#ff4060'));m.position.set(Z.u0,y,0);beams.add(m)}
+  const f=new THREE.Mesh(new THREE.BoxGeometry(.2,1.4,13),fieldM('#ff4060',.14));f.position.set(Z.u0,.8,0);beams.add(f);g.add(beams);return {u:Z.u0,beams}});
+ambient({n:400,col:'#9aa8d8',v:[-1,-16,-.5],streak:.03,area:[40,14,20],add:false,op:.35});
+
+/* ---------- the three heroes as bosses ---------- */
+const FOES=[
+  {id:'phantom',name:'PHANTOM',col:'#b48cff',hp:220,spd:3.6,close:['punch','flurry'],far:['dash','dash','flurry'],line:'Tu ne toucheras pas à Steel City. Personne n’est plus rapide que moi.'},
+  {id:'hawkees',name:'HAWKEES',col:'#ff8a2a',hp:260,spd:2.8,close:['punch','flame'],far:['fireball','rain','fireball','flame'],line:'Tu as eu Phantom ? Alors c’est le feu qui va te répondre.'},
+  {id:'thunder',name:'THUNDERSTRUCK',col:CYAN,hp:320,spd:3,close:['punch','beam'],far:['bolts','teleport','beam'],line:'C’est fini. La foudre protège cette ville.'}];
+const BOSS_COL={punch:'#ffffff',flurry:'#ff60c0',dash:'#b48cff',fireball:'#ff7a1a',flame:'#ff3010',rain:'#ffd23a',teleport:CYAN,bolts:'#9df',beam:'#e0f8ff'};
+let duel=0,sayT=0;
+function spawnBoss(x,z){const F=FOES[duel++],R=makeChar(ual,2.05/HEADY,()=>'#ffffff');dress(R,HEROES[F.id].look||THUNDER);if(F.id==='phantom')for(const s of 'RL')katana(R,s);
+  const r={ch:R,x,z,face:-Math.PI/2,hp:F.hp,max:F.hp,boss:1,base:'#000000',state:'idle',st:0,cd:70,kx:0,kz:0,rain:[],F};R.root.position.set(x,0,z);play(R,'Idle_Loop');robots.push(r);
+  const b=document.querySelector('#boss b');b.textContent=F.name;b.style.color=F.col;document.querySelector('#boss i').style.background=F.col;
+  for(let k=0;k<3;k++)bolt(x+rand(-.3,.3),12,z+rand(-.3,.3),x,0,z,F.col,.3,k);spark(x,1,z,30,F.col,7,.6);G.shake=.4;
+  say(F.name,F.line,F.col,1);sayT=G.T+220;return r}
+function endAtk(r){r.state='idle';r.st=0;r.cd=rand(40,75)*(r.hp<r.max/2?.7:1);unflash(r);r.ch.root.position.y=0}
+const mark=(x,z,c)=>fxMesh(new THREE.RingGeometry(1,1.3,32),c,[x,.06,z],.8).rotation.x=-Math.PI/2;
+const line=(r,len,c)=>{const m=fxMesh(new THREE.BoxGeometry(.25,.02,len),c,[r.x+Math.sin(r.face)*len/2,.06,r.z+Math.cos(r.face)*len/2],.5,null,.6);m.rotation.y=r.face};
+const near=(x,z,rad)=>Math.hypot(P.x-x,P.z-z)<rad&&P.y<1.2;
+function bossAI(r){const R=r.ch,S=r.state,F=r.F;if(S==='down')return;
+  if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
+  const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1,face=()=>r.face=Math.atan2(dx,dz),fx_=Math.sin(r.face),fz=Math.cos(r.face);
+  for(const q of r.rain)if(q[2]===r.st){if(F.id==='hawkees'){spark(q[0],.5,q[1],16,'#ff6a20',6,.5);sfx('heavy')}else{bolt(q[0],14,q[1],q[0],0,q[1],'#ffffff',.3);bolt(q[0]+rand(-1,1),14,q[1],q[0],0,q[1],CYAN,.3)}G.shake=.25;if(near(q[0],q[1],1.5))hurtPlayer(11,0,0,null)}
+  if(r.stun>0){r.stun=Math.min(r.stun,40)-1;play(R,'Idle_Loop');if(r.stun===0)endAtk(r);keep(r);return}
+  if(S==='idle'){face();r.cd--;if(P.hp<=0){play(R,'Idle_Loop');return}
+    const v=F.spd*(r.hp<r.max/2?1.25:1);if(d>2){r.x+=dx/d*v*DT;r.z+=dz/d*v*DT;play(R,'Jog_Fwd_Loop')}else play(R,'Idle_Loop');
+    if(r.cd<=0){const m=pick(d<2.4?F.close:F.far);Object.assign(r,{state:m,st:0,hit:0,rain:[]});flash(R,BOSS_COL[m]);
+      if(m==='punch')play(R,'Punch_Cross',{once:true});
+      if(m==='dash'){line(r,9,'#b48cff');play(R,'Idle_Loop')}
+      if(m==='beam'){line(r,8,'#e0f8ff');play(R,'Spell_Simple_Shoot',{once:true})}
+      if(m==='bolts'){play(R,'Spell_Simple_Enter',{once:true});for(const [x,z] of [[P.x,P.z],[P.x+rand(-3,3),P.z+rand(-3,3)],[P.x+rand(-3,3),P.z+rand(-3,3)]]){mark(x,z,CYAN);r.rain.push([x,z,40])}}}}
+  else if(S==='punch'){face();if(r.st===18&&d<2.4)hurtPlayer(12,dx/d,dz/d,r);if(r.st>=40)endAtk(r)}
+  else if(S==='flurry'){face();if(r.st%8===0&&r.st<40)play(R,pick(['Punch_Jab','Punch_Cross']),{once:true,speed:2});if(r.st%8===4&&r.st<40){spark(r.x+fx_,1.3,r.z+fz,4,F.col,3,.2);if(d<2.4)hurtPlayer(5,dx/d,dz/d,r)}if(r.st>=50)endAtk(r)}
+  else if(S==='dash'){if(r.st>=22&&r.st<34){r.x+=fx_*40*DT;r.z+=fz*40*DT;spark(r.x,1,r.z,2,F.col,2,.25);if(!r.hit&&d<1.5){r.hit=1;hurtPlayer(15,fx_,fz,r)}}if(r.st>=50)endAtk(r)}
+  else if(S==='fireball'){face();if(r.st===10)play(R,'Spell_Simple_Shoot',{once:true});if(r.st===20){for(const a of r.hp<r.max/2?[-.25,0,.25]:[0])eshot(r.x,r.z,Math.sin(r.face+a),Math.cos(r.face+a),'#ff7a1a',9,14,.4);sfx('power')}if(r.st>=45)endAtk(r)}
+  else if(S==='flame'){if(r.st<20)face();else if(r.st<60){for(let k=0;k<3;k++)spark(r.x+fx_*.8,1.3,r.z+fz*.8,1,pick(['#ffe14d','#ff8a2a','#ff3a10']),8,.35);
+      if(r.st%6===0){const t=dx*fx_+dz*fz;if(t>0&&t<3.5&&Math.abs(dx*fz-dz*fx_)<.4+t*.6&&P.y<1.2)hurtPlayer(4,fx_,fz,null)}}if(r.st>=70)endAtk(r)}
+  else if(S==='rain'){R.root.position.y=Math.min(3,r.st*.1);play(R,'Jump_Loop');if(r.st%15===10&&r.st<70){const x=P.x+rand(-1,1),z=P.z+rand(-1,1);mark(x,z,'#ffd23a');r.rain.push([x,z,r.st+30])}
+    if(r.st>=105){R.root.position.y=Math.max(0,3-(r.st-105)*.3);if(r.st>=115)endAtk(r)}}
+  else if(S==='teleport'){if(r.st===15){bolt(r.x,12,r.z,r.x,0,r.z,CYAN,.2);r.x=P.x-Math.sin(P.face)*1.5;r.z=P.z-Math.cos(P.face)*1.5;bolt(r.x,12,r.z,r.x,0,r.z,CYAN,.2);spark(r.x,1,r.z,12,'#bfe8ff');face();play(R,'Punch_Cross',{once:true})}
+    if(r.st===28&&d<2.4)hurtPlayer(14,dx/d,dz/d,r);if(r.st>=50)endAtk(r)}
+  else if(S==='bolts'){if(r.st>=65)endAtk(r)}
+  else if(S==='beam'){if(r.st>=25&&r.st<55){const ex=r.x+fx_*8,ez=r.z+fz*8;bolt(r.x+fx_*.6,1.4,r.z+fz*.6,ex,1.4,ez,r.st%2?CYAN:'#ffffff',.06,1);
+      if(r.st%6===0){const t=dx*fx_+dz*fz;if(t>0&&t<8&&Math.abs(dx*fz-dz*fx_)<1&&P.y<1.5)hurtPlayer(4,fx_,fz,null)}}if(r.st>=65)endAtk(r)}
+  keep(r)}
+function bossDown(r){r.state='down';r.st=0;r.dn=0;r.ch.root.position.y=0;play(r.ch,'Death01',{once:true});flash(r.ch,'#000000');G.shake=.5;spark(r.x,1,r.z,30,r.F.col,6,.6);
+  if(duel<FOES.length){msg(r.F.name+' EST À TERRE',(FOES.length-duel)+' héros restant'+(FOES.length-duel>1?'s':''));G.msgT=150}
+  else{Object.assign(P,{state:'idle',y:0,vy:0,kx:0,kz:0});startCine(ending)}}
+
+/* ---------- intro and ending ---------- */
+const intro={len:330,camU:6,u(t){if(t===1){[P.x,P.z]=fromUW(3,0);P.face=Math.PI*.75}fade(1-t/40);
+    if(t===40)say('','EVIL RUN : cette fois, c’est toi le méchant. Steel City n’a plus que trois défenseurs.');
+    if(t===180)say(HERO.name,'Phantom, Hawkees, Thunderstruck… Je vais les faire tomber un par un.',HERO.col,1)}};
+const ending={len:420,camU:133,u(t){if(t===20)say(HERO.name,'Même la foudre a plié. Steel City est à moi.',HERO.col,1);
+    if(t===160)say('','Sans ses héros, la ville tomba en une nuit. Mais quelque part, Thunderstruck se relevait déjà…');
+    fade(t>=320&&t<380?(t-320)/60:t>=380?1:0);if(t===380){say();msg('FIN · EVIL RUN','Merci d’avoir joué du mauvais côté')}},
+  end(){location.href='../index.html'}};
+
+const MUSIC={bpm:104,root:40,bass:'0 . 0 . 3 . 0 . 6 . 5 . 3 . 0 . 0 . 0 . 3 . 0 . 7 . 6 . 3 .',lead:'12 . . 15 . . 18 . 17 . . 15 . . 12 . 12 . . 15 . . 19 . 18 . . 15 . . . .',
+  k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},BOSS_MUSIC={...MUSIC,bpm:132,k:'x.x.x.x.x.x.x.x.',h:'xxxxxxxxxxxxxxxx'};
+start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossName:'PHANTOM',bossColor:['#b48cff','#b48cff'],
+  update:t=>{if(G.T===sayT)say();for(let i=robots.length;i--;){const r=robots[i];if(r.boss&&r.state==='down'&&++r.dn>150){scene.remove(r.ch.root);robots.splice(i,1)}}}});
+</script>
+</body></html>

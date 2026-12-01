@@ -346,7 +346,7 @@ function heroGear(R,id){const st=toon('#3a4656',{emissive:'#0c1018'}),dk=toon('#
     ['#ff5a3a','#7cff6a','#c86aff'].forEach((c,i)=>part(R,'DEF-spine002',new THREE.CylinderGeometry(.035,.045,.12,8),glowM(c),[-.2+i*.1,-.2,.2]))}
   return R}
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}}; // storage can be blocked (private mode)
-let HID=store('mbHero');if(!HEROES[HID]||(HEROES[HID].lock||0)>+(store('mbLevel')||1))HID='thunder';
+let HID=window.MB_HERO||store('mbHero'); // MB_HERO: a page that forces its hero (Evil Run plays a boss)if(!HEROES[HID]||(HEROES[HID].lock||0)>+(store('mbLevel')||1))HID='thunder';
 const HERO=HEROES[HID],HC=HERO.fx,THUNDER={jacket:'#1b1d2a',tee:'#1b1d2a',pants:'#1b1d2a',boots:'#1b1d2a',gloves:'#1b1d2a',joints:CYAN,hair:'#a07840'}; // Thunderstruck: black suit, cyan joints, short dark-blond hair
 if(ubc){H.root.traverse(o=>{if(o.isMesh)o.visible=false});Object.assign(H,makeUBC(HERO.h||2.05,{...H}))} // textured body, the old rig drives it
 if(HERO.look){H.root.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)o.visible=false});dress(H,HERO.look);if(HERO.sp==='spin')aresGear(H);else if(HID==='zeus'){bulk(H,1.28);zeusGear(H);H.bolt.visible=false}else if(HERO.blade)handBlade(H,1,HERO.blade);else heroGear(H,HID)} // hide Thunderstruck's bolt and visor
