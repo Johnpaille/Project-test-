@@ -759,7 +759,7 @@ function updateRobots(){
     // targets: controlled robots hunt the others; the rest hunt the player, or wander while he is invisible
     const tgt=r.ally>0?nearestRobot(r.x,r.z,L.explore?12:40,r):null,lost=!tgt&&P.invis>0;
     if(lost&&(!r.wx||r.st%120===0)){r.wx=r.x+rand(-5,5);r.wz=r.z+rand(-4,4)}
-    if(r.ally>0&&!tgt){const pd=Math.hypot(P.x-r.x,P.z-r.z);if(L.explore&&pd>3){r.face=Math.atan2(P.x-r.x,P.z-r.z);r.x+=(P.x-r.x)/pd*4*DT;r.z+=(P.z-r.z)/pd*4*DT;play(R,'Walking');keep(r)}else play(R,r.pris&&!L.explore?'Dance':'Idle');continue} // free-roaming levels: the ally follows the hero
+    if(r.ally>0&&!tgt){const pd=Math.hypot(P.x-r.x,P.z-r.z);if((L.explore||r.stay)&&pd>3){r.face=Math.atan2(P.x-r.x,P.z-r.z);r.x+=(P.x-r.x)/pd*4*DT;r.z+=(P.z-r.z)/pd*4*DT;play(R,'Walking');keep(r)}else play(R,r.pris&&!r.stay?'Dance':'Idle');continue} // companions (stay) follow the hero; freed prisoners dance
     const tx=tgt?tgt.x:lost?r.wx:P.x,tz=tgt?tgt.z:lost?r.wz:P.z,dx=tx-r.x,dz=tz-r.z,d=Math.hypot(dx,dz)||1;
     if(r.gun&&!tgt&&!lost&&P.hp>0){r.face=Math.atan2(dx,dz); // gunner: keeps 4.5-8 m away and fires slow bolts
       if(r.state==='shoot'){if(r.st===14)eshot(r.x,r.z,dx/d,dz/d,'#ff3040',10,6);if(r.st>45){r.state='walk';r.cd=rand(80,140)}}

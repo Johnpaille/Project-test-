@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,handArc,say,fade,startCine,spawnGang,V3,GANG,makeZeus,handBlade,ambient,decal}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
+const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,LV,noInk,glowM,fieldM,lb,lc,play,flash,CYAN,P,H,robots,spark,bolt,glow,fxMesh,kill,hurtRobot,hurtPlayer,alive,unflash,keep,msg,G,start,aura,handArc,say,fade,startCine,spawnGang,V3,GANG,makeZeus,handBlade,ambient,decal,HEROES,HID,heroGear,nearestRobot}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 scene.background.set('#bcd4f4');scene.fog.color.set('#d8e4f8');scene.fog.near=50;scene.fog.far=110;hemi.color.set('#ffffff');hemi.groundColor.set('#b0a090');hemi.intensity=1.2;sun.color.set('#fff4dd');sun.intensity=2.2;
 const ZONES=[
@@ -113,10 +113,29 @@ function ending(Z){let beam;return {len:900,u(t){const zp=V3().set(Z.x,1.5,Z.z),
     fade(t>=720&&t<780?(t-720)/60:t>=780?1:0);if(t===780){say();msg('FIN','Merci d’avoir joué à Mythic Brawl')}},
   end(){try{localStorage.setItem('mbLevel',7)}catch{}location.href='../index.html'}}}
 
-/* ---------- intro: the golden gates open on the city ---------- */
-const intro={len:220,camU:6,u(t){if(t===1){[P.x,P.z]=fromUW(3,0);P.face=Math.PI*.75;play(H,'Idle_Loop')}fade(1-t/40);
+/* ---------- the rebels (Karnak, Necrosis, Aetos, minus the one being played) join the assault: they follow, fight, and each has a signature power ---------- */
+const REB=[['karnak',[1.5,-2.5],'La rébellion est là. Mon armure est chargée à bloc.'],['necrosis',[.8,0],'Les peuples que Zeus écrase se sont levés. Nous aussi.'],['aetos',[1.5,2.5],'J’ai vu le trône en projection astrale. Zeus est seul, il nous attend.']].filter(([id])=>id!==HID);
+const rebels=REB.map(([id,uw])=>{GANG[id]={look:()=>({...HEROES[id].look}),hp:999,h:2.05,make:r=>heroGear(r.ch,id)};const r=spawnGang(...fromUW(...uw),id);
+  Object.assign(r,{ally:Infinity,pris:1,stay:1,id,cd:30,face:Math.PI*.75});r.ch.root.visible=false;robots.splice(robots.indexOf(r),1);return r}); // off the robot list until they arrive
+function arrive(r){const c=HEROES[r.id].col;r.ch.root.visible=true;robots.push(r);spark(r.x,1,r.z,30,c,7,.6);for(let k=0;k<3;k++)bolt(r.x+rand(-.3,.3),12,r.z+rand(-.3,.3),r.x,0,r.z,c,.25,1);glow.position.set(r.x,2,r.z);glow.intensity=60;G.shake=.4}
+function updateRebels(){if(G.cine)return;const on=rebels.filter(r=>robots.includes(r));
+  if(G.zone===3&&on.length){const h=HEROES[on[0].id];for(const r of on){spark(r.x,1,r.z,20,HEROES[r.id].col,6,.5);r.ch.root.visible=false;robots.splice(robots.indexOf(r),1)} // the throne is the hero's duel
+    say(h.name,'On retient l’armée de Zeus. Le trône, c’est pour toi !',h.col);rebels.sayT=G.T+200}
+  if(G.T===rebels.sayT)say();
+  on.forEach((r,i)=>{if((G.T+i*80)%240)return;const c=HEROES[r.id].col;
+    if(r.id==='aetos'){if(P.hp<100&&P.hp>0){P.hp=Math.min(100,P.hp+6);bolt(r.x,1.6,r.z,P.x,1.4,P.z,c,.2,1);spark(P.x,1.4,P.z,12,c,3,.5)}return} // healing potion for the hero
+    const t=nearestRobot(r.x,r.z,9,r);if(!t||t.boss)return;
+    if(r.id==='karnak'){const m=fxMesh(new THREE.BoxGeometry(.06,.06,1),'#ffb060',[(r.x+t.x)/2,2,(r.z+t.z)/2],.2,V3(),.8);m.scale.z=Math.hypot(t.x-r.x,t.z-r.z);m.rotation.y=Math.atan2(t.x-r.x,t.z-r.z); // missile
+      spark(t.x,1.2,t.z,20,'#ff6a20',6,.5);G.shake=Math.max(G.shake,.2);hurtRobot(t,14,Math.sign(t.x-r.x)||1,Math.sign(t.z-r.z),6,'x')}
+    else for(const o of robots)if(alive(o)&&Math.hypot(o.x-t.x,o.z-t.z)<3){o.weakT=G.T+300;spark(o.x,1.6,o.z,6,c,3,.4)}})} // Necrosis curses a group: +50% damage taken
+/* ---------- intro: the golden gates open on the city, the rebels arrive ---------- */
+const T1=330+REB.length*70;
+const intro={len:T1+100,camU:6,u(t){if(t===1){[P.x,P.z]=fromUW(3,0);P.face=Math.PI*.75;play(H,'Idle_Loop')}fade(1-t/40);
     if(t===6){for(let k=0;k<4;k++)bolt(P.x+rand(-.3,.3),14,P.z+rand(-.3,.3),P.x,0,P.z,k?CYAN:'#ffffff',.3,k);spark(P.x,1,P.z,40,CYAN,9,.8);glow.position.set(P.x,2,P.z);glow.intensity=90;G.shake=.6} // arrival by teleport from the Underworld
-    if(t===40)say('','Les portes d’or s’ouvrirent sur la cité des dieux. Quelque part, Zeus attendait sur son trône.');if(t===140)say('THUNDERSTRUCK','Zeus est le dernier. Allons-y.',CYAN)}};
+    if(t===40)say('','Les portes d’or s’ouvrirent sur la cité des dieux. Quelque part, Zeus attendait sur son trône.');if(t===140)say('THUNDERSTRUCK','Zeus est le dernier. Allons-y.',CYAN);
+    if(t===200)say('','Mais la rébellion avait tenu parole.');
+    rebels.forEach((r,i)=>{if(t===230+i*30)arrive(r);if(t===330+i*70){const h=HEROES[r.id];say(h.name,REB[i][2],h.col)}});
+    if(t===T1)say('THUNDERSTRUCK','Alors on y va ensemble.',CYAN)}};
 
 const MUSIC={bpm:112,root:41,bass:'0 . . 0 . . 0 . 5 . . 5 . . 5 . 3 . . 3 . . 3 . 7 . . 7 . 5 . .',
   lead:'24 . . 28 . . 31 . 36 . . . 35 . 31 . 29 . . 33 . . 36 . 33 . . . 31 . 29 . 27 . . 31 . . 34 . 39 . . . 38 . 34 . 31 . . 35 . . 38 . 36 . . . . . . .',
@@ -130,6 +149,6 @@ ambient({n:140,col:'#fff2b0',v:[.1,.4,0],area:[36,8,16],size:3,op:.7,sway:.4});
   for(let u=6;u<100;u+=13){lc(.35,.5,gold,u,.25,5.8);const b=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),toon('#4a8a3a'));b.position.set(u,.85,5.8);b.castShadow=true;LV.add(b)}
   for(const w of [-5.3,5.3])lb(104,.02,.14,gold,50,.01,w)}
 start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossDmg,onStrike:hitWells,bossName:'ZEUS',bossColor:['#fff7b0','#d4a82a'],
-  update:t=>{updateDebris();updateSky()}});
+  update:t=>{updateDebris();updateSky();updateRebels()}});
 </script>
 </body></html>
