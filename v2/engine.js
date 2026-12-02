@@ -783,7 +783,7 @@ function updatePlayer(){G.T++;
   else if(S==='cast'&&P.st>30)P.state=beamOn?'beam':'idle';
   else if(S==='hit'&&P.st>18)P.state='idle';
   if(P.state!=='beam'){beamCore.visible=false;sight.visible=false;if(twin?.root.visible){twin.root.visible=false;spark(twin.root.position.x,1.4,twin.root.position.z,10,HC,4,.3)}if(spirit?.root.visible){spirit.root.visible=false;spark(spirit.root.position.x,1.4,spirit.root.position.z,10,'#a8ffb0',4,.3)}}
-  keep(P);
+  keep(P);if(P.state!=='beam')P.en=Math.min(100,P.en+3*DT); // slow passive refill of the blue gauge (not while beaming)
   if(P.echo&&--P.echo.t<=0){const e=P.echo;P.echo=null;if(alive(e.r)){slash(e.r.x,1.3,e.r.z);hurtRobot(e.r,e.dmg,0,0,1,'x')}}
   if(BLITZ&&G.slow>0&&G.T%2===0)aura();
   for(const o of ghosts)if(o.t<30){const g=o.g,p=g.root.position;o.t++;p.x+=o.vx*DT;p.z+=o.vz*DT;for(const m of g.mats)m.opacity=.5*(1-o.t/30);if(o.t>=30)g.root.visible=false;
