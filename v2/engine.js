@@ -20,9 +20,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=
 document.body.prepend(renderer.domElement);
 const outline=new OutlineEffect(renderer,{defaultThickness:.006,defaultColor:[0,0,0]});
 const scene=new THREE.Scene();scene.background=new THREE.Color('#25306a');scene.fog=new THREE.Fog('#25306a',60,110);
-const cam=new THREE.OrthographicCamera(-1,1,1,-1,-100,300);const CAM_OFF=new THREE.Vector3(18,15,18);
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,-100,300),pcam=new THREE.PerspectiveCamera(55,1,.1,300);const CAM_OFF=new THREE.Vector3(18,15,18);
 // portrait: zoom out to keep the width
-function resize(){const a=innerWidth/innerHeight,v=VIEW*Math.max(1,.9/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+function resize(){const a=innerWidth/innerHeight,v=VIEW*Math.max(1,.9/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix();pcam.aspect=a;pcam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 addEventListener('resize',resize);resize();
 const hemi=new THREE.HemisphereLight('#c8d4ff','#3a3050',1.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff4dd',2.2);sun.position.set(8,20,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -684,7 +684,8 @@ function updatePlayer(){G.T++;
   if(P.inv>0&&--P.inv===0)flash(H,'#000000');if(P.inv===30)flash(H,'#000000');
   if(P.state==='dead'){if(!(P.lives>0)&&(pressed('attack')||keys.enter))location.reload();return}
   const dx=(held('right')?1:0)-(held('left')?1:0),dz=(held('down')?1:0)-(held('up')?1:0);
-  const dir=new THREE.Vector3().addScaledVector(RIGHT,dx).addScaledVector(UP,-dz);if(dir.lengthSq())dir.normalize();
+  let dir;if(POV.on&&!G.cine){if(!dx&&!dz)POV.latch=null;else if(POV.latch===null)POV.latch=POV.yaw;const y=POV.latch??POV.yaw,f=V3().set(Math.sin(y),0,Math.cos(y));dir=V3().set(-f.z,0,f.x).multiplyScalar(dx).addScaledVector(f,-dz)}
+  else dir=new THREE.Vector3().addScaledVector(RIGHT,dx).addScaledVector(UP,-dz);if(dir.lengthSq())dir.normalize();
   const spd=P.pow>0?(HERO.perk==='speed'?8.5:7.2):6,face=()=>{if(dir.lengthSq())P.face=Math.atan2(dir.x,dir.z)};
   P.st++;if(P.grabCd>0)P.grabCd--;if(P.y===0)P.fuel=FLY_T;if(P.invis>0&&--P.invis===0)setInvis(0);
   if(P.kx){P.x+=P.kx*DT;P.z+=P.kz*DT;P.kx*=.85;P.kz*=.85;if(Math.abs(P.kx)+Math.abs(P.kz)<.05)P.kx=P.kz=0}
@@ -943,15 +944,23 @@ const pauseBtn=document.createElement('button');pauseBtn.textContent='⏸';pause
 pauseBtn.addEventListener('pointerdown',e=>e.stopPropagation());pauseBtn.addEventListener('click',()=>{if(!G.cine)setPause(!G.paused)});document.body.appendChild(pauseBtn);
 function setPause(p){G.paused=p;pauseEl.style.display=p?'flex':'none';if(p){sfx('pause');pauseEl.querySelector('button').focus()}else last=performance.now();if(AC)p?AC.suspend():AC.resume()}
 let acc=0,last=performance.now();
-function placeCam(){const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],G.cine?.camW??(L?.explore?toUW(P.x,P.z)[1]:-1.4)),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
+const POV={on:store('mbPov')==='1',yaw:0,latch:null};
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='x'&&!e.repeat&&!G.cine){POV.on=!POV.on;POV.yaw=P.face;store('mbPov',POV.on?'1':'0')}});
+document.getElementById('help')?.insertAdjacentText('beforeend',' · X : vue épaule');
+function placePov(){if(POV.latch!==null)POV.yaw+=(((P.face-POV.yaw)%6.2832+9.4248)%6.2832-3.1416)*.05; // swings behind the hero while he moves
+  const f=V3().set(Math.sin(POV.yaw),0,Math.cos(POV.yaw)),r=V3().set(-f.z,0,f.x);
+  pcam.position.set(P.x,2.4+P.y,P.z).addScaledVector(f,-4.2).addScaledVector(r,.7);if(G.shake>0){pcam.position.x+=rand(-G.shake,G.shake)*.5;pcam.position.y+=rand(-G.shake,G.shake)*.5;G.shake=Math.max(0,G.shake-DT)}
+  pcam.lookAt(P.x+f.x*4,1.5+P.y*.5,P.z+f.z*4);sun.position.set(P.x+8,20,P.z+6);sun.target.position.set(P.x,0,P.z)}
+const view=()=>POV.on&&!G.cine?pcam:cam;
+function placeCam(){if(POV.on&&!G.cine)return placePov();const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],G.cine?.camW??(L?.explore?toUW(P.x,P.z)[1]:-1.4)),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
   cam.position.copy(tgt).add(L?.camOff??CAM_OFF);if(G.shake>0){cam.position.x+=rand(-G.shake,G.shake);cam.position.y+=rand(-G.shake,G.shake);G.shake=Math.max(0,G.shake-DT)}
   cam.lookAt(tgt);sun.position.set(P.x+8,20,P.z+6);sun.target.position.set(P.x,0,P.z)}
-function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,cam);requestAnimationFrame(frame)}
+function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,view());requestAnimationFrame(frame)}
 // level: {ZONES, gates, WD? (half width of the walkable strip), spawn(x,z,kind), spawnBoss(x,z), bossAI(r), bossDown(r), BOSS_COL, update(t), bossName, bossColor:[label,bar]}
 // optional: camOff (world camera offset, e.g. a lower side view), music / bossMusic (see music()), intro cutscene (see startCine); hooks bossDmg(r) damage factor, onLightning(r), onStrike(reach,fx,fz), onKnock(r) -> true if it killed r
 function start(level){L=level;{const n={rue:1,metro:2,index:3,temple:4,enfers:5,olympe:6}[location.pathname.split('/').pop().replace('.html','')||'index'];if(n>+(store('mbLevel')||1))store('mbLevel',n)}music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
-  requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,cam)},cam,L}} // test hook
+  requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,view())},cam,L,POV}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
   hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,makeIndigo,makeUBC,makeRig,THUNDER,HEROES,handBlade,katana,rifle,aresGear,zeusGear,heroGear,held,sfx,ambient,decal,HERO,HID,store};
 };
