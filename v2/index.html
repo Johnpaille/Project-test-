@@ -177,6 +177,7 @@ function portalCine(){const portal=new THREE.Group(),ring=new THREE.Mesh(new THR
     if(t===180){A=makeAres();put(A0,PU,PW);A.root.position.set(A0.x,0,A0.z);A.root.rotation.y=FACE_L;play(A,'Walk_Loop');glow.position.set(px,2,pz);glow.intensity=40}
     if(t>180&&t<220){const [u]=toUW(A0.x,A0.z);put(A0,u-.05,PW);A.root.position.set(A0.x,0,A0.z);if(t%3===0)spark(A0.x,.1,A0.z,3,'#ff6a20',3,.4)} // burning footsteps
     if(t>180&&t<400&&t%4===0)spark(A0.x+rand(-.5,.5),rand(.5,2.6),A0.z+rand(-.5,.5),1,t%8?'#ff6a20':'#ffb040',1.5,.5); // flame aura
+    if(A?.root.visible)A.mixer.update(DT); // Ares is not in robots: nobody else animates him (he stood in T-pose)
     if(t===220){play(A,'Punch_Enter',{once:true});G.shake=.25;spark(A0.x,.2,A0.z,24,'#ff6a20',6,.5)}
     if(t===250)play(A,'Sword_Idle');
     if(t===225)say('ARÈS','Ces mortels feront de belles offrandes sur l’Olympe. Suis-moi… si tu l’oses !','#ff8a2a');
