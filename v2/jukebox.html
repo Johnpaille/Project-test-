@@ -9,12 +9,21 @@
   button{margin:6px 6px 0 0;padding:8px 14px;font-size:15px;border-radius:8px;border:2px solid #556;background:#1d1838;color:#fff;cursor:pointer}
   button[aria-pressed=true]{border-color:#ffe14d;color:#ffe14d}
   #now{min-height:1.4em;color:#ccd}
+  h2{color:#ffe14d;margin:28px 0 6px} .note{color:#aab;font-size:14px}
+  fieldset{border:1px solid #334;border-radius:8px;margin:8px 0;padding:6px 10px} legend{color:#ccd;font-size:14px}
+  .cand{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0} .cand label{flex:1 1 200px} .cand a{font-size:13px} .cand audio{width:100%;height:32px}
+  #picks{white-space:pre-wrap;background:#141030;border:1px solid #334;border-radius:8px;padding:10px;font-size:13px;user-select:text}
 </style></head><body><main>
 <a href="../index.html">← Menu</a>
 <h1>JUKEBOX</h1>
 <p id="now" aria-live="polite">Choisis un morceau.</p>
 <button id="stop">■ Stop</button>
 <div id="list"></div>
+<h2>Morceaux libres (CC0)</h2>
+<p class="note">Sélection OpenGameArt, licence CC0 (aucun crédit requis). Écoute en direct depuis leur site : rien n’est encore dans le jeu. Coche ton choix pour chaque morceau, puis donne-moi la liste « Ma sélection ».</p>
+<div id="cands"></div>
+<h2>Ma sélection</h2>
+<pre id="picks"></pre>
 </main>
 <script>
 const M=MBMusic,list=document.getElementById('list'),now=document.getElementById('now');let cur=null;
@@ -24,4 +33,38 @@ for(const k in MB_SONGS){const L=MB_SONGS[k],d=document.createElement('div'),h=d
   ['Thème du niveau','Boss · '+L.boss,'Boss · '+L.boss+' (phase 2)'].slice(0,L.s.length).forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed','false');
     b.onclick=()=>play(b,L.s[i],L.name+' — '+t);d.appendChild(b)});list.appendChild(d)}
 document.getElementById('stop').onclick=stop;
+
+/* ---------- CC0 candidates from OpenGameArt, streamed from their site (nothing stored in the game); licences checked 2026-12-02 ---------- */
+const F='https://opengameart.org/sites/default/files/',C='https://opengameart.org/content/';
+const CANDS={
+  rue:{lvl:[['Synth Wave','synth-wave','Synth%20Wave_0.mp3'],['Midnight Drive','midnight-drive','midnight_drive.ogg'],['Vintage Menu','vintage-menu','vintage_menu_0.mp3']],
+       boss:[['Boss Battle #9 [Metal]','boss-battle-9-metal','boss_battle_9_metal_loop.wav'],['The Rush','the-rush','The%20Rush_2.mp3']]},
+  metro:{lvl:[['Chase!','chase','Chase.mp3'],['Open Warfare','open-warfare','ruskerdax_-_open_warfare.mp3']],
+       boss:[['Fast fight / battle music (looped)','fast-fight-battle-music-looped','fight_looped.wav'],['Last One Standing','last-one-standing','last_one6_0.ogg']]},
+  index:{lvl:[['Bleak Terminal','bleak-terminal','ruskerdax_-_bleak_terminal_theme.mp3'],['Friendly Talk On a Robotic Battlefield','friendly-talk-on-a-robotic-battlefield-looped','Friendly%20Talk%20On%20a%20Robotic%20Battlefield_0.ogg'],['Searching','searching','Searching.ogg']],
+       boss:[['Epic Boss Battle (Juhani Junkala)','boss-battle-music','Juhani%20Junkala%20-%20Epic%20Boss%20Battle%20%5BSeamlessly%20Looping%5D.wav'],['Battle RPG Theme','boss-battle-theme','CleytonRX%20-%20Battle%20RPG%20Theme_1.mp3']]},
+  temple:{lvl:[['Hidden Temple','hidden-temple','hidden_temple_0.wav'],['Ancient Power Of Serpents','ancient-power-of-serpents','Ancient_Power_Of_Serpents_0.ogg'],['Oriental','oriental','Oriental.wav']],
+       boss:[['Battle Theme A','battle-theme-a','battleThemeA.mp3'],['Fight for Better Future','fight-for-better-future-rockmetal','fight_for_better_future.wav']]},
+  enfers:{lvl:[['The 9th Circle','the-9th-circle','The%209th%20Circle%20V2.mp3'],['Menacing Otherworld','menacing-otherworld','ruskerdax_-_menacing_otherworld.mp3'],['Hell’s God','hells-god-part-1','hells_godedit_1.ogg']],
+       boss:[['Evil Approach','evil-approach','Evil%20Approach.wav'],['Great Boss','great-boss','Great%20Boss_0.ogg']]},
+  olympe:{lvl:[['A Legend Will Rise','a-legend-will-rise-orchestral','A%20Legend%20Will%20Rise.mp3'],['Fantasy Orchestral Theme','fantasy-orchestral-theme','FantasyOrchestralTheme_1.mp3']],
+       boss:[['Determined Pursuit','determined-pursuit-epic-orchestra-loop','determined_pursuit_loop.wav'],['JRPG Epic Rock Battle Theme','jrpg-epic-rock-battle-theme-1','jrpg_battle_loop.mp3']],
+       boss2:[['Final Stand (phase 2)','final-stand-0','final_stand_phase_2.2_0.ogg'],['Final Stand (phase 2, heavy drums)','final-stand-0','final_stand_phase_2.2.heavy_drums_0.ogg']]},
+  evil:{lvl:[['Cyberpunk Moonlight Sonata','cyberpunk-moonlight-sonata','Cyberpunk%20Moonlight%20Sonata_0.mp3'],['Night Prowler','night-prowler','S31-Night%20Prowler.ogg']],
+       boss:[['The Rush','the-rush','The%20Rush_2.mp3'],['Last One Standing (v5)','last-one-standing','last_one5_0.ogg']]}};
+let picks={};try{picks=JSON.parse(localStorage.getItem('mbJukePicks')||'{}')}catch(_){}
+const sum=document.getElementById('picks'),audios=[];
+const showPicks=()=>{sum.textContent=Object.entries(picks).map(([k,v])=>k+' : '+v).join('\n')||'Aucun choix pour l’instant.';try{localStorage.setItem('mbJukePicks',JSON.stringify(picks))}catch(_){}};
+for(const k in CANDS){const L=MB_SONGS[k],d=document.createElement('div'),h=document.createElement('b');d.className='lvl';h.textContent=L.name;d.appendChild(h);
+  for(const [slot,lab] of [['lvl','Thème du niveau'],['boss','Boss · '+L.boss],['boss2','Boss · '+L.boss+' (phase 2)']]){const list_=CANDS[k][slot];if(!list_)continue;
+    const fs=document.createElement('fieldset'),lg=document.createElement('legend'),key=L.name+' — '+lab;lg.textContent=lab;fs.appendChild(lg);
+    for(const [t,page,file] of [['Musique synthé actuelle','',''],...list_]){const row=document.createElement('div');row.className='cand';
+      const r=document.createElement('input');r.type='radio';r.name=key;r.checked=(picks[key]||'Musique synthé actuelle')===t;r.onchange=()=>{picks[key]=t;showPicks()};
+      const lb=document.createElement('label'),id='c'+audios.length+Math.random().toString(36).slice(2,6);r.id=id;lb.htmlFor=id;lb.textContent=t;row.append(r,lb);
+      if(file){const a=document.createElement('audio');a.controls=true;a.preload='none';a.src=F+file;a.onplay=()=>{stop();for(const o of audios)if(o!==a)o.pause()};audios.push(a);
+        const ln=document.createElement('a');ln.href=C+page;ln.target='_blank';ln.rel='noopener';ln.textContent='page (CC0)';row.append(ln,a)}
+      fs.appendChild(row)}
+    d.appendChild(fs)}
+  document.getElementById('cands').appendChild(d)}
+showPicks();
 </script></body></html>
