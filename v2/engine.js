@@ -552,12 +552,12 @@ function slam(){G.shake=.4;sfx('heavy');for(let i=0;i<16;i++){const a=i/16*6.28;
 function missiles(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6});sfx('power');
   for(const k of [-1,0,1]){shootZap(8,P.face+k*.2);const p=proj[proj.length-1],g=rocket();g.position.copy(p.m.position);g.position.y=1.6;g.rotation.y=p.m.rotation.y;scene.remove(p.m);scene.add(g);p.m=g;p.life=45;p.boom=1;p.rk=1}}
 function curseBolt(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(18);const p=proj[proj.length-1];p.m.material=glowM('#7cff6a');p.m.scale.set(1.6,1.6,3);p.curse=1}
-// Hyde, hold M: a vortex 3 m ahead pulls enemies in and drains them (heals Necrosis)
-function vortex(h,fx_,fz){const st=P.st,c=V3().set(h.x+fx_*3,0,h.z+fz*3),tg=robots.filter(r=>alive(r)&&Math.hypot(r.x-c.x,r.z-c.z)<2.6).slice(0,4);
+// Hyde, hold M: a wide vortex around Necrosis pulls enemies in and drains them (heals Necrosis)
+function vortex(h,fx_,fz){const st=P.st,c=V3().set(P.x,0,P.z),tg=robots.filter(r=>alive(r)&&Math.hypot(r.x-c.x,r.z-c.z)<4).slice(0,4);
   glow.position.copy(h);glow.intensity=18+rand(0,8);if(st%14===0)sfx('zap');
-  for(let k=0;k<3;k++){const a=st*.25+k*2.09,x=c.x+Math.sin(a)*1.8,z=c.z+Math.cos(a)*1.8;fxMesh(new THREE.SphereGeometry(.09,6,4),k%2?'#7cff6a':'#1a2a1a',[x,.6+k*.35,z],.5,V3().set(Math.cos(a)*4-Math.sin(a)*3,0,-Math.sin(a)*4-Math.cos(a)*3),.85)} // spiralling in
-  for(const r of robots)if(alive(r)&&!r.boss){const dx=c.x-r.x,dz=c.z-r.z,d=Math.hypot(dx,dz);if(d<4&&d>.4){r.x+=dx/d*1.6*DT;r.z+=dz/d*1.6*DT;keep(r)}} // pull toward the eye
-  if(st%4===0&&tg.length){const d=V3().copy(h).sub(c).setY(h.y-1),l=.35+d.length()*.06;fxMesh(new THREE.SphereGeometry(.08,6,4),'#b0ff9a',[c.x,1,c.z],l,d.divideScalar(l),.9)} // drained life flies to the hand
+  for(let k=0;k<5;k++){const a=st*.2+k*1.257,R_=k%2?2.2:3.6,x=c.x+Math.sin(a)*R_,z=c.z+Math.cos(a)*R_;fxMesh(new THREE.SphereGeometry(.09,6,4),k%2?'#7cff6a':'#1a2a1a',[x,.6+k*.35,z],.5,V3().set(Math.cos(a)*4-Math.sin(a)*3,0,-Math.sin(a)*4-Math.cos(a)*3),.85)} // spiralling in
+  for(const r of robots)if(alive(r)&&!r.boss){const dx=c.x-r.x,dz=c.z-r.z,d=Math.hypot(dx,dz);if(d<6&&d>1.2){r.x+=dx/d*1.6*DT;r.z+=dz/d*1.6*DT;keep(r)}} // pull toward the eye
+  if(st%4===0&&tg.length){const o=tg[st/4%tg.length|0],d=V3().copy(h).sub(V3().set(o.x,1.2,o.z)),l=.35+d.length()*.06;fxMesh(new THREE.SphereGeometry(.08,6,4),'#b0ff9a',[o.x,1.2,o.z],l,d.divideScalar(l),.9)} // drained life flies to the hand
   if(st%4===0)for(const r of tg){hurtRobot(r,4.5,0,0,0,'x');P.hp=Math.min(100,P.hp+.3);if(r.hp>0&&!r.boss)r.stun=Math.max(r.stun||0,8)}}
 // Jekyll, hold M: his spirit, a ghostly old man, floats to the nearest enemy and hexes it (curse + damage, no drain)
 function spiritCurse(){const S=spirit,sp=S.root.position,st=P.st;if(!S.root.visible){S.root.visible=true;sp.set(P.x,.3,P.z);spark(P.x,1.4,P.z,12,'#a8ffb0',4,.4)}
