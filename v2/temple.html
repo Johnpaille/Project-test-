@@ -4,7 +4,7 @@
 <script src="models/ual1.js"></script>
 <script src="models/ubc.js"></script>
 <script>// fresh engine.js on every load: a cached old engine with a new page stalls on the loading screen
-document.write('<script src="engine.js?'+Date.now()+'"><\/script>');
+document.write('<script src="music.js?'+Date.now()+'"><\/script><script src="engine.js?'+Date.now()+'"><\/script>');
 const showErr=m=>{const l=document.getElementById('load');if(l)l.textContent='Erreur : '+m+' · Ctrl+F5 pour recharger'};
 addEventListener('error',e=>showErr(e.message));addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason))</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -146,16 +146,7 @@ const intro={len:240,camU:6,u(t){
   end(){P.y=0;put(P,3,0);play(H,'Idle_Loop')}};
 
 /* ---------- music: hijaz-flavoured mode on D (D Eb F# G A Bb C), slow march ---------- */
-const [MUSIC,BOSS_MUSIC]=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).join(' '),A_=(C,o,p)=>C.map(c=>p.map(i=>i==='.'?'.':c[i%3]+o+12*(i/3|0)).join(' ')).join(' '),
-    B_=(C,p)=>C.map(([r])=>p.map(x=>x==='.'?'.':r+x).join(' ')).join(' '),M_=s=>s.trim().split(/\s+/).map(t=>{const[n,l]=t.split(':');return [n,...Array(+(l||1)-1).fill('.')].join(' ')}).join(' '),
-    PULSE=[0,'.',12,'.',0,'.',12,'.',0,'.',12,'.',0,'.',12,'.'],DRIVE=[0,0,12,0,0,0,12,0,0,0,12,0,0,12,0,12],X16=[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3],X8=[0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1];
-  // mystical (hijaz on D): drone pad, low drum, triangle flute, sine bells with echo; boss Ares: war drums, choir pad, brass
-  const C2=[[0,3,7],[1,5,8],[0,3,7],[-2,1,5]];
-  return[{bpm:96,root:38,bw:'triangle',bc:600,bass:M_('0:3 0:3 7:2 0:3 0:3 1:2 '.repeat(3)+'0:3 0:3 7:2 5:3 4:3 1:2'),pad:P_([[0,7],[0,7],[1,8],[0,7]]),pc:600,
-    lw:'triangle',lc:3000,ll:4,lv:.08,echo:1,rev:.4,aw:'sine',arp:M_('.:6 36:2 .:6 40:2 '.repeat(4)),
-    lead:M_('24:4 25:2 28:2 29:6 28:2  25:4 24:4 .:8  31:4 32:2 31:2 29:4 28:2 25:2  24:12 .:4'),k:'x...............',h:'....x.......x..x',t:'x.....x...x.....'},
-   {bpm:124,root:38,bc:700,bass:M_('0:2 0:2 0:2 1:2 0:2 0:2 7:2 5:2 '.repeat(4)),pad:P_(C2),pc:900,lw:'sawtooth',lc:1600,ll:3,lv:.08,rev:.35,
-    lead:M_('24:4 25:4 28:6 .:2  29:4 28:4 25:6 .:2  24:4 25:4 28:4 31:4  32:4 31:4 28:8'),k:'x.......x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',t:'x..x..x.x..x..x.'}]})();
+const [MUSIC,BOSS_MUSIC]=MB_SONGS.temple.s;
 /* ---------- extra detail: dust motes and embers, rubble, fallen drums, banners, hanging vines ---------- */
 ambient({n:140,col:'#ffd9a0',v:[.2,.3,0],area:[36,7,16],size:3,op:.6,sway:.4});ambient({n:40,col:'#ff8a2a',v:[0,1.4,0],area:[36,5,16],size:3,op:.8});
 {for(let i=0;i<45;i++){const w=(Math.random()<.5?-1:1)*rand(4.2,6.2),m=lb(rand(.2,.5),rand(.15,.35),rand(.2,.5),Math.random()<.5?stone:marble,rand(0,100),.1,w);m.rotation.y=rand(0,3)}

@@ -4,7 +4,7 @@
 <script src="models/ual1.js"></script>
 <script src="models/ubc.js"></script>
 <script>// fresh engine.js on every load: a cached old engine with a new page stalls on the loading screen
-document.write('<script src="engine.js?'+Date.now()+'"><\/script>');
+document.write('<script src="music.js?'+Date.now()+'"><\/script><script src="engine.js?'+Date.now()+'"><\/script>');
 const showErr=m=>{const l=document.getElementById('load');if(l)l.textContent='Erreur : '+m+' · Ctrl+F5 pour recharger'};
 addEventListener('error',e=>showErr(e.message));addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason))</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -139,16 +139,7 @@ const intro={len:T1+100,camU:6,u(t){if(t===1){[P.x,P.z]=fromUW(3,0);P.face=Math.
     rebels.forEach((r,i)=>{if(t===230+i*30)arrive(r);if(t===330+i*70){const h=HEROES[r.id];say(h.name,REB[i][2],h.col)}});
     if(t===T1)say('THUNDERSTRUCK','Alors on y va ensemble.',CYAN)}};
 
-const [MUSIC,BOSS_MUSIC,BOSS_MUSIC2]=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).join(' '),A_=(C,o,p)=>C.map(c=>p.map(i=>i==='.'?'.':c[i%3]+o+12*(i/3|0)).join(' ')).join(' '),
-    B_=(C,p)=>C.map(([r])=>p.map(x=>x==='.'?'.':r+x).join(' ')).join(' '),M_=s=>s.trim().split(/\s+/).map(t=>{const[n,l]=t.split(':');return [n,...Array(+(l||1)-1).fill('.')].join(' ')}).join(' '),
-    PULSE=[0,'.',12,'.',0,'.',12,'.',0,'.',12,'.',0,'.',12,'.'],DRIVE=[0,0,12,0,0,0,12,0,0,0,12,0,0,12,0,12],X16=[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3],X8=[0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1];
-  // heroic (F major): march snare, string pad, brass lead; boss Zeus: epic minor, choir pad, timpani, brass; phase 2 (Roi de l'Olympe): faster, a semitone up
-  const C=[[0,4,7],[5,9,12],[2,5,9],[7,11,14]],Z=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-1,2]],
-    boss={bpm:136,root:41,bc:700,bass:B_(Z,DRIVE),pad:P_(Z),pc:1000,lw:'sawtooth',lc:2000,ll:3,lv:.09,rev:.45,
-    lead:M_('24:4 27:4 31:6 .:2  32:4 31:4 27:6 .:2  29:4 31:4 34:4 31:4  35:4 34:4 31:8'),k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',t:'x...x...x..xx...'};
-  return[{bpm:112,root:41,bc:600,bass:B_(C,[0,'.','.',0,'.','.',0,'.',7,'.','.',7,'.',0,'.','.']),pad:P_(C),pc:1600,arp:A_(C,24,X8),lw:'sawtooth',lc:1800,ll:3,lv:.08,rev:.3,
-    lead:M_('24:4 28:2 31:2 36:6 35:2  33:4 29:2 33:2 36:8  29:4 26:2 29:2 33:4 31:2 29:2  31:6 28:2 31:8'),k:'x.......x.......',s:'....x.....x.x...',h:'x.x.x.x.x.x.x.x.'},
-   boss,{...boss,bpm:148,root:42,arp:A_(Z,24,X16),h:'xxxxxxxxxxxxxxxx',s:'....x.......x.xx',t:'x.x.x...x.x.xx..'}]})();
+const [MUSIC,BOSS_MUSIC,BOSS_MUSIC2]=MB_SONGS.olympe.s;
 /* ---------- extra detail: golden motes, storm rain from the 3rd zone, banners, statues, laurel pots, gold floor trims ---------- */
 ambient({n:140,col:'#fff2b0',v:[.1,.4,0],area:[36,8,16],size:3,op:.7,sway:.4});
 {const rain=ambient({n:450,col:'#c8d4f0',v:[-1,-18,-.5],streak:.03,area:[40,14,20],add:false,op:0});setInterval(()=>{const m=rain.o.material;m.opacity+=((G.zone>=2?.45:0)-m.opacity)*.05},50);

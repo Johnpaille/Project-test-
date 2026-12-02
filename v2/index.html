@@ -4,7 +4,7 @@
 <script src="models/ual1.js"></script>
 <script src="models/ubc.js"></script>
 <script>// fresh engine.js on every load: a cached old engine with a new page stalls on the loading screen
-document.write('<script src="engine.js?'+Date.now()+'"><\/script>');
+document.write('<script src="music.js?'+Date.now()+'"><\/script><script src="engine.js?'+Date.now()+'"><\/script>');
 const showErr=m=>{const l=document.getElementById('load');if(l)l.textContent='Erreur : '+m+' · Ctrl+F5 pour recharger'};
 addEventListener('error',e=>showErr(e.message));addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason))</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -187,15 +187,7 @@ function portalCine(){const portal=new THREE.Group(),ring=new THREE.Mesh(new THR
   end(){location.href='temple.html'}}}
 
 /* ---------- music: tense sci-fi arpeggios, D minor (Dm Bb C A) ---------- */
-const [MUSIC,BOSS_MUSIC]=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).join(' '),A_=(C,o,p)=>C.map(c=>p.map(i=>i==='.'?'.':c[i%3]+o+12*(i/3|0)).join(' ')).join(' '),
-    B_=(C,p)=>C.map(([r])=>p.map(x=>x==='.'?'.':r+x).join(' ')).join(' '),M_=s=>s.trim().split(/\s+/).map(t=>{const[n,l]=t.split(':');return [n,...Array(+(l||1)-1).fill('.')].join(' ')}).join(' '),
-    PULSE=[0,'.',12,'.',0,'.',12,'.',0,'.',12,'.',0,'.',12,'.'],DRIVE=[0,0,12,0,0,0,12,0,0,0,12,0,0,12,0,12],X16=[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3],X8=[0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1];
-  // industrial / cyber: square bass, cold pad, sine bleeps with echo, metallic hats and toms; boss Indigo: rising alarm, driving kick
-  const C=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-1,2]];
-  return[{bpm:118,root:38,bw:'square',bc:450,bass:B_(C,[0,'.','.',0,'.','.',0,'.',12,'.','.',0,'.',0,'.','.']),aw:'sine',arp:A_(C,36,[0,'.','.',2,'.','.',1,'.',4,'.','.','.',2,'.','.','.']),
-    pad:P_(C),pw:'triangle',pc:800,echo:1,rev:.3,k:'x..x..x.x..x..x.',s:'....x.......x...',h:'xxx.xxx.xxx.xxx.',t:'..........x...x.'},
-   {bpm:132,root:38,bc:700,bass:B_(C,DRIVE),lw:'sawtooth',lc:2000,ll:4,lv:.05,rev:.25,lead:M_('31:4 24:4 '.repeat(8)),
-    k:'x.x.x.x.x.x.x.x.',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx',t:'x.....x.....x.x.'}]})();
+const [MUSIC,BOSS_MUSIC]=MB_SONGS.index.s;
 /* ---------- extra detail: drifting dust, hazard stripes, pipes, zone signs, floor numbers ---------- */
 ambient({n:120,col:'#cfe0ff',v:[.4,.25,0],area:[36,8,16],size:2,op:.5,sway:.3});
 {for(const u of [13,39,65,89])decal((g,W,H)=>{for(let x=-H;x<W;x+=H*.9){g.fillStyle='#e0b020';g.beginPath();g.moveTo(x,0);g.lineTo(x+H*.45,0);g.lineTo(x+H*1.45,H);g.lineTo(x+H,H);g.fill()}},24,.45,u,.015,-6.3,{flat:true,px:1024});

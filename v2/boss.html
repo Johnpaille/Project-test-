@@ -4,7 +4,7 @@
 <script src="models/ual1.js"></script>
 <script src="models/ubc.js"></script>
 <script>// fresh engine.js on every load: a cached old engine with a new page stalls on the loading screen
-document.write('<script src="engine.js?'+Date.now()+'"><\/script>');
+document.write('<script src="music.js?'+Date.now()+'"><\/script><script src="engine.js?'+Date.now()+'"><\/script>');
 const showErr=m=>{const l=document.getElementById('load');if(l)l.textContent='Erreur : '+m+' · Ctrl+F5 pour recharger'};
 addEventListener('error',e=>showErr(e.message));addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason))</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mythic Brawl V2 · Jukebox</title>
+<script>document.write('<script src="music.js?'+Date.now()+'"><\/script>')</script>
+<style>
+  body{margin:0;min-height:100vh;background:#0a0820;color:#fff;font-family:system-ui,sans-serif;padding:24px 16px;box-sizing:border-box}
+  main{max-width:640px;margin:auto} h1{color:#ffe14d;letter-spacing:4px;margin:12px 0} a{color:#9cf}
+  .lvl{margin:14px 0;padding:12px;border:1px solid #334;border-radius:10px;background:#141030} .lvl b{display:block;margin-bottom:6px}
+  button{margin:6px 6px 0 0;padding:8px 14px;font-size:15px;border-radius:8px;border:2px solid #556;background:#1d1838;color:#fff;cursor:pointer}
+  button[aria-pressed=true]{border-color:#ffe14d;color:#ffe14d}
+  #now{min-height:1.4em;color:#ccd}
+</style></head><body><main>
+<a href="../index.html">← Menu</a>
+<h1>JUKEBOX</h1>
+<p id="now" aria-live="polite">Choisis un morceau.</p>
+<button id="stop">■ Stop</button>
+<div id="list"></div>
+</main>
+<script>
+const M=MBMusic,list=document.getElementById('list'),now=document.getElementById('now');let cur=null;
+const stop=()=>{M.music(null);if(cur)cur.setAttribute('aria-pressed','false');cur=null;now.textContent='Arrêté.'};
+const play=(b,song,label)=>{M.unlock();if(cur===b)return stop();if(cur)cur.setAttribute('aria-pressed','false');M.music(song);cur=b;b.setAttribute('aria-pressed','true');now.textContent='♪ '+label+' · '+song.bpm+' BPM'};
+for(const k in MB_SONGS){const L=MB_SONGS[k],d=document.createElement('div'),h=document.createElement('b');d.className='lvl';h.textContent=L.name;d.appendChild(h);
+  ['Thème du niveau','Boss · '+L.boss,'Boss · '+L.boss+' (phase 2)'].slice(0,L.s.length).forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed','false');
+    b.onclick=()=>play(b,L.s[i],L.name+' — '+t);d.appendChild(b)});list.appendChild(d)}
+document.getElementById('stop').onclick=stop;
+</script></body></html>
