@@ -103,8 +103,17 @@ const ending={len:420,camU:133,u(t){if(t===20)say(HERO.name,'Même la foudre a p
     fade(t>=320&&t<380?(t-320)/60:t>=380?1:0);if(t===380){say();msg('FIN · EVIL RUN','Merci d’avoir joué du mauvais côté')}},
   end(){location.href='../index.html'}};
 
-const MUSIC={bpm:104,root:40,bass:'0 . 0 . 3 . 0 . 6 . 5 . 3 . 0 . 0 . 0 . 3 . 0 . 7 . 6 . 3 .',lead:'12 . . 15 . . 18 . 17 . . 15 . . 12 . 12 . . 15 . . 19 . 18 . . 15 . . . .',
-  k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},BOSS_MUSIC={...MUSIC,bpm:132,k:'x.x.x.x.x.x.x.x.',h:'xxxxxxxxxxxxxxxx'};
+const [MUSIC,BOSS_MUSIC]=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).join(' '),A_=(C,o,p)=>C.map(c=>p.map(i=>i==='.'?'.':c[i%3]+o+12*(i/3|0)).join(' ')).join(' '),
+    B_=(C,p)=>C.map(([r])=>p.map(x=>x==='.'?'.':r+x).join(' ')).join(' '),M_=s=>s.trim().split(/\s+/).map(t=>{const[n,l]=t.split(':');return [n,...Array(+(l||1)-1).fill('.')].join(' ')}).join(' '),
+    PULSE=[0,'.',12,'.',0,'.',12,'.',0,'.',12,'.',0,'.',12,'.'],DRIVE=[0,0,12,0,0,0,12,0,0,0,12,0,0,12,0,12],X16=[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3],X8=[0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1];
+  // evil synthwave: level 1 turned minor with stutters and cut-outs; boss Phantom: fast running lead over 16th bass
+  const C=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-2,2]];
+  return[{bpm:104,root:40,bc:600,bass:B_(C,[0,'.',12,'.',0,0,0,'.',0,'.',12,'.','.','.',0,12]),pad:P_(C),pc:900,lw:'square',lc:2200,echo:1,rev:.3,
+    lead:M_('24:3 27:3 30:2 .:2 30 30 29:2 27:2  20:4 .:2 20 20 24:4 22:4  22:3 26:3 29:2 .:2 29 29 28:2 26:2  19:6 .:2 19 19 .:2 17:4'),
+    k:'x.......x.x.....',s:'....x.......x...',h:'x.x.x.xxx.x.x.x.'},
+   {bpm:132,root:40,bc:1000,bass:B_(C,DRIVE),pad:P_(C),pc:900,lw:'sawtooth',lc:2600,lv:.08,rev:.25,
+    lead:M_('24:2 27:2 31:2 34:2 33:2 31:2 27:2 30:2  20:2 24:2 27:2 31:2 30:2 27:2 24:2 22:2  22:2 26:2 29:2 33:2 31:2 29:2 26:2 24:2  19:2 22:2 26:2 29:2 28:8'),
+    k:'x...x...x...x...',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx'}]})();
 start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossName:'PHANTOM',bossColor:['#b48cff','#b48cff'],
   update:t=>{if(G.T===sayT)say();for(let i=robots.length;i--;){const r=robots[i];if(r.boss&&r.state==='down'&&++r.dn>150){scene.remove(r.ch.root);robots.splice(i,1)}}}});
 </script>

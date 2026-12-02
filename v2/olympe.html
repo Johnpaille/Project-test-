@@ -139,9 +139,16 @@ const intro={len:T1+100,camU:6,u(t){if(t===1){[P.x,P.z]=fromUW(3,0);P.face=Math.
     rebels.forEach((r,i)=>{if(t===230+i*30)arrive(r);if(t===330+i*70){const h=HEROES[r.id];say(h.name,REB[i][2],h.col)}});
     if(t===T1)say('THUNDERSTRUCK','Alors on y va ensemble.',CYAN)}};
 
-const MUSIC={bpm:112,root:41,bass:'0 . . 0 . . 0 . 5 . . 5 . . 5 . 3 . . 3 . . 3 . 7 . . 7 . 5 . .',
-  lead:'24 . . 28 . . 31 . 36 . . . 35 . 31 . 29 . . 33 . . 36 . 33 . . . 31 . 29 . 27 . . 31 . . 34 . 39 . . . 38 . 34 . 31 . . 35 . . 38 . 36 . . . . . . .',
-  k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},BOSS_MUSIC={...MUSIC,bpm:140,k:'x.x.x.x.x.x.x.x.',h:'xxxxxxxxxxxxxxxx'};
+const [MUSIC,BOSS_MUSIC,BOSS_MUSIC2]=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).join(' '),A_=(C,o,p)=>C.map(c=>p.map(i=>i==='.'?'.':c[i%3]+o+12*(i/3|0)).join(' ')).join(' '),
+    B_=(C,p)=>C.map(([r])=>p.map(x=>x==='.'?'.':r+x).join(' ')).join(' '),M_=s=>s.trim().split(/\s+/).map(t=>{const[n,l]=t.split(':');return [n,...Array(+(l||1)-1).fill('.')].join(' ')}).join(' '),
+    PULSE=[0,'.',12,'.',0,'.',12,'.',0,'.',12,'.',0,'.',12,'.'],DRIVE=[0,0,12,0,0,0,12,0,0,0,12,0,0,12,0,12],X16=[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3],X8=[0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1];
+  // heroic (F major): march snare, string pad, brass lead; boss Zeus: epic minor, choir pad, timpani, brass; phase 2 (Roi de l'Olympe): faster, a semitone up
+  const C=[[0,4,7],[5,9,12],[2,5,9],[7,11,14]],Z=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-1,2]],
+    boss={bpm:136,root:41,bc:700,bass:B_(Z,DRIVE),pad:P_(Z),pc:1000,lw:'sawtooth',lc:2000,ll:3,lv:.09,rev:.45,
+    lead:M_('24:4 27:4 31:6 .:2  32:4 31:4 27:6 .:2  29:4 31:4 34:4 31:4  35:4 34:4 31:8'),k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',t:'x...x...x..xx...'};
+  return[{bpm:112,root:41,bc:600,bass:B_(C,[0,'.','.',0,'.','.',0,'.',7,'.','.',7,'.',0,'.','.']),pad:P_(C),pc:1600,arp:A_(C,24,X8),lw:'sawtooth',lc:1800,ll:3,lv:.08,rev:.3,
+    lead:M_('24:4 28:2 31:2 36:6 35:2  33:4 29:2 33:2 36:8  29:4 26:2 29:2 33:4 31:2 29:2  31:6 28:2 31:8'),k:'x.......x.......',s:'....x.....x.x...',h:'x.x.x.x.x.x.x.x.'},
+   boss,{...boss,bpm:148,root:42,arp:A_(Z,24,X16),h:'xxxxxxxxxxxxxxxx',s:'....x.......x.xx',t:'x.x.x...x.x.xx..'}]})();
 /* ---------- extra detail: golden motes, storm rain from the 3rd zone, banners, statues, laurel pots, gold floor trims ---------- */
 ambient({n:140,col:'#fff2b0',v:[.1,.4,0],area:[36,8,16],size:3,op:.7,sway:.4});
 {const rain=ambient({n:450,col:'#c8d4f0',v:[-1,-18,-.5],streak:.03,area:[40,14,20],add:false,op:0});setInterval(()=>{const m=rain.o.material;m.opacity+=((G.zone>=2?.45:0)-m.opacity)*.05},50);
@@ -150,7 +157,7 @@ ambient({n:140,col:'#fff2b0',v:[.1,.4,0],area:[36,8,16],size:3,op:.7,sway:.4});
   for(const u of [14,38,62]){lb(1.2,1,1.2,gold,u,.5,-5.6);lc(.3,1.5,marble,u,1.75,-5.6);const h=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),marble);h.position.set(u,2.75,-5.6);LV.add(h);const a=lb(.12,.9,.12,marble,u+.35,2.4,-5.6);a.rotation.z=-.6}
   for(let u=6;u<100;u+=13){lc(.35,.5,gold,u,.25,5.8);const b=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),toon('#4a8a3a'));b.position.set(u,.85,5.8);b.castShadow=true;LV.add(b)}
   for(const w of [-5.3,5.3])lb(104,.02,.14,gold,50,.01,w)}
-start({music:MUSIC,bossMusic:BOSS_MUSIC,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossDmg,onStrike:hitWells,bossName:'ZEUS',bossColor:['#fff7b0','#d4a82a'],
+start({music:MUSIC,bossMusic:BOSS_MUSIC,bossMusic2:BOSS_MUSIC2,intro,ZONES,gates,spawn:spawnGang,spawnBoss,bossAI,bossDown,BOSS_COL,bossDmg,onStrike:hitWells,bossName:'ZEUS',bossColor:['#fff7b0','#d4a82a'],
   update:t=>{updateDebris();updateSky();updateRebels()}});
 </script>
 </body></html>

@@ -111,10 +111,16 @@ function outro(D){return {len:330,u(t){
   end(){location.href='index.html'}}} // SkyCell
 
 /* ---------- music: fast driving bass, E minor (Em C D Bm) ---------- */
-const CH=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-2,2]],MUSIC={bpm:140,root:40,
-  bass:CH.map(([r])=>`${r} ${r} ${r+12} ${r} `.repeat(4)).join(''),
-  lead:CH.map(([a,b,c])=>[a,b,c,b,a,b,c,b+12].map(n=>(n+24)+' .').join(' ')).join(' '),
-  k:'x...x...x...x...',s:'....x.......x...',h:'..x...x...x...x.'},BOSS_MUSIC={...MUSIC,bpm:152,k:'x.x.x...x.x.x...',h:'x.xxx.xxx.xxx.xx'};
+const [MUSIC,BOSS_MUSIC]=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).join(' '),A_=(C,o,p)=>C.map(c=>p.map(i=>i==='.'?'.':c[i%3]+o+12*(i/3|0)).join(' ')).join(' '),
+    B_=(C,p)=>C.map(([r])=>p.map(x=>x==='.'?'.':r+x).join(' ')).join(' '),M_=s=>s.trim().split(/\s+/).map(t=>{const[n,l]=t.split(':');return [n,...Array(+(l||1)-1).fill('.')].join(' ')}).join(' '),
+    PULSE=[0,'.',12,'.',0,'.',12,'.',0,'.',12,'.',0,'.',12,'.'],DRIVE=[0,0,12,0,0,0,12,0,0,0,12,0,0,12,0,12],X16=[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3],X8=[0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1];
+  // darksynth chase: 16th driving bass, square arpeggio, tight hats; boss Deadeye: faster, gritty bass, siren lead
+  const C=[[0,3,7],[-4,0,3],[-2,2,5],[-5,-2,2]];
+  return[{bpm:140,root:40,bc:900,bass:B_(C,DRIVE),aw:'square',arp:A_(C,24,[0,1,2,1,0,1,2,4,0,1,2,1,0,1,2,5]),pad:P_(C),pc:800,lw:'sawtooth',lc:2000,ll:3,rev:.2,
+    lead:M_('24:4 22:2 24:2 27:4 26:2 24:2  20:4 19:2 20:2 24:6 .:2  22:4 21:2 22:2 26:4 24:2 22:2  19:4 17:2 19:2 22:8'),
+    k:'x...x...x...x...',s:'....x.......x...',h:'..x...x...x...x.'},
+   {bpm:152,root:40,bc:1400,bass:B_(C,DRIVE),aw:'square',arp:A_(C,24,X16),lw:'square',lc:1500,ll:8,lv:.05,rev:.2,
+    lead:M_('31:8 30:8 31:8 30:8 31:8 30:8 31:8 30:8'),k:'x.x.x...x.x.x...',s:'....x.......x.x.',h:'x.xxx.xxx.xxx.xx'}]})();
 /* ---------- extra detail: wind streaks, roof vents and handrails, signals rushing past ---------- */
 ambient({n:160,col:'#dfe8ff',v:[-21,0,21],streak:.03,area:[40,7,14],y0:.2,op:.3});
 for(let k=0;k<NCAR;k++){const u0=k*(CAR+GAP);for(const du of [4,11,18])lb(1.4,.25,1,toon('#7a828c'),u0+du,.12,1.7);lb(CAR-1,.06,.06,toon('#c0392b'),u0+CAR/2,.38,-2.6);for(let du=1;du<CAR;du+=3)lb(.06,.38,.06,toon('#5a606a'),u0+du,.19,-2.6)}

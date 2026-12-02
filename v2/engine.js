@@ -881,7 +881,7 @@ function step(){
   pollInput();if(pressed('back')&&!G.cine)setPause(!G.paused);if(G.paused)return;
   if(G.over&&!G.cine&&keys.enter)location.reload();
   if(P.hp<=0&&P.lives>0&&!G.cine&&G.T-P.deadT>40&&(pressed('attack')||keys.enter))revive();
-  if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic);
+  if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic2&&robots.some(r=>r.boss&&r.p2)?L.bossMusic2:L.bossMusic); // optional 2nd-phase theme
   if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();G.frz=G.stop>0||G.slow>0&&G.T%2===1;if(G.slow>0&&--G.slow===0)renderer.domElement.style.filter='';if(G.stop>0){if(--G.stop===0)renderer.domElement.style.filter=''}else if(!G.frz)updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();if(!G.frz)updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
@@ -900,20 +900,27 @@ const fade=v=>{fadeEl.style.opacity=clamp(v,0,1)};
 function startCine(c){G.cine={t:0,...c};document.body.classList.add('cine')}
 function endCine(){const c=G.cine;G.cine=null;say();fade(0);msg('');c.end?.();document.body.classList.remove('cine')}
 function updateCine(){const c=G.cine;if(c.t>20&&(c.skip||pressed('attack')||pressed('jump')||keys.enter))return endCine();c.u(++c.t);if(c.t>=c.len)endCine()}
-/* ---------- music: tiny WebAudio step sequencer in 16th notes. song={bpm,root (midi),bass,lead,k,s,h}: notes are space-separated semitones from root or '.', drums 'x'/'.' ---------- */
-let AC=null,MG=null,song=null,stepN=0,nextT=0,muted=false,NOISE=null;try{muted=localStorage.getItem('mbMute')==='1'}catch(_){}
+/* ---------- music: tiny WebAudio step sequencer in 16th notes. song={bpm,root (midi),bass,lead,arp,pad,k,s,h,t}: notes are space-separated semitones from root or '.', pad chords '0/3/7', drums 'x'/'.' (t = low tom/timpani).
+   timbres: bw/lw/aw/pw waves, bc/lc/pc cutoffs, lv lead volume, ll lead length (steps), pd pad length (steps); echo:1 = delay on lead+arp, rev 0..1 = reverb send ---------- */
+let AC=null,MG=null,RS=null,ES=null,ED=null,song=null,stepN=0,nextT=0,muted=false,NOISE=null;try{muted=localStorage.getItem('mbMute')==='1'}catch(_){}
 const toks=s=>!s?['.']:s.includes(' ')?s.trim().split(/\s+/):[...s];
-function voice(type,midi,t,dur,vol,cut){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=440*2**((midi-69)/12);f.frequency.value=cut;
-  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(f).connect(g).connect(MG);o.start(t);o.stop(t+dur+.02)}
-function hitDrum(k,t){if(k==='k'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(MG);o.start(t);o.stop(t+.16);return}
-  const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),d=k==='s'?.12:.04;n.buffer=NOISE;f.type='highpass';f.frequency.value=k==='s'?1500:7000;g.gain.setValueAtTime(k==='s'?.3:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(MG);n.start(t);n.stop(t+d)}
-function music(s){if(s===song)return;song=s;if(s&&!s.t)s.t={bass:toks(s.bass),lead:toks(s.lead),k:toks(s.k),s:toks(s.s),h:toks(s.h)};stepN=0;if(AC)nextT=AC.currentTime+.05}
-setInterval(()=>{if(!AC||!song||AC.state!=='running')return;const sp=60/song.bpm/4,T=song.t;
-  while(nextT<AC.currentTime+.12){const at=(a)=>a[stepN%a.length],b=at(T.bass),l=at(T.lead);
-    if(b!=='.')voice('sawtooth',song.root+ +b,nextT,sp*1.6,.22,700);if(l!=='.')voice('square',song.root+ +l,nextT,sp*2.2,.07,2400);
-    for(const k of ['k','s','h'])if(at(T[k])==='x')hitDrum(k,nextT);nextT+=sp;stepN++}},25);
+function voice(type,midi,t,dur,vol,cut,att=0,fx=0){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=440*2**((midi-69)/12);f.frequency.value=cut;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+att+.005);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(f).connect(g).connect(MG);if(fx&1)g.connect(ES);if(fx&2)g.connect(RS);o.start(t);o.stop(t+dur+.02)}
+function hitDrum(k,t){if(k==='t'){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(48,t+.3);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(MG);g.connect(RS);o.start(t);o.stop(t+.46);return}
+  if(k==='k'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(MG);o.start(t);o.stop(t+.16);return}
+  const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),d=k==='s'?.12:.04;n.buffer=NOISE;f.type='highpass';f.frequency.value=k==='s'?1500:7000;g.gain.setValueAtTime(k==='s'?.3:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(MG);if(k==='s')g.connect(RS);n.start(t);n.stop(t+d)}
+function music(s){if(s===song)return;song=s;if(s&&!s.t)s.t={bass:toks(s.bass),lead:toks(s.lead),arp:toks(s.arp),pad:toks(s.pad),k:toks(s.k),s:toks(s.s),h:toks(s.h),t:toks(s.t)};stepN=0;if(AC)nextT=AC.currentTime+.05}
+setInterval(()=>{if(!AC||!song||AC.state!=='running')return;const S=song,sp=60/S.bpm/4,T=S.t,fx=S.echo?3:2;RS.gain.value=S.rev||.12;ED.delayTime.value=sp*3;
+  while(nextT<AC.currentTime+.12){const at=(a)=>a[stepN%a.length],b=at(T.bass),l=at(T.lead),a=at(T.arp),p=at(T.pad);
+    if(b!=='.')voice(S.bw||'sawtooth',S.root+ +b,nextT,sp*1.6,.22,S.bc||700);if(l!=='.')voice(S.lw||'square',S.root+ +l,nextT,sp*(S.ll||2.2),S.lv||.07,S.lc||2400,0,fx);
+    if(a!=='.')voice(S.aw||'triangle',S.root+ +a,nextT,sp*.9,.05,3000,0,fx);
+    if(p!=='.')for(const n of p.split('/'))for(const d of [-.08,.08])voice(S.pw||'sawtooth',S.root+ +n+d,nextT,sp*(S.pd||16),.03,S.pc||1100,sp*3,2); // detuned pair per note, slow attack
+    for(const k of ['k','s','h','t'])if(at(T[k])==='x')hitDrum(k,nextT);nextT+=sp;stepN++}},25);
 // browsers only allow audio after a user gesture
 const unlock=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=muted?0:.45;MG.connect(AC.destination);
+  {const n=AC.sampleRate*2.2|0,ir=AC.createBuffer(2,n,AC.sampleRate);for(const c of [0,1]){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3}
+   const cv=AC.createConvolver();cv.buffer=ir;RS=AC.createGain();RS.connect(cv).connect(MG); // reverb send
+   ES=AC.createGain();ES.gain.value=.3;ED=AC.createDelay(1);const fb=AC.createGain();fb.gain.value=.35;ES.connect(ED).connect(fb).connect(ED);ED.connect(MG)} // echo send
   NOISE=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const c=NOISE.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;nextT=AC.currentTime+.05}catch(_){}}else if(AC.state==='suspended')AC.resume()};
 addEventListener('keydown',unlock);addEventListener('pointerdown',unlock);
 let SG=null;const lastSfx={};

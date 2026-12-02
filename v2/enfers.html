@@ -168,8 +168,15 @@ const intro={len:240,camU:6,camW:0,u(t){
     if(t===140)say('THUNDERSTRUCK',PN+' est quelque part là-dessous. Tiens bon, j’arrive !',CYAN)},
   end(){P.y=0;put(P,3,0);play(H,'Idle_Loop');msg('LES ENFERS','Explore les cavernes · trouve les 3 sceaux d’Hadès pour ouvrir la cage de '+PN);G.msgT=240}};
 
-const MUSIC={bpm:84,root:36,bass:'0 . . . 0 . . . 1 . . . 0 . . . 0 . . . 0 . . . -2 . . . -1 . . .',
-  lead:'. . . . 24 . . 25 . . . . 22 . . . . . . . 27 . . 25 . . 24 . 22 . . .',k:'x.......x..x....',s:'........x.......',h:'....x.......x...'},BOSS_MUSIC={...MUSIC,bpm:120,k:'x..x..x.x..x..x.',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'};
+const [MUSIC,BOSS_MUSIC]=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).join(' '),A_=(C,o,p)=>C.map(c=>p.map(i=>i==='.'?'.':c[i%3]+o+12*(i/3|0)).join(' ')).join(' '),
+    B_=(C,p)=>C.map(([r])=>p.map(x=>x==='.'?'.':r+x).join(' ')).join(' '),M_=s=>s.trim().split(/\s+/).map(t=>{const[n,l]=t.split(':');return [n,...Array(+(l||1)-1).fill('.')].join(' ')}).join(' '),
+    PULSE=[0,'.',12,'.',0,'.',12,'.',0,'.',12,'.',0,'.',12,'.'],DRIVE=[0,0,12,0,0,0,12,0,0,0,12,0,0,12,0,12],X16=[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3],X8=[0,1,2,1,0,1,2,1,0,1,2,1,0,1,2,1];
+  // dark: low drone bass, dissonant organ, heartbeat kick, sparse echoed lead; boss Cerberus: tribal toms, rumbling organ
+  return[{bpm:84,root:36,bc:300,bass:M_('0:8 0:8 0:8 1:8 0:8 0:8 -2:8 -1:8'),pad:P_([[0,3,6],[0,1,7]],32),pw:'square',pc:700,pd:32,lw:'triangle',lc:1500,ll:6,echo:1,rev:.5,
+    lead:M_('.:4 24:3 25:5 .:4  22:8 .:8  .:4 27:3 25:3 24:2 22:4  .:16'),k:'x..x............'},
+   {bpm:120,root:36,bc:700,bass:M_('0:2 0:2 12:2 0:2 1:2 0:2 12:2 0:2 '.repeat(2)+'-2:2 -2:2 10:2 -2:2 -1:2 -1:2 11:2 -1:2 '.repeat(2)),pad:P_([[0,3,6],[1,4,7],[0,3,6],[-1,2,6]]),pw:'square',pc:900,
+    lw:'sawtooth',lc:1800,rev:.3,lead:M_('24:2 24:2 25:4 24:2 22:2 21:4  24:2 24:2 27:4 25:2 24:2 22:4  24:2 24:2 25:4 24:2 22:2 21:4  22:4 21:4 18:8'),
+    k:'x.......x..x....',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.',t:'x.x..x.xx.x..x.x'}]})();
 /* ---------- extra detail: embers and ash, bones and skulls, glowing cracks, stalagmites, chains in the jail ---------- */
 ambient({n:120,col:'#ff7a2a',v:[.2,1.2,0],area:[36,9,16],size:3,op:.9,sway:.5});ambient({n:110,col:'#8a8090',v:[.1,-.5,0],area:[36,9,16],size:2,op:.5,add:false});
 {const spot=m=>{for(let i=0;i<400;i++){const u=rand(0,114),w=rand(-36,36);if(inside(u,w,-m)&&!inPit({x:fromUW(u,w)[0],z:fromUW(u,w)[1]}))return [u,w]}return [0,0]};
