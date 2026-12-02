@@ -164,9 +164,16 @@ function bossAI(r){const R=r.ch,S=r.state;
 /* ---------- Ares' portal scene (V1 portalCut): he steps out of a fire portal, drags three prisoners in and leaves; the hero follows ---------- */
 const put=(o,u,w)=>{[o.x,o.z]=fromUW(u,w)},FACE_R=Math.PI*.75,FACE_L=-Math.PI/4,PU=95,PW=1;
 
+// Ares' war aura: blood-red flickering shells, flame tongues licking upward, a pulsing ground ring and a red light (same idea as the hero's fire aura)
+function warAura(){const g=new THREE.Group(),add=(geo,c,o)=>{const m=new THREE.Mesh(geo,noInk(new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false})));g.add(m);return m};
+  add(new THREE.SphereGeometry(1,16,12),'#ff3a10',.1).scale.set(.7,1.5,.7);add(new THREE.SphereGeometry(1,16,12),'#8a0a0a',.14).scale.set(.95,1.8,.95);g.children.forEach(m=>m.position.y=1.35);
+  for(let i=0;i<16;i++){const a=i/16*Math.PI*2,m=add(new THREE.ConeGeometry(.22,1.6,6).translate(0,.8,0),i%2?'#ff4a1a':'#ffb030',.4);m.position.set(Math.sin(a)*.6,.2+(i%4)*.45,Math.cos(a)*.6);m.rotation.set(Math.cos(a)*.3,0,-Math.sin(a)*.3)}
+  g.ring=add(new THREE.RingGeometry(.9,1.25,40).rotateX(-Math.PI/2),'#ff3a10',.5);g.ring.position.y=.04;g.light=new THREE.PointLight('#ff3a10',0,7);g.add(g.light);g.light.position.y=1.5;scene.add(g);return g}
+function tickAura(g,x,z,t){g.position.set(x,0,z);g.rotation.y+=.04;g.light.intensity=6+Math.sin(t*.3)*2;g.ring.scale.setScalar(1+Math.sin(t*.15)*.12);
+  g.children.forEach((m,i)=>{if(!m.isMesh||m===g.ring)return;if(i<2)m.material.opacity=(i?.09:.05)+rand(0,.05);else m.scale.set(1,rand(.7,1.8),1)})}
 function portalCine(){const portal=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(1.6,.18,10,40),glowM('#ff6a20')),disc=new THREE.Mesh(new THREE.CircleGeometry(1.5,40),fieldM('#a040ff',.55));
   portal.add(ring,disc);portal.position.set(PU,2,PW);portal.scale.setScalar(.01);LV.add(portal);
-  let A,cast=[];const [px,pz]=fromUW(PU,PW),A0={x:0,z:0};
+  let A,cast=[],aur;const [px,pz]=fromUW(PU,PW),A0={x:0,z:0};
   return {len:520,camU:89,u(t){
     if(t===1){put(P,84,1.5);P.face=FACE_R;play(H,'Idle_Loop');
       cast=[[88,3.3],[89.6,1.6],[91,3.6]].map(([u,w])=>{const r=spawnRobot(...fromUW(u,w),'p');r.face=FACE_L;play(r.ch,'Dance_Loop');return r})}
@@ -176,7 +183,7 @@ function portalCine(){const portal=new THREE.Group(),ring=new THREE.Mesh(new THR
     if(t>=130){const k=Math.min(1,(t-130)/40);portal.scale.setScalar(Math.max(.01,k*(t>500?Math.max(0,1-(t-500)/20):1)));ring.rotation.z=t/10;if(t%3===0)spark(px+rand(-1,1),2+rand(-1,1),pz,2,t%2?'#ff6a20':'#a040ff',2,.4)}
     if(t===180){A=makeAres();put(A0,PU,PW);A.root.position.set(A0.x,0,A0.z);A.root.rotation.y=FACE_L;play(A,'Walk_Loop');glow.position.set(px,2,pz);glow.intensity=40}
     if(t>180&&t<220){const [u]=toUW(A0.x,A0.z);put(A0,u-.05,PW);A.root.position.set(A0.x,0,A0.z);if(t%3===0)spark(A0.x,.1,A0.z,3,'#ff6a20',3,.4)} // burning footsteps
-    if(t>180&&t<400&&t%4===0)spark(A0.x+rand(-.5,.5),rand(.5,2.6),A0.z+rand(-.5,.5),1,t%8?'#ff6a20':'#ffb040',1.5,.5); // flame aura
+    if(t===180)aur=warAura();if(aur)tickAura(aur,A0.x,A0.z,t);if(t===400)aur.visible=false;
     if(A?.root.visible)A.mixer.update(DT); // Ares is not in robots: nobody else animates him (he stood in T-pose)
     if(t===220){play(A,'Punch_Enter',{once:true});G.shake=.25;spark(A0.x,.2,A0.z,24,'#ff6a20',6,.5)}
     if(t===250)play(A,'Sword_Idle');

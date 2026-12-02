@@ -123,6 +123,7 @@ function zeusIn(A){let Z;return {len:420,u(t){
       Z=makeZeus();Z.root.position.set(x,1.2,z);Z.root.rotation.y=Math.atan2(P.x-x,P.z-z);play(Z,'Spell_Simple_Idle_Loop')}
     if(t===140){A.ch.root.visible=false;const i=robots.indexOf(A);if(i>=0)robots.splice(i,1);spark(A.x,1.5,A.z,30,'#fff7b0',6,.6)} // Zeus sends his son away
     if(t===160)say('ZEUS','Tu oses lever la main sur mon fils ? Approche. Je vais te montrer ce qu’est un dieu.','#fff7b0');
+    if(Z)Z.mixer.update(DT); // Zeus is not in robots yet: animate him here (else he stands in T-pose)
     if(t>110&&t%3===0&&Z)spark(Z.root.position.x+rand(-.6,.6),2.6,Z.root.position.z+rand(-.6,.6),1,CYAN,2,.3)},
   end(){if(A.ch.root.visible){A.ch.root.visible=false;const i=robots.indexOf(A);if(i>=0)robots.splice(i,1)}scene.background.set('#4a4a6a');scene.fog.color.set('#4a4a6a');sun.intensity=.8;
     const p=Z?Z.root.position:new THREE.Vector3(...[fromUW(92,1)].map(([x,z])=>[x,1.2,z])[0]);if(Z)scene.remove(Z.root);
