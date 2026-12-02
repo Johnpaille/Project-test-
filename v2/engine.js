@@ -566,7 +566,7 @@ function spiritCurse(){const S=spirit,sp=S.root.position,st=P.st;if(!S.root.visi
     if(d>2){sp.x+=dx/d*9*DT;sp.z+=dz/d*9*DT;play(S,ANIM.idle)}
     else{if(st%30===0){play(S,ANIM.cast,{once:true,speed:1.2});sfx('zap')}
       if(st%2===0){const o=V3().set(sp.x,1.5,sp.z),v=V3().set(t.x,1.4,t.z).sub(o).multiplyScalar(1/.3);fxMesh(new THREE.SphereGeometry(rand(.06,.12),6,4),st%4?'#7cff6a':'#2a3a2a',[o.x+rand(-.1,.1),o.y+rand(-.1,.1),o.z],.3,v,.85)} // hex wisps
-      if(st%4===0){t.weakT=G.T+300;hurtRobot(t,3,dx/d||0,dz/d||0,.5,'x');if(t.hp>0&&!t.boss)t.stun=Math.max(t.stun||0,8)}}}
+      if(st%12===0){t.weakT=G.T+300;hurtRobot(t,3,0,0,0,'b')}}}
   else{const tx=P.x-Math.sin(P.face)*.8+Math.cos(P.face)*.7,tz=P.z-Math.cos(P.face)*.8-Math.sin(P.face)*.7;sp.x+=(tx-sp.x)*.15;sp.z+=(tz-sp.z)*.15;S.root.rotation.y=P.face;play(S,ANIM.idle)}} // no target: hovers at his shoulder
 function raise(){const c=robots.filter(r=>r.state==='dead'&&!r.boss&&r.st<140&&Math.hypot(r.x-P.x,r.z-P.z)<10).slice(0,2);
   for(const r of c){Object.assign(r,{hp:30,state:'walk',st:0,ally:600,undead:1,stun:0,blow:null});r.ch.root.position.y=0;play(r.ch,'Idle');unflash(r);bolt(P.x,1.6,P.z,r.x,1.2,r.z,'#7cff6a',.3);spark(r.x,.3,r.z,20,'#7cff6a',4,.6)}
@@ -752,7 +752,7 @@ function updatePlayer(){G.T++;
       else if(AETOS){const T=twin,tp=T.root.position;if(!T.root.visible){T.root.visible=true;tp.set(P.x,0,P.z);spark(P.x,1.4,P.z,12,HC,4,.4)} // astral double fights alone
         const t=nearestRobot(tp.x,tp.z,10);if(P.st%3===0)fxMesh(new THREE.SphereGeometry(.12,6,4),HC,[tp.x+rand(-.3,.3),rand(.5,2),tp.z+rand(-.3,.3)],.4,V3().set(0,1,0),.6);
         if(t){const dx=t.x-tp.x,dz=t.z-tp.z,d=Math.hypot(dx,dz);T.root.rotation.y=Math.atan2(dx,dz);
-          if(d>1.3){tp.x+=dx/d*12*DT;tp.z+=dz/d*12*DT;play(T,ANIM.dash)}else if(P.st%14===0){play(T,ANIM.atk[(P.st/14|0)%3],{once:true,speed:1.8});sfx('swing');spark(t.x,1.4,t.z,6,HC,4,.25);hurtRobot(t,P.pow>0?12:8,dx/d||0,dz/d||0,3,'x');if(t.hp>0&&!t.boss)t.stun=Math.max(t.stun||0,14)}}
+          if(d>1.3){tp.x+=dx/d*12*DT;tp.z+=dz/d*12*DT;play(T,ANIM.dash)}else if(P.st%24===0){play(T,ANIM.atk[(P.st/24|0)%3],{once:true,speed:1.8});sfx('swing');spark(t.x,1.4,t.z,6,HC,4,.25);hurtRobot(t,P.pow>0?12:8,0,0,0,'b')}} /* 'b': no stagger, the enemy keeps fighting */
         else play(T,ANIM.idle)}
       else if(NECRO){if(P.pow>0)vortex(h,fx_,fz);else spiritCurse()}
       else if(ZEUS){if(P.st%3===0)fxMesh(new THREE.SphereGeometry(rand(.7,1.2),8,6),'#3a3a48',[P.x+rand(-3,3),5.5+rand(-.4,.4),P.z+rand(-2,2)],rand(.7,1),V3().set(rand(-.5,.5),0,0),.55); // storm cloud
@@ -949,7 +949,7 @@ addEventListener('keydown',e=>{if(e.key.toLowerCase()==='x'&&!e.repeat&&!G.cine)
 document.getElementById('help')?.insertAdjacentText('beforeend',' · X : vue épaule');
 function placePov(){if(POV.latch!==null)POV.yaw+=(((P.face-POV.yaw)%6.2832+9.4248)%6.2832-3.1416)*.05; // swings behind the hero while he moves
   const f=V3().set(Math.sin(POV.yaw),0,Math.cos(POV.yaw)),r=V3().set(-f.z,0,f.x);
-  pcam.position.set(P.x,2.4+P.y,P.z).addScaledVector(f,-4.2).addScaledVector(r,.7);if(G.shake>0){pcam.position.x+=rand(-G.shake,G.shake)*.5;pcam.position.y+=rand(-G.shake,G.shake)*.5;G.shake=Math.max(0,G.shake-DT)}
+  pcam.position.set(P.x,3.4+P.y,P.z).addScaledVector(f,-4.2).addScaledVector(r,.7);if(G.shake>0){pcam.position.x+=rand(-G.shake,G.shake)*.5;pcam.position.y+=rand(-G.shake,G.shake)*.5;G.shake=Math.max(0,G.shake-DT)}
   pcam.lookAt(P.x+f.x*4,1.5+P.y*.5,P.z+f.z*4);sun.position.set(P.x+8,20,P.z+6);sun.target.position.set(P.x,0,P.z)}
 const view=()=>POV.on&&!G.cine?pcam:cam;
 function placeCam(){if(POV.on&&!G.cine)return placePov();const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],G.cine?.camW??(L?.explore?toUW(P.x,P.z)[1]:-1.4)),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
