@@ -319,7 +319,7 @@ function heroGear(R,id){const st=toon('#3a4656',{emissive:'#0c1018'}),dk=toon('#
     part(R,'DEF-head',new THREE.BoxGeometry(.03,.08,.2),blk,[0,.15,0]);
     part(R,'DEF-spine002',new THREE.BoxGeometry(.44,.32,.1),st,[0,.02,.17]);part(R,'DEF-spine002',new THREE.BoxGeometry(.26,.035,.02),cy,[0,.08,.23]); // chest plate + light strip
     part(R,'DEF-spine002',new THREE.BoxGeometry(.44,.32,.1),st,[0,.02,-.17]);
-    const pod=part(R,'DEF-spine003',new THREE.BoxGeometry(.24,.18,.3),dk,[.25,.22,-.12]);for(let i=0;i<4;i++)part(R,'DEF-spine003',new THREE.CylinderGeometry(.03,.03,.04,8).rotateX(Math.PI/2),glowM('#ff4020'),[.19+(i%2)*.12,.18+(i>>1)*.08,.04]); // missile pod
+    const pod=R.pod=part(R,'DEF-spine003',new THREE.BoxGeometry(.24,.18,.3),dk,[.25,.22,-.12]);for(let i=0;i<4;i++)part(R,'DEF-spine003',new THREE.CylinderGeometry(.03,.03,.04,8).rotateX(Math.PI/2),glowM('#ff4020'),[.19+(i%2)*.12,.18+(i>>1)*.08,.04]); // missile pod
     for(const s of [-1,1]){const sd=s>0?'L':'R';part(R,'DEF-upper_arm'+sd,new THREE.SphereGeometry(.15,12,8,0,Math.PI*2,0,Math.PI*.55),st,[s*.04,.03,0]).scale.set(1.2,.8,1.1);
       seg(R,'DEF-forearm'+sd,'DEF-hand'+sd,.11,.1,st,.1,1);part(R,'DEF-hand'+sd,new THREE.SphereGeometry(.1,10,8),dk);seg(R,'DEF-shin'+sd,'DEF-foot'+sd,.12,.1,st,0,.95)}
     R.muzzle=part(R,'DEF-forearmR',new THREE.CylinderGeometry(.05,.05,.08,10),cy,[0,-.12,0]);  // arm cannon emitter
@@ -510,7 +510,7 @@ function storm(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.ca
 // special (L), per hero: storm (Thunderstruck, Zeus), fire fan (Hawkees), shadow strike (Phantom), piercing laser (Deadeye), blade whirl (Ares)
 function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,1.5,P.z);glow.intensity=35;G.shake=.25;sfx('power');
   if(HERO.sp==='fire')for(let k=-2;k<=2;k++)shootZap(14,P.face+k*.18);
-  else if(HERO.sp==='armor')for(const r of robots.filter(r=>alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10).slice(0,6)){const m=fxMesh(new THREE.BoxGeometry(.05,.05,1),'#ffb060',[(P.x+r.x)/2,2.2,(P.z+r.z)/2],.2,V3(),.8);m.scale.z=Math.hypot(r.x-P.x,r.z-P.z);m.rotation.y=Math.atan2(r.x-P.x,r.z-P.z);spark(r.x,1.2,r.z,20,'#ff6a20',6,.5);G.shake=.35;hurtRobot(r,24,Math.sign(r.x-P.x)||1,0,6,'c')} // missile barrage
+  else if(HERO.sp==='armor'){const o=podPos();robots.filter(r=>alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10).slice(0,6).forEach((r,i)=>{for(let j=0;j<2;j++)rockets.push({r,t:-i*4-j*2,p:o.clone(),v:V3().set(rand(-3,3),9,rand(-3,3)),m:null})})} // homing rocket barrage
   else if(HERO.sp==='hex'&&P.pow>0)slam(); // Hyde: ground pound
   else if(HERO.sp==='beast'){G.shake=.5;sfx('heavy');for(let i=0;i<24;i++){const a=i/24*6.28;spark(P.x+Math.sin(a)*4,.2,P.z+Math.cos(a)*4,2,'#c8a070',5,.45)} // shockwave
     for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<5)hurtRobot(r,26,Math.sign(r.x-P.x)||1,Math.sign(r.z-P.z),10,'c')}
@@ -538,11 +538,11 @@ function raiseAegis(){if(P.en<50||G.aegis>0)return;P.en-=50;G.aegis=AEGIS_T;sfx(
 function warCry(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.2});sfx('power');G.shake=.45;glow.position.set(P.x,2,P.z);glow.intensity=40;
   for(let i=0;i<20;i++){const a=i/20*6.28;spark(P.x+Math.sin(a)*2,1.2,P.z+Math.cos(a)*2,2,'#ff3a1a',6,.4)}
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<7){r.weakT=G.T+300;if(!r.boss)r.stun=Math.max(r.stun||0,90)}} // fear: nearby enemies freeze 1.5 s and take +50% for 5 s
-function warLeap(dir){jump(dir.lengthSq()?dir:V3().set(Math.sin(P.face),0,Math.cos(P.face)),4.5);P.vy=13;P.slam=1;P.inv=Math.max(P.inv,20)}
+function warLeap(dir){if(KARNAK){sfx('power');spark(P.x,.2,P.z,16,'#ffa040',5,.35)}jump(dir.lengthSq()?dir:V3().set(Math.sin(P.face),0,Math.cos(P.face)),4.5);P.vy=13;P.slam=1;P.inv=Math.max(P.inv,20)}
 function slam(){G.shake=.4;sfx('heavy');for(let i=0;i<16;i++){const a=i/16*6.28;spark(P.x+Math.sin(a)*1.5,.2,P.z+Math.cos(a)*1.5,2,'#ff8a2a',4,.35)}
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<3.2)hurtRobot(r,16,Math.sign(r.x-P.x)||1,Math.sign(r.z-P.z),10,'c')}
 function missiles(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6});sfx('power');
-  for(const k of [-1,0,1]){shootZap(8,P.face+k*.2);const p=proj[proj.length-1];p.m.material=glowM('#ffb060');p.m.scale.set(1.2,1.2,3);p.life=45;p.boom=1}}
+  for(const k of [-1,0,1]){shootZap(8,P.face+k*.2);const p=proj[proj.length-1],g=rocket();g.position.copy(p.m.position);g.position.y=1.6;g.rotation.y=p.m.rotation.y;scene.remove(p.m);scene.add(g);p.m=g;p.life=45;p.boom=1;p.rk=1}}
 function curseBolt(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(18);const p=proj[proj.length-1];p.m.material=glowM('#7cff6a');p.m.scale.set(1.6,1.6,3);p.curse=1}
 function hex(){if(P.en<50)return;if(P.pow>0)return warCry();P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.2});sfx('power');G.shake=.25; // curse: enemies around slowed 0.75 s and take +50% for 5 s
   for(let i=0;i<20;i++){const a=i/20*6.28;spark(P.x+Math.sin(a)*3,.3,P.z+Math.cos(a)*3,2,'#7cff6a',3,.5)}
@@ -576,11 +576,15 @@ function explode(x,z,skip){spark(x,1.2,z,24,ZEUS?'#ffe060':'#ff6a20',7,.5);spark
 // flame particle: fresh geometry each (fxMesh disposes it)
 const flame=(x,y,z,a,v,c)=>fxMesh(new THREE.SphereGeometry(rand(.18,.32),6,4),c,[x,y,z],rand(.3,.45),new THREE.Vector3(Math.sin(a)*v,rand(.3,1.5),Math.cos(a)*v),.75);
 const proj=[],zapGeo=new THREE.SphereGeometry(.16,8,6),zapMat=new THREE.MeshBasicMaterial({color:HC});zapMat.userData.outlineParameters={visible:false};const fireM=glowM('#ff7a1a');
+let RK;const rocket=()=>{RK=RK||{b:new THREE.CylinderGeometry(.07,.07,.5,8).rotateX(Math.PI/2),n:new THREE.ConeGeometry(.07,.18,8).rotateX(Math.PI/2).translate(0,0,.34),f:new THREE.BoxGeometry(.02,.2,.12).translate(0,0,-.19),e:new THREE.SphereGeometry(.08,6,4).translate(0,0,-.27),w:toon('#d8dce0'),r:toon('#d02a20'),g:glowM('#ffb040')};
+  const g=new THREE.Group();g.add(new THREE.Mesh(RK.b,RK.w),new THREE.Mesh(RK.n,RK.r),new THREE.Mesh(RK.e,RK.g));for(const k of [0,1]){const f=new THREE.Mesh(RK.f,RK.r);f.rotation.z=k*Math.PI/2;g.add(f)}g.scale.setScalar(1.4);return g};
+const rockets=[],podPos=()=>H.pod?H.pod.getWorldPosition(V3()):V3().set(P.x,2.2,P.z);
 function shootZap(dmg,a=P.face){const m=new THREE.Mesh(zapGeo,zapMat);m.scale.set(1,1,2.5);const fx_=Math.sin(a),fz=Math.cos(a);
   m.position.set(P.x+fx_*.8,1.4,P.z+fz*.8);m.rotation.y=a;scene.add(m);proj.push({m,vx:fx_*16,vz:fz*16,life:50,dmg})}
 function updateProj(){for(let i=proj.length;i--;){const p=proj[i],m=p.m;m.position.x+=p.vx*DT;m.position.z+=p.vz*DT;
   const r=robots.find(r=>alive(r)&&Math.hypot(r.x-m.position.x,r.z-m.position.z)<.9);
-  if(p.boom&&G.T%2===0)spark(m.position.x,1.4,m.position.z,1,ZEUS?'#fff7b0':'#ffb347',2,.25);
+  if(p.rk)spark(m.position.x-p.vx*.03,m.position.y,m.position.z-p.vz*.03,1,G.T%2?'#b8b8b8':'#ffa040',1,.35); // rocket exhaust
+  else if(p.boom&&G.T%2===0)spark(m.position.x,1.4,m.position.z,1,ZEUS?'#fff7b0':'#ffb347',2,.25);
   if(r&&p.curse){r.weakT=G.T+300;spark(r.x,1.6,r.z,8,'#7cff6a',3,.4)}
   if(r)hurtRobot(r,p.dmg,Math.sign(p.vx)||0,Math.sign(p.vz)||0,p.src?.5:4,p.src||'c');
   if(r||--p.life<=0){if(p.boom)explode(m.position.x,m.position.z,r);scene.remove(m);proj.splice(i,1)}}}
@@ -757,6 +761,11 @@ function updatePlayer(){G.T++;
     for(const r of robots)if(alive(r)&&!o.hits.has(r)&&Math.hypot(r.x-p.x,r.z-p.z)<1.3){o.hits.add(r);spark(r.x,1.3,r.z,8,HC,5,.3);hurtRobot(r,14,Math.sin(P.face),Math.cos(P.face),4,'x')}}
   for(let i=pools.length;i--;){const q=pools[i];if(--q.t<=0){pools.splice(i,1);continue}if(G.T%6===0)spark(q.x+rand(-1.6,1.6),.2,q.z+rand(-1.6,1.6),1,q.col,1.5,.5);
     if(q.t%15===0)for(const r of robots)if(alive(r)&&Math.hypot(r.x-q.x,r.z-q.z)<2){hurtRobot(r,q.dmg,0,0,0,'x');if(q.stun&&!r.boss)r.stun=Math.max(r.stun||0,q.stun)}}
+  for(let i=rockets.length;i--;){const k=rockets[i];if(++k.t<0)continue;if(!k.m){k.m=rocket();scene.add(k.m);sfx('swing')}
+    if(k.t>10&&alive(k.r))k.v.lerp(V3().set(k.r.x,1.2,k.r.z).sub(k.p).normalize().multiplyScalar(20),.12);
+    k.p.addScaledVector(k.v,DT);k.m.position.copy(k.p);k.m.lookAt(V3().copy(k.p).add(k.v));spark(k.p.x,k.p.y,k.p.z,1,k.t%2?'#b8b8b8':'#ffa040',1,.35);
+    const hit=alive(k.r)&&Math.hypot(k.r.x-k.p.x,k.r.z-k.p.z)<.8&&k.p.y<2.4;
+    if(hit||k.t>110||k.p.y<0){if(hit)hurtRobot(k.r,12,Math.sign(k.r.x-P.x)||1,0,3,'c');spark(k.p.x,Math.max(.3,k.p.y),k.p.z,14,'#ff6a20',5,.35);G.shake=Math.max(G.shake,.2);sfx('heavy');scene.remove(k.m);rockets.splice(i,1)}}
   if(G.boomer){const b=G.boomer,m=b.m;b.t++;if(b.t===30)b.hits.clear(); // thrown greatsword: flies out 0.5 s, then homes back to Ares
     if(b.t>30){const dx=P.x-m.position.x,dz=P.z-m.position.z,d=Math.hypot(dx,dz)||1;b.vx=dx/d*18;b.vz=dz/d*18;if(d<1||b.t>150){scene.remove(m);G.boomer=null}}
     if(G.boomer){m.position.x+=b.vx*DT;m.position.z+=b.vz*DT;m.rotation.y+=.6;if(b.t%2===0)spark(m.position.x,1.3,m.position.z,1,'#ff8a2a',2,.25);
@@ -764,7 +773,7 @@ function updatePlayer(){G.T++;
   if(ARES){const f=P.pow>0;H.sword.visible=H.shield.visible=!f;H.great.visible=f&&!G.boomer}
   if(ZEUS){const f=P.pow>0;H.root.scale.setScalar(H0S*(f?1.25:1));if(G.aegis>0)G.aegis--;aegis.visible=G.aegis>0;aegis.position.set(P.x,1.3+P.y,P.z);aegis.material.opacity=.14+Math.sin(G.T*.3)*.05;
     if(f&&P.pow%15===0)for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<4.5){bolt(P.x,2.2,P.z,r.x,1.4,r.z,'#ffe060',.15,1);hurtRobot(r,7,0,0,1,'x')}}
-  if(KARNAK){const f=P.pow>0;H.claws.forEach(c=>c.visible=f);if(G.armor>0)G.armor--;aegis.visible=G.armor>0||P.state==='beam';aegis.position.set(P.x,1.3+P.y,P.z);aegis.material.opacity=.12+Math.sin(G.T*.3)*.04}
+  if(KARNAK){const f=P.pow>0;H.claws.forEach(c=>c.visible=f);if(P.slam&&P.y>.05)for(const sd of 'LR'){const b=H.bone('DEF-foot'+sd).getWorldPosition(V3());spark(b.x,b.y-.1,b.z,2,G.T%2?'#ffd060':'#ff5020',2,.25);if(G.T%3===0)spark(b.x,b.y-.3,b.z,1,'#8a8a8a',1,.5)}/* jetpack boots */if(G.armor>0)G.armor--;aegis.visible=G.armor>0||P.state==='beam';aegis.position.set(P.x,1.3+P.y,P.z);aegis.material.opacity=.12+Math.sin(G.T*.3)*.04}
   if(NECRO){const f=P.pow>0;H.root.scale.setScalar(H0S*(f?1.3:1));if(f!==!!H.hy){H.hy=f;for(const m of H.mats)m.color.set(f?'#9ab088':'#ffffff');H.hyde.forEach(o=>o.visible=f);H.orb.visible=!f;G.shake=.3;spark(P.x,1.4,P.z,20,'#7cff6a',5,.5)}} // Hyde: bigger, sickly skin, spikes
   if(BEAST){const f=P.pow>0;H.root.scale.setScalar(H0S*(f?1.25:1));if(f!==!!H.hy){H.hy=f;for(const m of H.mats)m.color.set(f?'#8a7060':'#ffffff');H.wolf.forEach(o=>o.visible=f);G.shake=.35;spark(P.x,1.6,P.z,30,'#4a3a30',7,.6);sfx('power')}} // werewolf: bigger, fur, wolf head, claws
   if(AETOS){const f=P.pow>0;if(f!==!!H.ast){H.ast=f;H.root.traverse(o=>{if(o.isMesh){o.material.transparent=f;o.material.opacity=f?.5:1}})}} // astral form: see-through
