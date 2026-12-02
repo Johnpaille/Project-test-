@@ -1,15 +1,18 @@
 // Mythic Brawl V2 music: WebAudio step sequencer + every level's songs. Classic script, shared by engine.js and jukebox.html.
 /* ---------- music: tiny WebAudio step sequencer in 16th notes. song={bpm,root (midi),bass,lead,arp,pad,k,s,h,t}: notes are space-separated semitones from root or '.', pad chords '0/3/7', drums 'x'/'.' (t = low tom/timpani).
    timbres: bw/lw/aw/pw waves, bc/lc/pc cutoffs, lv lead volume, ll lead length (steps), pd pad length (steps); echo:1 = delay on lead+arp, rev 0..1 = reverb send ---------- */
-window.MBMusic=(()=>{let AC=null,MG=null,RS=null,ES=null,ED=null,song=null,stepN=0,nextT=0,NOISE=null;
+window.MBMusic=(()=>{let AC=null,MG=null,RS=null,ES=null,ED=null,song=null,stepN=0,nextT=0,NOISE=null,EL=null; // EL: <audio> of a song with a file
+// song.file: an audio file looped instead of the sequencer, through MG so mute works; if it fails to load the sequencer takes over
+const playFile=()=>{if(!AC||EL||!song||!song.file||song.fail)return;const s=song,e=EL=new Audio();e.loop=true;AC.createMediaElementSource(e).connect(MG);const fail=()=>{s.fail=1;if(EL===e)EL=null;nextT=AC.currentTime+.05};e.onerror=fail;
+  fetch(s.file).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{e.src=URL.createObjectURL(b);if(EL===e)e.play().catch(()=>{})},fail)}; // whole file as a blob: seekable (so it loops) even on servers without range requests
 const toks=s=>!s?['.']:s.includes(' ')?s.trim().split(/\s+/):[...s];
 function voice(type,midi,t,dur,vol,cut,att=0,fx=0){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=440*2**((midi-69)/12);f.frequency.value=cut;
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+att+.005);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(f).connect(g).connect(MG);if(fx&1)g.connect(ES);if(fx&2)g.connect(RS);o.start(t);o.stop(t+dur+.02)}
 function hitDrum(k,t){if(k==='t'){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(48,t+.3);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(MG);g.connect(RS);o.start(t);o.stop(t+.46);return}
   if(k==='k'){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(MG);o.start(t);o.stop(t+.16);return}
   const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),d=k==='s'?.12:.04;n.buffer=NOISE;f.type='highpass';f.frequency.value=k==='s'?1500:7000;g.gain.setValueAtTime(k==='s'?.3:.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(f).connect(g).connect(MG);if(k==='s')g.connect(RS);n.start(t);n.stop(t+d)}
-function music(s){if(s===song)return;song=s;if(s&&!s._)s._={bass:toks(s.bass),lead:toks(s.lead),arp:toks(s.arp),pad:toks(s.pad),k:toks(s.k),s:toks(s.s),h:toks(s.h),t:toks(s.t)};stepN=0;if(AC)nextT=AC.currentTime+.05}
-setInterval(()=>{if(!AC||!song||AC.state!=='running')return;const S=song,sp=60/S.bpm/4,T=S._,fx=S.echo?3:2;RS.gain.value=S.rev||.12;ED.delayTime.value=sp*3;
+function music(s){if(s===song)return;song=s;if(s&&!s._)s._={bass:toks(s.bass),lead:toks(s.lead),arp:toks(s.arp),pad:toks(s.pad),k:toks(s.k),s:toks(s.s),h:toks(s.h),t:toks(s.t)};stepN=0;if(AC)nextT=AC.currentTime+.05;if(EL){EL.pause();EL=null}playFile()}
+setInterval(()=>{if(!AC||!song||AC.state!=='running'||song.file&&!song.fail)return;const S=song,sp=60/S.bpm/4,T=S._,fx=S.echo?3:2;RS.gain.value=S.rev||.12;ED.delayTime.value=sp*3;
   while(nextT<AC.currentTime+.12){const at=(a)=>a[stepN%a.length],b=at(T.bass),l=at(T.lead),a=at(T.arp),p=at(T.pad);
     if(b!=='.')voice(S.bw||'sawtooth',S.root+ +b,nextT,sp*1.6,.22,S.bc||700);if(l!=='.')voice(S.lw||'square',S.root+ +l,nextT,sp*(S.ll||2.2),S.lv||.07,S.lc||2400,0,fx);
     if(a!=='.')voice(S.aw||'triangle',S.root+ +a,nextT,sp*.9,.05,3000,0,fx);
@@ -20,9 +23,9 @@ unlock=()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()
   {const n=AC.sampleRate*2.2|0,ir=AC.createBuffer(2,n,AC.sampleRate);for(const c of [0,1]){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3}
    const cv=AC.createConvolver();cv.buffer=ir;RS=AC.createGain();RS.connect(cv).connect(MG); // reverb send
    ES=AC.createGain();ES.gain.value=.3;ED=AC.createDelay(1);const fb=AC.createGain();fb.gain.value=.35;ES.connect(ED).connect(fb).connect(ED);ED.connect(MG)} // echo send
-  NOISE=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const c=NOISE.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;nextT=AC.currentTime+.05}catch(_){}}else if(AC.state==='suspended')AC.resume()};
+  NOISE=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate);const c=NOISE.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;nextT=AC.currentTime+.05}catch(_){}}else if(AC.state==='suspended')AC.resume();playFile();if(EL&&EL.paused)EL.play().catch(()=>{})};
 
-return {music,unlock,get AC(){return AC},get MG(){return MG},get NOISE(){return NOISE}}})();
+return {music,unlock,get EL(){return EL},get AC(){return AC},get MG(){return MG},get NOISE(){return NOISE}}})();
 // songs per page: s = [level theme, boss theme(, boss phase 2)], names for the jukebox
 window.MB_SONGS=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).join(' '),A_=(C,o,p)=>C.map(c=>p.map(i=>i==='.'?'.':c[i%3]+o+12*(i/3|0)).join(' ')).join(' '),
     B_=(C,p)=>C.map(([r])=>p.map(x=>x==='.'?'.':r+x).join(' ')).join(' '),M_=s=>s.trim().split(/\s+/).map(t=>{const[n,l]=t.split(':');return [n,...Array(+(l||1)-1).fill('.')].join(' ')}).join(' '),
@@ -77,3 +80,6 @@ window.MB_SONGS=(()=>{const P_=(C,n=16)=>C.map(c=>c.join('/')+' .'.repeat(n-1)).
    {bpm:132,root:40,bc:1000,bass:B_(C,DRIVE),pad:P_(C),pc:900,lw:'sawtooth',lc:2600,lv:.08,rev:.25,
     lead:M_('24:2 27:2 31:2 34:2 33:2 31:2 27:2 30:2  20:2 24:2 27:2 31:2 30:2 27:2 24:2 22:2  22:2 26:2 29:2 33:2 31:2 29:2 26:2 24:2  19:2 22:2 26:2 29:2 28:8'),
     k:'x...x...x...x...',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx'}]})()}}})();
+// chosen CC0 tracks (OpenGameArt, picked in the jukebox): [level, boss(, boss phase 2)] per page, in v2/audio
+{const F={rue:['rue.ogg','rue-boss.ogg'],metro:['metro.mp3','metro-boss.ogg'],index:['index.mp3','index-boss.ogg'],temple:['temple.ogg','temple-boss.mp3'],enfers:['enfers.mp3','enfers-boss.ogg'],
+  olympe:['olympe.mp3','olympe-boss.ogg','olympe-boss2.ogg'],evil:['evil.mp3','evil-boss.mp3']};for(const k in F)F[k].forEach((f,i)=>MB_SONGS[k].s[i].file='audio/'+f)}

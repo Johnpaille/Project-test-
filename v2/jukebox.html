@@ -28,10 +28,12 @@
 <script>
 const M=MBMusic,list=document.getElementById('list'),now=document.getElementById('now');let cur=null;
 const stop=()=>{M.music(null);if(cur)cur.setAttribute('aria-pressed','false');cur=null;now.textContent='Arrêté.'};
-const play=(b,song,label)=>{M.unlock();if(cur===b)return stop();if(cur)cur.setAttribute('aria-pressed','false');M.music(song);cur=b;b.setAttribute('aria-pressed','true');now.textContent='♪ '+label+' · '+song.bpm+' BPM'};
+const play=(b,song,label)=>{M.unlock();if(cur===b)return stop();if(cur)cur.setAttribute('aria-pressed','false');M.music(song);cur=b;b.setAttribute('aria-pressed','true');now.textContent='♪ '+label+(song.file?'':' · '+song.bpm+' BPM')};
 for(const k in MB_SONGS){const L=MB_SONGS[k],d=document.createElement('div'),h=document.createElement('b');d.className='lvl';h.textContent=L.name;d.appendChild(h);
   ['Thème du niveau','Boss · '+L.boss,'Boss · '+L.boss+' (phase 2)'].slice(0,L.s.length).forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed','false');
-    b.onclick=()=>play(b,L.s[i],L.name+' — '+t);d.appendChild(b)});list.appendChild(d)}
+    b.onclick=()=>play(b,L.s[i],L.name+' — '+t);d.appendChild(b);
+    if(L.s[i].file){const y=document.createElement('button'),syn=L.s[i].syn=L.s[i].syn||{...L.s[i],file:null};y.textContent='synthé';y.title='Ancienne version synthé';y.setAttribute('aria-pressed','false');
+      y.onclick=()=>play(y,syn,L.name+' — '+t+' (synthé)');d.appendChild(y)}});list.appendChild(d)}
 document.getElementById('stop').onclick=stop;
 
 /* ---------- CC0 candidates from OpenGameArt, streamed from their site (nothing stored in the game); licences checked 2026-12-02 ---------- */
