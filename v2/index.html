@@ -86,7 +86,9 @@ const ROBO={g:{suit:'#5a6274',joint:'#ff3040',hp:40},s:{suit:'#3e4656',joint:'#f
 const RA={Walking:'Jog_Fwd_Loop',Idle:'Idle_Loop',Punch:'Punch_Cross',Death:'Death01',Dance:'Dance_Loop',Hit:'Hit_Chest'},GUN={Walking:'Walk_Loop',Idle:'Pistol_Idle_Loop',Punch:'Pistol_Shoot'};
 function visor(ch,col){ch.root.updateMatrixWorld(true);const k=ch.root.scale.x,head=ch.bone('DEF-head'),m=new THREE.Mesh(new THREE.BoxGeometry(.2*k,.05*k,.06*k),glowM(col));
   m.position.copy(head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.09*k,.1*k)));scene.add(m);head.attach(m)}
-function spawnRobot(x,z,kind='g'){const K=ROBO[kind],R=makeRig(ual,1.85/HEADY,n=>n==='M_Joints'?K.joint:K.suit);
+const any=a=>a[Math.random()*a.length|0]; // prisoners are people in orange jumpsuits, not robots
+function spawnRobot(x,z,kind='g'){const K=ROBO[kind],R=K.pris?makeChar(ual,1.8/HEADY,()=>'#ffffff'):makeRig(ual,1.85/HEADY,n=>n==='M_Joints'?K.joint:K.suit);
+  if(K.pris)dress(R,{jacket:'#e8661a',tee:'#d85a14',pants:'#e8661a',boots:'#2a2a2a',skin:any(['#e0ac7e','#c08a5a','#8a5a3a','#f0c8a0']),hair:any(['#2a1a10','#5a3a1a','#111111','#9a9a9a']),hairStyle:any(['buzzed','parted','long'])});
   for(const [a,c] of Object.entries({...RA,...(K.gun?GUN:{})}))R.acts[a]=R.acts[c];if(!K.pris)visor(R,K.joint);
   const r={ch:R,x,z,face:0,hp:K.hp,state:'walk',st:0,cd:rand(40,90),kx:0,kz:0,gun:K.gun,pris:K.pris,ally:K.pris?Infinity:0};R.root.position.set(x,0,z);play(R,'Walking');robots.push(r);return r}
 
@@ -169,14 +171,19 @@ function portalCine(){const portal=new THREE.Group(),ring=new THREE.Mesh(new THR
     if(t===1){put(P,84,1.5);P.face=FACE_R;play(H,'Idle_Loop');
       cast=[[88,3.3],[89.6,1.6],[91,3.6]].map(([u,w])=>{const r=spawnRobot(...fromUW(u,w),'p');r.face=FACE_L;play(r.ch,'Dance_Loop');return r})}
     if(t===10)say('','Vaincu, Indigo fut scellé dans une cellule forgée de métaux olympiens : le seul alliage qu’il ne peut absorber.');
-    if(t===130){say();G.shake=.3;for(const r of cast){r.face=FACE_R;play(r.ch,'Idle_Loop')}}
+    if(t===130){say();G.shake=.3;for(const r of cast){r.face=FACE_R;play(r.ch,'Crouch_Idle_Loop')}}
+    if(t>130&&t<170)for(const r of cast){const [u,w]=toUW(r.x,r.z);put(r,u-.03,w)}
     if(t>=130){const k=Math.min(1,(t-130)/40);portal.scale.setScalar(Math.max(.01,k*(t>500?Math.max(0,1-(t-500)/20):1)));ring.rotation.z=t/10;if(t%3===0)spark(px+rand(-1,1),2+rand(-1,1),pz,2,t%2?'#ff6a20':'#a040ff',2,.4)}
     if(t===180){A=makeAres();put(A0,PU,PW);A.root.position.set(A0.x,0,A0.z);A.root.rotation.y=FACE_L;play(A,'Walk_Loop');glow.position.set(px,2,pz);glow.intensity=40}
-    if(t>180&&t<220){const [u]=toUW(A0.x,A0.z);put(A0,u-.05,PW);A.root.position.set(A0.x,0,A0.z)}
-    if(t===220)play(A,'Idle_Loop');
+    if(t>180&&t<220){const [u]=toUW(A0.x,A0.z);put(A0,u-.05,PW);A.root.position.set(A0.x,0,A0.z);if(t%3===0)spark(A0.x,.1,A0.z,3,'#ff6a20',3,.4)} // burning footsteps
+    if(t>180&&t<400&&t%4===0)spark(A0.x+rand(-.5,.5),rand(.5,2.6),A0.z+rand(-.5,.5),1,t%8?'#ff6a20':'#ffb040',1.5,.5); // flame aura
+    if(t===220){play(A,'Punch_Enter',{once:true});G.shake=.25;spark(A0.x,.2,A0.z,24,'#ff6a20',6,.5)}
+    if(t===250)play(A,'Sword_Idle');
     if(t===225)say('ARÈS','Ces mortels feront de belles offrandes sur l’Olympe. Suis-moi… si tu l’oses !','#ff8a2a');
-    if(t===300){say();play(A,'Spell_Simple_Enter',{once:true});G.shake=.2;for(const r of cast)r.s0=r.ch.root.scale.x}
-    if(t>300&&t<360)for(const r of cast){r.x+=(px-r.x)*.05;r.z+=(pz-r.z)*.05;r.ch.root.position.y=Math.min(1.5,(t-300)*.04);r.ch.root.scale.setScalar(Math.max(.05,1-(t-300)/60)*r.s0)}
+    if(t===300){say();play(A,'Spell_Simple_Enter',{once:true});G.shake=.2;for(const r of cast){r.s0=r.ch.root.scale.x;play(r.ch,'Hit_Chest',{once:true})}}
+    if(t===312){play(A,'Spell_Simple_Idle_Loop');for(const r of cast){r.face=FACE_L;play(r.ch,'Push_Loop')}} // they dig their heels in
+    if(t>304&&t<360&&t%2===0){const h=A.bone('DEF-handR').getWorldPosition(V3());for(const r of cast)bolt(h.x,h.y,h.z,r.x,1.1+r.ch.root.position.y,r.z,t%4?'#ff6a20':'#ffd040',.12)} // fiery chains
+    if(t>300&&t<360)for(const r of cast){const k=t<335?.02:.08;r.x+=(px-r.x)*k+rand(-.02,.02);r.z+=(pz-r.z)*k;if(t>=335){r.ch.root.position.y=Math.min(1.5,(t-335)*.06);r.ch.root.scale.setScalar(Math.max(.05,1-(t-335)/25)*r.s0)}}
     if(t===360){for(const r of cast)r.ch.root.visible=false;A.root.rotation.y=FACE_R;play(A,'Walk_Loop')}
     if(t>360&&t<400){const [u]=toUW(A0.x,A0.z);put(A0,u+.05,PW);A.root.position.set(A0.x,0,A0.z)}
     if(t===400){A.root.visible=false;spark(px,2,pz,20,'#ff6a20',5,.6)}
@@ -197,5 +204,6 @@ ambient({n:120,col:'#cfe0ff',v:[.4,.25,0],area:[36,8,16],size:2,op:.5,sway:.3});
 start({music:MUSIC,bossMusic:BOSS_MUSIC,ZONES,gates,spawn:spawnRobot,spawnBoss,bossAI,bossDown:sealBoss,BOSS_COL,bossName:'INDIGO',bossColor:['#a99cff','#7a6cff'],onStrike:hitBoxes,
   onKnock:r=>{if(r.pris)return false;const u=toUW(r.x,r.z)[0];if(gates.some(g=>g.beams.visible&&Math.abs(u-g.u)<1)||fences.some(f=>f.on&&Math.abs(u-f.u)<1)){laserKill(r);return true}}, // thrown into a live laser
   update:t=>{updateHazards();animDecor(t);for(const c of clouds){c.position.x-=DT*1.5;if(c.position.x<-110)c.position.x=110}}});
+if(location.hash==='#fin')startCine(portalCine()); // shortcut: index.html#fin replays the ending
 </script>
 </body></html>
