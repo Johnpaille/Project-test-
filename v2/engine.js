@@ -99,7 +99,7 @@ const SKIN='#e0ac7e',V3=()=>new THREE.Vector3(),pick=a=>a[Math.random()*a.length
 function dress(R,L){const m=R.root;m.updateMatrixWorld(true);const meshes=[];m.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)});
   const hipsY=m.getObjectByName('DEF-hips').getWorldPosition(V3()).y,H0=m.getObjectByName('DEF-head').getWorldPosition(V3()).y/1.6*1.8,c=new THREE.Color(),v=V3(),head=new THREE.Box3();R.mats.length=0;
   const U=R.ubc,J=L.joints?['upper_arm','forearm','hand','thigh','shin','foot'].flatMap(b=>['L','R'].map(sd=>m.getObjectByName('DEF-'+b+sd).getWorldPosition(V3()))):[],JR=(H0*.032)**2;
-  for(const mesh of meshes){const geo=mesh.geometry=mesh.geometry.clone(),si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bones=mesh.skeleton.bones,n=geo.attributes.position.count,col=new Float32Array(n*3);
+  for(const mesh of meshes){const geo=mesh.geometry=mesh.geometry.clone();geo.userData.own=1;const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bones=mesh.skeleton.bones,n=geo.attributes.position.count,col=new Float32Array(n*3);
     const uv=geo.attributes.uv;for(let i=0;i<n;i++){let b=0,w=-1,sk=0;for(let k=0;k<4;k++){const ww=sw.getComponent(i,k);if(ww>w){w=ww;b=si.getComponent(i,k)}}
       const name=bones[b].name;mesh.getVertexPosition(i,v);v.applyMatrix4(mesh.matrixWorld);let t;
       if(L.gloves&&/-(hand|f_|thumb)/.test(name))t=L.gloves;
@@ -119,7 +119,7 @@ function dress(R,L){const m=R.root;m.updateMatrixWorld(true);const meshes=[];m.t
   if(L.mohawk){const k=new THREE.Mesh(new THREE.BoxGeometry(hs.x*.18,hs.y*.45,hs.z*1.05),toon(L.mohawk));k.position.set(hc.x,hc.y+hs.y*.55,hc.z-hs.z*.05);stick(k)}}
 // bulk build: push bind-pose vertices away from their bone axis (inverse of Phantom's slim); call after dress (geometry already cloned)
 const BULK=[[/spine|hips/,1],[/shoulder/,1.4],[/upper_arm|forearm/,1.05],[/thigh|shin/,1]];
-function bulk(R,f){R.root.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;const geo=mesh.geometry,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bones=mesh.skeleton.bones,inv=mesh.matrixWorld.clone().invert(),pos=geo.attributes.position,v=V3(),d=V3(),q=V3();
+function bulk(R,f){R.root.traverse(mesh=>{if(!mesh.isSkinnedMesh)return;const geo=mesh.geometry.userData.own?mesh.geometry:(mesh.geometry=mesh.geometry.clone());geo.userData.own=1;const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bones=mesh.skeleton.bones,inv=mesh.matrixWorld.clone().invert(),pos=geo.attributes.position,v=V3(),d=V3(),q=V3();
   const ax=bones.map(b=>{const wk=BULK.find(([r])=>r.test(b.name))?.[1],c=b.children.find(o=>o.isBone),a=b.getWorldPosition(V3()).applyMatrix4(inv);return {k:wk?1+(f-1)/wk:1,a,d:c?c.getWorldPosition(V3()).applyMatrix4(inv).sub(a):V3()}});
   for(let i=0;i<pos.count;i++){let b=0,w=-1;for(let k=0;k<4;k++){const ww=sw.getComponent(i,k);if(ww>w){w=ww;b=si.getComponent(i,k)}}const A=ax[b];if(A.k===1)continue;
     v.fromBufferAttribute(pos,i);const L2=A.d.lengthSq(),t=L2?Math.min(1,Math.max(0,d.subVectors(v,A.a).dot(A.d)/L2)):0;q.copy(A.a).addScaledVector(A.d,t);v.sub(q).multiplyScalar(A.k).add(q);pos.setXYZ(i,v.x,v.y,v.z)}
@@ -394,7 +394,8 @@ function metroCar(len,wid=2.6,hgt=2.6){const g=new THREE.Group(),add=(w,h,d,c,x,
 
 /* ---------- effects ---------- */
 const fx=[];
-function spark(x,y,z,n,col,sp=6,life=.4){const g=new THREE.SphereGeometry(.08,6,4),m=new THREE.MeshBasicMaterial({color:col});
+function spark(x,y,z,n,col,sp=6,life=.4){if(L?.fxCap){if(fx.length>L.fxCap)return;n=Math.min(n,4)} // L.fxCap: crowd modes cap particles
+  const g=new THREE.SphereGeometry(.08,6,4),m=new THREE.MeshBasicMaterial({color:col});if(L?.fxCap)noInk(m);
   for(let i=0;i<n;i++){const s=new THREE.Mesh(g,m);s.position.set(x,y,z);s.userData={v:new THREE.Vector3(rand(-sp,sp),rand(0,sp),rand(-sp,sp)),life,max:life};scene.add(s);fx.push(s)}}
 // player-strike link: lightning, or a flame trail for a fire hero (Hawkees)
 function strike(x0,y0,z0,x1,y1,z1,col,life,quiet){if(REBELS)return spark(x1,y1,z1,5,NECRO&&P.pow>0?'#c8e0a0':HC,4,.2);if(BLITZ)return slash(x1,y1,z1);if(SNIPER)return spark(x1,y1,z1,5,'#ff5040',4,.2);if(ARES)return spark(x1,y1,z1,5,P.pow>0?'#ff6a20':'#ffe0a0',4,.2);if(ZEUS)return bolt(x1+rand(-.4,.4),10,z1,x1,y1,z1,'#ffe060',.15,quiet);if(!FIRE)return bolt(x0,y0,z0,x1,y1,z1,col,life,quiet);for(let k=0;k<=6;k++)spark(x0+(x1-x0)*k/6,y0+(y1-y0)*k/6,z0+(z1-z0)*k/6,1,k%2?'#ff8a2a':'#ffd060',1.5,.25)}
@@ -403,7 +404,7 @@ function slash(x,y,z){const m=fxMesh(new THREE.BoxGeometry(1.5,.05,.05),'#f4eeff
 const streak=p=>{const m=fxMesh(new THREE.BoxGeometry(.03,.03,rand(.5,1)),'#b48cff',[p.x+rand(-.2,.2),p.y,p.z+rand(-.2,.2)],.2,V3().set(-Math.sin(P.face)*5,0,-Math.cos(P.face)*5),.6);m.rotation.y=P.face}
 function trail(x0,z0,x1,z1,col='#7a5ac0'){sfx('swing');for(let k=0;k<=5;k++)fxMesh(new THREE.CapsuleGeometry(.28,1.1,4,8),col,[x0+(x1-x0)*k/5,1,z0+(z1-z0)*k/5],.15+k*.03,V3(),.3)}
 const ember=(p,r=.12)=>BLITZ?streak(p):SNIPER?spark(p.x,p.y,p.z,1,'#ff4040',1,.25):fxMesh(new THREE.SphereGeometry(rand(r*.6,r),6,4),REBELS?HC:Math.random()<.5?'#ffb347':'#ff5a10',[p.x+rand(-.15,.15),p.y,p.z+rand(-.15,.15)],rand(.25,.4),new THREE.Vector3(0,rand(1.5,3),0),.8);
-function bolt(x0,y0,z0,x1,y1,z1,col='#bfe8ff',life=.18,quiet){if(!quiet)sfx('zap');const pts=[],n=10;for(let i=0;i<=n;i++){const k=i/n,j=i&&i<n?.45:0;pts.push(new THREE.Vector3(x0+(x1-x0)*k+rand(-j,j),y0+(y1-y0)*k+rand(-j,j),z0+(z1-z0)*k+rand(-j,j)))}
+function bolt(x0,y0,z0,x1,y1,z1,col='#bfe8ff',life=.18,quiet){if(L?.fxCap&&fx.length>L.fxCap*1.5)return;if(!quiet)sfx('zap');const pts=[],n=10;for(let i=0;i<=n;i++){const k=i/n,j=i&&i<n?.45:0;pts.push(new THREE.Vector3(x0+(x1-x0)*k+rand(-j,j),y0+(y1-y0)*k+rand(-j,j),z0+(z1-z0)*k+rand(-j,j)))}
   const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:col}));l.userData={life,max:life};scene.add(l);fx.push(l)}
 const glow=new THREE.PointLight('#9df',0,12);scene.add(glow);
 // power-up aura: short cyan arcs jumping between random points of the body
@@ -435,7 +436,7 @@ function updateAmbient(){for(const a of ambients){const [w,h,d]=a.area;for(let i
 // soft vignette over the 3D view (under the HUD)
 {const v=document.createElement('div');v.style.cssText='position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.42) 100%)';document.body.insertBefore(v,document.body.firstChild.nextSibling)}
 const numTex=new Map();
-function dmgNum(x,y,z,n,col){const k=n+col;let t=numTex.get(k);if(!t){const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.font='bold 44px Impact,system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#111';g.strokeText(n,64,34);g.fillStyle=col;g.fillText(n,64,34);
+function dmgNum(x,y,z,n,col){if(L?.fxCap&&fx.length>L.fxCap*.6)return;const k=n+col;let t=numTex.get(k);if(!t){const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.font='bold 44px Impact,system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#111';g.strokeText(n,64,34);g.fillStyle=col;g.fillText(n,64,34);
     t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;numTex.set(k,t)}
   const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));m.renderOrder=10;m.scale.set(1.8,.9,1);m.position.set(x+rand(-.3,.3),y,z+rand(-.3,.3));m.userData={life:1,max:1,v:new THREE.Vector3(0,1.6,0),ng:1,txt:1};scene.add(m);fx.push(m)}
 function updateFx(){updateAmbient();auraLight.intensity*=.8;for(let i=fx.length;i--;){const o=fx[i],u=o.userData;u.life-=DT;if(u.v){if(!u.ng)u.v.y-=15*DT;o.position.addScaledVector(u.v,DT);const k=Math.max(.01,u.life/u.max);if(u.txt)o.material.opacity=Math.min(1,k*2);else o.scale.setScalar(k)}
@@ -851,7 +852,7 @@ function updateRobots(){
     if(d>1.8){const v=lost?1.2:r.spd||2.6;r.x+=dx/d*v*DT;r.z+=dz/d*v*DT;play(R,'Walking')}else{play(R,'Idle');if(!lost&&r.cd<=0){r.state='punch';r.st=0;play(R,'Punch',{once:true})}}
     for(const o of robots)if(o!==r&&o.hp>0&&o.state!=='grabbed'){const ox=r.x-o.x,oz=r.z-o.z,od=Math.hypot(ox,oz);if(od<1.4&&od>0){r.x+=ox/od*.03;r.z+=oz/od*.03}}
     keep(r)}
-  for(let i=robots.length;i--;)if(robots[i].state==='dead'&&robots[i].st>160){scene.remove(robots[i].ch.root);robots.splice(i,1)}
+  for(let i=robots.length;i--;)if(robots[i].state==='dead'&&robots[i].st>160){scene.remove(robots[i].ch.root);if(robots[i].ch.drv)scene.remove(robots[i].ch.drv.root);robots[i].ch.root.traverse(o=>{if(o.geometry?.userData.own)o.geometry.dispose()});robots.splice(i,1)}
 }
 function updateWaves(){if(G.msgT>0&&--G.msgT===0&&!G.over)msg('');if(L.explore)return; // exploration levels run their own progression
   if(G.over||P.hp<=0)return;
@@ -886,7 +887,7 @@ function step(){
   if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();G.frz=G.stop>0||G.slow>0&&G.T%2===1;if(G.slow>0&&--G.slow===0)renderer.domElement.style.filter='';if(G.stop>0){if(--G.stop===0)renderer.domElement.style.filter=''}else if(!G.frz)updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();if(!G.frz)updateEproj();
   {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
-  H.mixer.update(DT);if(twin?.root.visible)twin.mixer.update(DT);if(spirit?.root.visible)spirit.mixer.update(DT);for(const o of ghosts)if(o.g.root.visible)o.g.mixer.update(DT);if(ZEUS&&H.post)H.post({hp:1,p2:1,enr:P.pow>0});if(!(G.stop>0))for(const r of robots){r.ch.mixer.update(G.slow>0?DT/2:DT);if(r.ch.post)r.ch.post(r)}
+  H.mixer.update(DT);if(twin?.root.visible)twin.mixer.update(DT);if(spirit?.root.visible)spirit.mixer.update(DT);for(const o of ghosts)if(o.g.root.visible)o.g.mixer.update(DT);if(ZEUS&&H.post)H.post({hp:1,p2:1,enr:P.pow>0});if(!(G.stop>0))robots.forEach((r,i)=>{const k=r.boss?1:L.animEvery||1;if((i+G.T)%k===0)r.ch.mixer.update((G.slow>0?DT/2:DT)*k);if(r.ch.post)r.ch.post(r)}); // L.animEvery: crowd modes animate each enemy every k frames (skeleton sync is the main CPU cost)
   H.root.position.set(P.x,P.y,P.z);
   fireAura.visible=FIRE&&P.pow>0;if(fireAura.visible){fireAura.position.copy(H.root.position);fireAura.rotation.y+=.05;fireAura.children.forEach((m,i)=>{if(i<2)m.material.opacity=(i?.1:.08)+rand(0,.06);else m.scale.set(1,rand(.8,2),1)});auraLight.position.set(P.x,1.5+P.y,P.z);auraLight.intensity=8+rand(0,4)}H.root.rotation.y=P.face;H.root.visible=!(P.inv>0&&P.inv<30&&(P.inv>>2)%2);
   for(const r of robots){r.ch.root.position.x=r.x;r.ch.root.position.z=r.z;r.ch.root.rotation.y=r.face}
@@ -942,7 +943,7 @@ function placePov(){if(POV.latch!==null)POV.yaw+=(((P.face-POV.yaw)%6.2832+9.424
   pcam.lookAt(P.x+f.x*4,1.5+P.y*.5,P.z+f.z*4);sun.position.set(P.x+8,20,P.z+6);sun.target.position.set(P.x,0,P.z)}
 const view=()=>POV.on&&!G.cine?pcam:cam;
 function placeCam(){if(POV.on&&!G.cine)return placePov();const [tx,tz]=fromUW(G.cine?.camU??toUW(P.x,P.z)[0],G.cine?.camW??(L?.explore?toUW(P.x,P.z)[1]:-1.4)),tgt=new THREE.Vector3(tx,G.cine?.camY??1.4,tz); // beat em up camera: follows along the level, fixed depth
-  cam.position.copy(tgt).add(L?.camOff??CAM_OFF);if(G.shake>0){cam.position.x+=rand(-G.shake,G.shake);cam.position.y+=rand(-G.shake,G.shake);G.shake=Math.max(0,G.shake-DT)}
+  cam.position.copy(tgt).add(L?.camOff??CAM_OFF);if(G.shake>0&&!L?.noShake){cam.position.x+=rand(-G.shake,G.shake);cam.position.y+=rand(-G.shake,G.shake);G.shake=Math.max(0,G.shake-DT)}
   cam.lookAt(tgt);sun.position.set(P.x+8,20,P.z+6);sun.target.position.set(P.x,0,P.z)}
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,view());requestAnimationFrame(frame)}
 // level: {ZONES, gates, WD? (half width of the walkable strip), spawn(x,z,kind), spawnBoss(x,z), bossAI(r), bossDown(r), BOSS_COL, update(t), bossName, bossColor:[label,bar]}
