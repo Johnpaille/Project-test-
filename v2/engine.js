@@ -22,7 +22,7 @@ const outline=new OutlineEffect(renderer,{defaultThickness:.006,defaultColor:[0,
 const scene=new THREE.Scene();scene.background=new THREE.Color('#25306a');scene.fog=new THREE.Fog('#25306a',60,110);
 const cam=new THREE.OrthographicCamera(-1,1,1,-1,-100,300),pcam=new THREE.PerspectiveCamera(55,1,.1,300);const CAM_OFF=new THREE.Vector3(18,15,18);
 // portrait: zoom out to keep the width
-function resize(){const a=innerWidth/innerHeight,v=VIEW*Math.max(1,.9/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix();pcam.aspect=a;pcam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+function resize(){const a=innerWidth/innerHeight,v=(L?.view??VIEW)*Math.max(1,.9/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix();pcam.aspect=a;pcam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 addEventListener('resize',resize);resize();
 const hemi=new THREE.HemisphereLight('#c8d4ff','#3a3050',1.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#fff4dd',2.2);sun.position.set(8,20,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
@@ -505,7 +505,7 @@ function hurtPlayer(dmg,nx,nz,src){if(P.inv>0||P.hp<=0)return;
   if(KARNAK&&P.state==='beam'){P.en=Math.max(0,P.en-dmg*.8);sfx('parry');spark(P.x,1.3,P.z,8,'#40d8ff',4,.3);return} // force field: blocks everything, drains the gauge
   if(KARNAK&&(G.armor>0||P.pow>0)){dmg*=G.armor>0?.3:.5;spark(P.x,1.3,P.z,6,'#40d8ff',4,.25)} // armour overcharge / Overdrive
   if(P.invis>0)setInvis(0);if(P.held)releaseGrab();
-  P.hp-=dmg*100/(HERO.hp||100);sfx('hurt');P.inv=40;const tank=(ARES||NECRO||BEAST)&&P.pow>0||KARNAK&&G.armor>0,kk=tank?0:5;P.kx=nx*kk;P.kz=nz*kk;flash(H,'#ff2222');G.shake=.25;if(src&&!src.boss)G.hs=Math.max(G.hs,4);spark(P.x,1.4,P.z,10,'#f55');
+  P.hp-=dmg*100/(HERO.hp||100)*(L.hurtK??1);sfx('hurt');P.inv=40;const tank=(ARES||NECRO||BEAST)&&P.pow>0||KARNAK&&G.armor>0,kk=tank?0:5;P.kx=nx*kk;P.kz=nz*kk;flash(H,'#ff2222');G.shake=.25;if(src&&!src.boss)G.hs=Math.max(G.hs,4);spark(P.x,1.4,P.z,10,'#f55');
   if(P.hp<=0){sfx('ko');P.state='dead';P.deadT=G.T;P.lives--;showLives();play(H,ANIM.dead,{once:true});msg(P.lives>0?'K.O.':'GAME OVER',P.lives>0?'Vies restantes : '+P.lives+' · J ou Entrée pour repartir':'Entrée pour recommencer le niveau')}else if(P.state!=='cast'&&!tank){P.state='hit';P.st=0;play(H,ANIM.hit,{once:true,speed:1.5})}}
 // special 1 (L): lightning from the sky on every robot around
 function revive(){pressedNow.attack=false;Object.assign(P,{hp:100,inv:120,state:'idle',st:0,kx:0,kz:0});flash(H,'#000000');play(H,ANIM.idle);msg('');sfx('power');glow.position.set(P.x,1.5,P.z);glow.intensity=40;spark(P.x,1,P.z,20,HC,6)}
@@ -947,7 +947,7 @@ function placeCam(){if(POV.on&&!G.cine)return placePov();const [tx,tz]=fromUW(G.
 function frame(now){acc+=Math.min(.1,(now-last)/1000);last=now;while(acc>=DT){step();acc-=DT}placeCam();outline.render(scene,view());requestAnimationFrame(frame)}
 // level: {ZONES, gates, WD? (half width of the walkable strip), spawn(x,z,kind), spawnBoss(x,z), bossAI(r), bossDown(r), BOSS_COL, update(t), bossName, bossColor:[label,bar]}
 // optional: camOff (world camera offset, e.g. a lower side view), music / bossMusic (see music()), intro cutscene (see startCine); hooks bossDmg(r) damage factor, onLightning(r), onStrike(reach,fx,fz), onKnock(r) -> true if it killed r
-function start(level){L=level;{const n={rue:1,metro:2,index:3,temple:4,enfers:5,olympe:6}[location.pathname.split('/').pop().replace('.html','')||'index'];if(n>+(store('mbLevel')||1))store('mbLevel',n)}music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
+function start(level){L=level;resize();{const n={rue:1,metro:2,index:3,temple:4,enfers:5,olympe:6}[location.pathname.split('/').pop().replace('.html','')||'index'];if(n>+(store('mbLevel')||1))store('mbLevel',n)}music(L.music);if(L.intro)startCine(L.intro);ZONES=L.ZONES;UB[0]=ZONES[0].u0+.6;UB[1]=ZONES[0].u1-.6;
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,view())},cam,L,POV}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
