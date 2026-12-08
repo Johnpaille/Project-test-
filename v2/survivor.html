@@ -39,6 +39,10 @@ import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
 const {DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,lb,glowM,play,P,H,robots,spark,bolt,fxMesh,hurtRobot,hurtPlayer,alive,keep,msg,pressed,held,G,start,spawnGang,GANG,HERO,HID,HEROES,store,sfx,bulk,aura,renderer,eshot,flash,
   kill,makeWerewolf,makeDeadeye,makeAres,makeCerberus,makeZeus}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
+sun.castShadow=false;renderer.setPixelRatio(1); // Survivor perf: no shadow pass (far camera), 1x pixels even on high-DPI screens
+{const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;bottom:4px;z-index:5;font:12px monospace;color:#9ab;pointer-events:none';document.body.appendChild(el);
+  let n=0,t0=performance.now();const tick=t=>{n++;if(t-t0>=1000){el.textContent=Math.round(n*1000/(t-t0))+' FPS · '+robots.length+' ennemis';n=0;t0=t}requestAnimationFrame(tick)};requestAnimationFrame(tick)}
+
 /* ---------- map: square plaza, crates and dumpsters to weave around ---------- */
 const M=60,VZ=10; // map half size (m), camera zoom
 scene.background.set('#1e2238');scene.fog.color.set('#1e2238');scene.fog.near=45;scene.fog.far=130;hemi.intensity=1.15;sun.intensity=1.9;
@@ -95,7 +99,45 @@ const SAI={
     if(r.state==='dash'){if(r.st<30)return true;if(r.st===30)play(r.ch,'Walking');r.x+=r.dx*14*DT;r.z+=r.dz*14*DT;if(!r.hit&&Math.hypot(P.x-r.x,P.z-r.z)<1.3){r.hit=1;hurtPlayer(r.dmg,r.dx,r.dz,r)}keep(r);if(r.st>68){r.state='walk';r.cd=rand(150,220)}return true}
     if(--r.lcd<=0&&d>3.5&&d<9&&P.state!=='dead'){Object.assign(r,{state:'dash',st:0,dx:dx/d,dz:dz/d,hit:0,lcd:rand(160,240)});r.face=Math.atan2(dx,dz);line(r.x,r.z,r.face,9,'#ffd040',.5,.25,.5);play(r.ch,'Idle');return true}return false}};
 SAI.gm=SAI.mg;
-const ROSTER=[[0,'v'],[40,'p'],[90,'bm'],[140,'sk'],[190,'mg'],[240,'b'],[290,'ar'],[340,'ol'],[400,'de'],[450,'ln'],[510,'hr'],[570,'gm'],[630,'se'],[700,'ho']],HEAVY={b:1,se:1,hr:1},MAXE=40; // [unlock second, kind]; shortcut: 40 alive max (hordes may push past it), raise after a perf check on a real frame rate
+const ROSTER=[[0,'v'],[40,'p'],[90,'bm'],[140,'sk'],[190,'mg'],[240,'b'],[290,'ar'],[340,'ol'],[400,'de'],[450,'ln'],[510,'hr'],[570,'gm'],[630,'se'],[700,'ho']],HEAVY={b:1,se:1,hr:1},MAXE=60; // [unlock second, kind]; shortcut: 60 alive max (hordes may push past it), raise after a perf check on a real frame rate
+/* ---------- light minions: regular enemies are boxy dolls drawn in batches (InstancedMesh, one body mesh per kind + shared legs and arms)
+   instead of 3-4 skinned meshes and a hidden driver rig each. Elites and bosses keep the full models. ---------- */
+const LITE={};
+function dollGeo(parts){ // [[geometry, colour]] -> one geometry; vertex colours at half strength so a x2 material colour leaves room to flash brighter
+  const pp=[],nn=[],cc=[],c=new THREE.Color();
+  for(const [g0,col] of parts){const g=g0.index?g0.toNonIndexed():g0,p=g.attributes.position,n=g.attributes.normal;c.set(col).multiplyScalar(.5);
+    for(let i=0;i<p.count;i++){pp.push(p.getX(i),p.getY(i),p.getZ(i));nn.push(n.getX(i),n.getY(i),n.getZ(i));cc.push(c.r,c.g,c.b)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nn,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));return g}
+const bx=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z),cn=(r,h,x,y,z,rx=0)=>new THREE.ConeGeometry(r,h,6).rotateX(rx).translate(x,y,z),ball=(r,x,y,z)=>new THREE.SphereGeometry(r,8,6).translate(x,y,z);
+function batch(geo,cap){const m=new THREE.MeshToonMaterial({color:'#ffffff',vertexColors:true});m.color.setScalar(2);m.userData.outlineParameters={visible:false};
+  const I=new THREE.InstancedMesh(geo,m,cap);I.setColorAt(0,new THREE.Color(1,1,1));I.count=0;I.frustumCulled=false;scene.add(I);return I}
+const LEGS=batch(dollGeo([[bx(.17,.72,.19,0,-.36,0),'#fff'],[bx(.19,.16,.25,0,-.8,.03),'#777']]),900), // hip pivot at the origin; the boot is a darker shade of the pants
+  ARMS=batch(dollGeo([[bx(.13,.5,.14,0,-.25,0),'#fff'],[bx(.12,.13,.13,0,-.56,0),'#ddd']]),900);
+const DECOR={ // kind-specific pieces, in the same 1.85 m doll space
+  mg:L=>[[cn(.24,.55,0,2.08,0),'#3a0a4a'],[ball(.12,.34,.85,.25),'#ff7a30']],gm:L=>[[cn(.26,.6,0,2.1,0),'#0a2a5a'],[ball(.13,.34,.85,.25),'#8ae0ff']],
+  ho:L=>[...helm(),spearG()],ln:L=>[...helm(),spearG()],ol:L=>[...helm(),spearG(),[new THREE.CylinderGeometry(.34,.34,.06,14).rotateZ(Math.PI/2).translate(-.38,1.15,.05),'#e0b030']],
+  bm:L=>[[ball(.18,0,1.22,.16),'#ff4020']],ar:L=>[[bx(.08,.1,.55,.32,1.02,.3),'#222']],de:L=>[[cn(.05,.18,-.1,1.9,.03),'#2a0a0a'],[cn(.05,.18,.1,1.9,.03),'#2a0a0a']],
+  hr:L=>[...[-.08,0,.08,-.04,.04].map((x,i)=>[ball(.03,x,1.7+(i>2?.06:0),.145),'#ffe040']),...[0,1,2,3].map(i=>[cn(.07,.6,(i-1.5)*.13,1.35,-.22,-2.3),'#2a0a2a'])]};
+const helm=()=>[[bx(.31,.13,.31,0,1.85,0),'#d8a830'],[bx(.05,.16,.34,0,1.98,0),'#c01818']],spearG=()=>[new THREE.CylinderGeometry(.025,.025,1.9,6).translate(.4,1.05,.18),'#8a6a3a'];
+function liteKind(k){const K=GANG[k],L=K.look(),skin=L.skin||'#e0b088',parts=[[bx(.46,.62,.27,0,1.2,0),L.jacket],[bx(.22,.5,.02,0,1.2,.14),L.tee],[bx(.47,.08,.28,0,.92,0),L.pants],
+    [bx(.28,.3,.28,0,1.68,0),skin],[bx(.05,.04,.01,-.07,1.7,.145),'#111'],[bx(.05,.04,.01,.07,1.7,.145),'#111']];
+  if(L.hair&&!/ho|ln|ol/.test(k))parts.push([bx(.3,.08,.3,0,1.85,-.01),L.hair],[bx(.3,.2,.05,0,1.74,-.14),L.hair]);
+  if(L.mohawk)parts.push([bx(.06,.16,.26,0,1.92,0),L.mohawk]);parts.push(...(DECOR[k]?.(L)||[]));
+  const s=(K.h||1.85)/1.85;return LITE[k]={body:batch(dollGeo(parts),200),s,sx:s*(K.bulk?K.bulk*.85:1),pants:new THREE.Color(L.pants),jacket:new THREE.Color(L.jacket),n:0}}
+function spawnLite(x,z,k){const K=GANG[k];if(!LITE[k])liteKind(k);const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);
+  const ch={root,mats:[{emissive:new THREE.Color(0)}],acts:{},cur:null,lite:k,ph:rand(0,6),mixer:{update(){}},bone:()=>root}; // engine-compatible shell: play() finds no clips, flash() tints the fake material
+  const r={ch,x,z,face:0,hp:K.hp,state:'walk',st:0,cd:rand(40,90),kx:0,kz:0,spd:K.spd,dmg:K.dmg,heavy:K.heavy,gun:K.gun};robots.push(r);return r}
+const _m=new THREE.Matrix4(),_l=new THREE.Matrix4(),_t=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_s=new THREE.Vector3(),_w=new THREE.Color(),_c=new THREE.Color();
+function drawLite(){for(const k in LITE)LITE[k].n=0;let nl=0;
+  for(const r of robots){const ch=r.ch;if(!ch.lite||!ch.root.parent)continue;const D=LITE[ch.lite],o=ch.root.position,dead=r.state==='dead';
+    const mv=!dead&&Math.hypot(r.x-(ch.px??r.x),r.z-(ch.pz??r.z))>.004;ch.px=r.x;ch.pz=r.z;if(mv&&!(G.stop>0))ch.ph+=.3*(r.spd||2.4)/2.4*(G.slow>0?.5:1);
+    _e.set(dead?-Math.min(1,r.st/14)*1.5:r.state==='hit'?-.3:0,r.face,0,'YXZ');_q.setFromEuler(_e);_s.set(D.sx,D.s,D.sx);if(r.state==='boom')_s.multiplyScalar(1+.12*Math.sin(r.st*.8)); // falls back on death, swells before blowing up
+    _m.compose(o,_q,_s);const em=ch.mats[0].emissive;_w.setRGB(1+em.r*1.5,1+em.g*1.5,1+em.b*1.5);D.body.setMatrixAt(D.n,_m);D.body.setColorAt(D.n++,_w);
+    const sw=mv?Math.sin(ch.ph)*.7:0,atk=r.state==='punch'||r.state==='shoot'||r.state==='cast'||r.state==='dash'&&r.st>=30?-1.4:null;
+    for(const sd of [-1,1]){if(nl>=900)break;
+      _l.makeRotationX(sw*sd).setPosition(.11*sd,.9,0);LEGS.setMatrixAt(nl,_t.multiplyMatrices(_m,_l));LEGS.setColorAt(nl,_c.copy(D.pants).multiply(_w));
+      _l.makeRotationX(atk??-sw*sd*.8).setPosition(.3*sd,1.47,0);ARMS.setMatrixAt(nl,_t.multiplyMatrices(_m,_l));ARMS.setColorAt(nl++,_c.copy(D.jacket).multiply(_w))}}
+  for(const I of [LEGS,ARMS,...Object.values(LITE).map(D=>(D.body.count=D.n,D.body))]){if(I===LEGS||I===ARMS)I.count=nl;I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true}}
 const view=()=>{const a=innerWidth/innerHeight,v=VZ*Math.max(1,.9/a);return [v*a,v/.5076]}; // half width / half depth of the ground on screen (.5076 = sin of the camera pitch)
 function edgePos(){const [w0,d0]=view(),hw=w0+2,hd=d0+2,[pu,pw]=toUW(P.x,P.z); // just outside the screen
   for(let k=0;k<8;k++){const L1=2*hw,L2=2*hd,s=rand(0,2*(L1+L2));let u,w;
@@ -105,7 +147,7 @@ function edgePos(){const [w0,d0]=view(),hw=w0+2,hd=d0+2,[pu,pw]=toUW(P.x,P.z); /
 const plain=r=>r.ch.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.userData.outlineParameters={visible:false}}}); // ink outline + shadow on the hero, elites and bosses only: measured ~1 ms per inked enemy on this PC
 function goldRing(r){const g=new THREE.Mesh(new THREE.RingGeometry(.9,1.15,32),glowM('#ffc030'));g.rotation.x=-Math.PI/2;g.position.y=.05;r.ch.root.add(g)}
 function spawnEnemy(elite,at,kind){const t=T/60,ks=ROSTER.filter(([s])=>t>=s).map(([,k])=>k);let k=kind||(Math.random()<.7?pick(ks.slice(-5)):pick(ks));if(!kind&&HEAVY[k]&&Math.random()<.5)k=pick(ks.slice(-5));
-  if(elite)k=pick(ks.filter(k=>!GANG[k].gun&&k!=='bm'&&k!=='cr').slice(-4));const r=spawnGang(...(at||edgePos()),k);r.kind=k;r.ai=SAI[k];r.lcd=rand(60,200);r.fan=k==='gm';
+  if(elite)k=pick(ks.filter(k=>!GANG[k].gun&&k!=='bm'&&k!=='cr').slice(-4));const [sx,sz]=at||edgePos(),r=elite?spawnGang(sx,sz,k):spawnLite(sx,sz,k);r.kind=k;r.ai=SAI[k];r.lcd=rand(60,200);r.fan=k==='gm';
   r.hp*=.5*(1+t/140);r.dmg=(r.dmg||8)*.6*(1+t/500); // tougher with time: past the 40-enemy cap, difficulty comes from sturdier foes
   if(elite){r.hp*=7;r.elite=1;r.dmg*=1.5;r.ch.root.scale.multiplyScalar(1.3);goldRing(r)}else plain(r);
   keep(r);return r}
@@ -459,8 +501,8 @@ function player(){if(ui||mapOpen){G.stop=Math.max(G.stop,2);if(ui)uiInput();else
 
 /* ---------- waves, drops, pickups, relics ---------- */
 function raise(r){const w=weapons.find(w=>w.id==='releve'||w.id==='armee');if(!w)return;const evo=w.id==='armee',ch=evo?.35:.08+.04*w.lvl,max=evo?10:3+w.lvl;
-  if(Math.random()>ch||robots.filter(o=>o.ally>0&&o.zb).length>=max)return;const z=spawnGang(r.x,r.z,'zb');Object.assign(z,{ally:evo?Infinity:Math.round(900*S.dur),zb:1,dmg:12+(evo?6:w.lvl*2)});plain(z);spark(r.x,1,r.z,10,'#7cff6a',4,.5)}
-function update(){hud();if(!started||ended||ui||mapOpen)return;
+  if(Math.random()>ch||robots.filter(o=>o.ally>0&&o.zb).length>=max)return;const z=spawnLite(r.x,r.z,'zb');Object.assign(z,{ally:evo?Infinity:Math.round(900*S.dur),zb:1,dmg:12+(evo?6:w.lvl*2)});plain(z);spark(r.x,1,r.z,10,'#7cff6a',4,.5)}
+function update(){hud();drawLite();if(!started||ended||ui||mapOpen)return;
   if(P.state==='dead'){if(relics.phenix===1){relics.phenix=2;Object.assign(P,{hp:60,state:'idle',inv:150,lives:1});play(H,'Idle_Loop');msg('PLUME DE PHÉNIX','Tu renais de tes cendres');G.msgT=120;spark(P.x,1.4,P.z,40,'#ff8a2a',8,.7);sfx('power');return}end(false);return}
   if(pend>0)return levelUp();
   const ts=T/60,boss=robots.some(r=>r.boss&&alive(r));
