@@ -477,7 +477,7 @@ const RIGHT=new THREE.Vector3(1,0,-1).normalize(),UP=new THREE.Vector3(-1,0,-1).
 
 /* ---------- combat (ported from V1, distances in metres) ---------- */
 const COMBO=[{len:16,hit:6,reach:1.9,dmg:9,kb:2},{len:16,hit:6,reach:1.9,dmg:10,kb:2},{len:26,hit:9,reach:2.3,dmg:18,kb:9}];
-const CH_MIN=20,CH_FULL=60,POW_COST=25,alive=r=>r.hp>0&&!(r.ally>0);
+const CH_MIN=20,CH_FULL=60,POW_COST=30,alive=r=>r.hp>0&&!(r.ally>0);
 function hitRobots(reach,dmg,kb,arc=.9){dmg*=HERO.atk||1;const fx_=Math.sin(P.face),fz=Math.cos(P.face);let n=0;
   for(const r of robots){if(!alive(r)||P.hits.has(r))continue;const dx=r.x-P.x,dz=r.z-P.z,d=Math.hypot(dx,dz);
     if(d<reach&&(d<.6||(dx*fx_+dz*fz)/d>arc*.5)){P.hits.add(r);hurtRobot(r,dmg,dx/d||fx_,dz/d||fz,kb);n++}}L.onStrike?.(reach,fx_,fz);return n}
@@ -543,8 +543,8 @@ function shot(dmg,pierce,kb){const h=H.muzzle.getWorldPosition(V3()),fx_=Math.si
 function shieldCharge(){if(P.en<30)return;P.en-=30;P.state='rush';P.st=0;P.hits.clear();play(H,ANIM.dash);sfx('swing');P.inv=Math.max(P.inv,16)}
 function throwSword(){if(P.en<35||G.boomer)return;P.en-=35;const m=new THREE.Mesh(new THREE.BoxGeometry(.17,.05,1.7),glowM('#ff6a20'));m.position.set(P.x,1.3,P.z);scene.add(m);
   G.boomer={m,vx:Math.sin(P.face)*16,vz:Math.cos(P.face)*16,t:0,hits:new Set()};P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6});sfx('swing')}
-function raiseAegis(){if(P.en<50||G.aegis>0)return;P.en-=50;G.aegis=AEGIS_T;sfx('power');glow.position.set(P.x,1.5,P.z);glow.intensity=35}
-function warCry(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.2});sfx('power');G.shake=.45;glow.position.set(P.x,2,P.z);glow.intensity=40;
+function raiseAegis(){if(P.en<30||G.aegis>0)return;P.en-=30;G.aegis=AEGIS_T;sfx('power');glow.position.set(P.x,1.5,P.z);glow.intensity=35}
+function warCry(){if(P.en<30)return;P.en-=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.2});sfx('power');G.shake=.45;glow.position.set(P.x,2,P.z);glow.intensity=40;
   for(let i=0;i<20;i++){const a=i/20*6.28;spark(P.x+Math.sin(a)*2,1.2,P.z+Math.cos(a)*2,2,'#ff3a1a',6,.4)}
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<7){r.weakT=G.T+300;if(!r.boss)r.stun=Math.max(r.stun||0,90)}} // fear: nearby enemies freeze 1.5 s and take +50% for 5 s
 function warLeap(dir){if(KARNAK){sfx('power');spark(P.x,.2,P.z,16,'#ffa040',5,.35)}jump(dir.lengthSq()?dir:V3().set(Math.sin(P.face),0,Math.cos(P.face)),4.5);P.vy=13;P.slam=1;P.inv=Math.max(P.inv,20)}
@@ -572,7 +572,7 @@ function spiritCurse(){const S=spirit,sp=S.root.position,st=P.st;if(!S.root.visi
 function raise(){const c=robots.filter(r=>r.state==='dead'&&!r.boss&&r.st<140&&Math.hypot(r.x-P.x,r.z-P.z)<10).slice(0,2);
   for(const r of c){Object.assign(r,{hp:30,state:'walk',st:0,ally:600,undead:1,stun:0,blow:null});r.ch.root.position.y=0;play(r.ch,'Idle');unflash(r);bolt(P.x,1.6,P.z,r.x,1.2,r.z,'#7cff6a',.3);spark(r.x,.3,r.z,20,'#7cff6a',4,.6)}
   return c.length}
-function hex(){if(P.en<50)return;if(P.pow>0)return warCry();P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.2});sfx('power');G.shake=.25; // curse: enemies around slowed 0.75 s and take +50% for 5 s
+function hex(){if(P.en<30)return;if(P.pow>0)return warCry();P.en-=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.2});sfx('power');G.shake=.25; // curse: enemies around slowed 0.75 s and take +50% for 5 s
   for(let i=0;i<20;i++){const a=i/20*6.28;spark(P.x+Math.sin(a)*3,.3,P.z+Math.cos(a)*3,2,'#7cff6a',3,.5)}
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<7){r.weakT=G.T+300;spark(r.x,1.6,r.z,5,'#7cff6a',2,.4);if(!r.boss)r.stun=Math.max(r.stun||0,45)}}
 function spear(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(24);const p=proj[proj.length-1];p.m.material=glowM('#9ad8ff');p.m.scale.set(1.1,1.1,6);p.vx*=1.3;p.vz*=1.3}
@@ -582,7 +582,7 @@ function flask(){if(P.en<30)return;P.en-=30;P.state='cast';P.st=0;play(H,ANIM.ca
   pools.push({x,z,col,dmg,stun,t:180});fxMesh(new THREE.CircleGeometry(2,24).rotateX(-Math.PI/2),col,[x,.04,z],3,V3(),.5)}
 function astralStrike(){const o=ghosts.reduce((a,b)=>b.t>a.t?b:a),g=o.g;o.t=0;o.hits=new Set();o.vx=Math.sin(P.face)*15;o.vz=Math.cos(P.face)*15;
   g.root.visible=true;g.root.position.set(P.x,0,P.z);g.root.rotation.y=P.face;play(g,ANIM.atk[P.combo],{once:true,fade:.05});sfx('zap')}
-function potion(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});
+function potion(){if(P.en<30)return;P.en-=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});
   if(P.hp<60){P.hp=Math.min(100,P.hp+30);sfx('power');spark(P.x,1.4,P.z,16,'#7cff6a',3,.5);return} // hurt: drinks a healing potion
   sfx('swing');shootZap(10);const p=proj[proj.length-1];p.m.material=glowM('#c86aff');p.m.scale.set(2,2,2);p.vx*=.6;p.vz*=.6;p.life=50;p.boom=1}
 function pounce(){if(P.en<25)return;P.en-=25;const t=nearestRobot(P.x,P.z,10),d=t?V3().set(t.x-P.x,0,t.z-P.z).normalize():V3().set(Math.sin(P.face),0,Math.cos(P.face));P.face=Math.atan2(d.x,d.z);warLeap(d)}
@@ -591,10 +591,10 @@ const COPY=[fireball,blitzDash,javelin,missiles,spear,curseBolt,shieldCharge,thr
 function copyPower(){const e=P.en;pick(COPY)();if(P.pow>0&&P.en<e){P.en=e;pick(COPY)()}}
 function copySpecial(){HERO.sp=pick(['','fire','blitz','laser','armor','astral']);special();HERO.sp='copy'}
 function absorb(){if(P.abs>G.T)return;P.abs=G.T+300;sfx('power');for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<6){bolt(r.x,1.4,r.z,P.x,1.4,P.z,'#9a8cff',.25,1);P.en=Math.min(100,P.en+15);if(!r.boss)r.stun=Math.max(r.stun||0,30)}} // drains divine sparks, 5 s cooldown
-function armorUp(){if(P.en<50||G.armor>0)return;P.en-=50;G.armor=ARMOR_T;sfx('power');G.shake=.2;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
+function armorUp(){if(P.en<30||G.armor>0)return;P.en-=30;G.armor=ARMOR_T;sfx('power');G.shake=.2;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
 function heavyShot(){if(P.en<25)return;P.en-=25;shot(34,false,10);P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6})}
 // G for Deadeye: smoke grenade 5 m ahead, enemies inside are blinded (stunned) for 5 s, bosses ignore it
-function smoke(){if(P.en<50||G.smoke)return;P.en-=50;G.smoke={x:P.x+Math.sin(P.face)*5,z:P.z+Math.cos(P.face)*5,t:300};sfx('heavy');G.shake=.15}
+function smoke(){if(P.en<30||G.smoke)return;P.en-=30;G.smoke={x:P.x+Math.sin(P.face)*5,z:P.z+Math.cos(P.face)*5,t:300};sfx('heavy');G.shake=.15}
 function javelin(){if(P.en<30)return;P.en-=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(26);
   const p=proj[proj.length-1];p.m.material=glowM('#ffe060');p.m.scale.set(1.3,1.3,6);p.vx*=1.2;p.vz*=1.2;p.life=60;p.boom=1}
 function fireball(){if(P.en<20)return;P.en-=20;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('power');shootZap(22);
@@ -641,8 +641,8 @@ function chainLightning(f){const fx_=Math.sin(P.face),fz=Math.cos(P.face),hand=H
   let p0=hand;for(const r of chain){const p1=new THREE.Vector3(r.x,1.4,r.z);strike(p0.x,p0.y,p0.z,p1.x,p1.y,p1.z,HC,.3);p0=p1;hurtRobot(r,14*f,0,0,1,'c');if(r.hp>0)r.stun=110*f|0}}
 // G: invisibility (¼ gauge), robots lose track; the next strike does double damage
 function setInvis(on){P.invis=on?180:0;H.root.traverse(o=>{if(o.isMesh){const m=o.material;m.transparent=!!on;m.opacity=on?.3:1;m.userData.outlineParameters={visible:!on}}})}
-function speedUp(){if(P.en<50||G.slow>0)return;P.en-=50;G.slow=SLOW_T;sfx('power');G.shake=.2;glow.position.set(P.x,2,P.z);glow.intensity=30;renderer.domElement.style.filter='saturate(.55) contrast(1.15)'}
-function timeStop(){if(P.en<50||G.stop>0)return;P.en-=50;G.stop=TSTOP;sfx('power');G.shake=.3;glow.position.set(P.x,2,P.z);glow.intensity=40;renderer.domElement.style.filter='grayscale(.85) contrast(1.1)'}
+function speedUp(){if(P.en<30||G.slow>0)return;P.en-=30;G.slow=SLOW_T;sfx('power');G.shake=.2;glow.position.set(P.x,2,P.z);glow.intensity=30;renderer.domElement.style.filter='saturate(.55) contrast(1.15)'}
+function timeStop(){if(P.en<30||G.stop>0)return;P.en-=30;G.stop=TSTOP;sfx('power');G.shake=.3;glow.position.set(P.x,2,P.z);glow.intensity=40;renderer.domElement.style.filter='grayscale(.85) contrast(1.1)'}
 function power(){if(P.en<POW_COST)return;P.en-=POW_COST;setInvis(1);glow.position.set(P.x,1.5,P.z);glow.intensity=20}
 function sidestep(dir){const fx_=dir.lengthSq()?dir.x:Math.sin(P.face),fz=dir.lengthSq()?dir.z:Math.cos(P.face),x0=P.x,z0=P.z;const d=BLITZ?4.5:3.5;P.x+=fx_*d;P.z+=fz*d;keep(P);if(BLITZ)trail(x0,z0,P.x,P.z);else{const c=REBELS?HC:'#9a8a7a';spark(x0,.3,z0,8,c,3,.3);spark(P.x,.3,P.z,6,c,3,.3);sfx('swing')}P.inv=Math.max(P.inv,15);P.state='idle';P.st=0}
 function teleport(dir){if(BLITZ||SNIPER||NECRO||AETOS)return sidestep(dir);if(ARES||KARNAK||BEAST)return warLeap(dir);const fx_=dir.lengthSq()?dir.x:Math.sin(P.face),fz=dir.lengthSq()?dir.z:Math.cos(P.face);let best=null,bd=12;
