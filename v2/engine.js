@@ -298,18 +298,18 @@ function makeCerberus(cols){const root=new THREE.Group(),mats=[],m=c=>{const t=t
   let p=new THREE.Vector3(0,1.9,-1.6);for(let i=0;i<6;i++){const r=.2-i*.025;add(new THREE.SphereGeometry(r,8,6),i%2?'#3a5a2a':'#2a4a22',p.x,p.y,p.z);p.add(V3().set(0,.16-i*.045,-.26))} // snake tail
   add(new THREE.BoxGeometry(.2,.13,.3),'#3a5a2a',p.x,p.y,p.z+.1);for(const s of [-1,1])add(new THREE.BoxGeometry(.04,.03,.03),glowM('#9aff40'),p.x+s*.07,p.y+.05,p.z+.25);
   scene.add(root);return {root,mats,acts:{},mixer:{update(){}},heads,legs}}
-/* ---------- playable hero, picked in the menu (localStorage mbHero): look, effect colour, L special, power-up form. lock = progress needed (mbLevel) ---------- */
+/* ---------- playable hero, picked in the menu (localStorage mbHero): look, effect colour, L special, power-up form. lock = progress needed (mbLevel); hp toughness (100 = normal); atk melee damage, spd move speed, en energy gain: multipliers, default 1 ---------- */
 const HEROES={thunder:{name:'THUNDERSTRUCK',col:CYAN,fx:'#bff8ff',form:'⚡ POWER-UP'},
-  hawkees:{name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'burn',hp:92,look:{jacket:'#b4b8be',tee:'#2a2a30',pants:'#4a4030',boots:'#2a1a10',hair:'#141010',hairStyle:'buzzed+long',skin:'#c8946a'}},
-  phantom:{name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'» HYPERVITESSE',sp:'blitz',perk:'speed',atk:1.1,hp:92,look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#111111',hairStyle:'buzzed',skin:'#fff0ea',skinK:1.3}},
-  deadeye:{name:'DEADEYE',col:'#ff3030',fx:'#ff6a6a',form:'◎ ŒIL DE LYNX',sp:'laser',perk:'zap',look:DEADEYE,lock:3},
-  ares:{name:'ARÈS',col:'#ff6a20',fx:'#ffa040',form:'⚔ FUREUR',sp:'spin',perk:'dmg',atk:1.1,look:{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'},blade:'#ff8a2a',lock:5},
-  zeus:{name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ OLYMPIEN',look:ZEUS_LOOK,lock:7,h:2.4,hp:110},
-  beast:{name:'THE BEAST',col:'#ff6a50',fx:'#ffb090',form:'🐺 LOUP-GAROU',sp:'beast',perk:'dmg',atk:1.1,hp:110,look:{jacket:'#b07a58',tee:'#b07a58',skin:'#b07a58',pants:'#3a3f52',boots:'#1e1a18',hair:'#1a1412'},lock:2,h:2.35},
-  indigo:{name:'INDIGO',col:'#9a8cff',fx:'#c8beff',form:'✦ SURCHARGE',sp:'copy',look:{jacket:'#8a7cff',tee:'#6a5cff',skin:'#b0a4ff',pants:'#6a5cff',boots:'#4a3cc8',gloves:'#8a7cff'},lock:4},
-  karnak:{name:'KARNAK',col:'#ffa020',fx:'#ffc860',form:'▣ OVERDRIVE',sp:'armor',perk:'armor',atk:1.1,hp:110,look:{jacket:'#2e3846',tee:'#3a4656',pants:'#2e3846',boots:'#1e242c',gloves:'#2e3846',skin:'#e08a2a'},lock:6},
-  necrosis:{name:'NECROSIS',col:'#7cff6a',fx:'#b0ff9a',form:'☣ HYDE',sp:'hex',perk:'dmg',look:{jacket:'#1a1a1e',tee:'#3a1a3a',pants:'#1a1a1e',boots:'#0e0e10',hair:'#d8d8d0',skin:'#d8cfc0'},lock:6},
-  aetos:{name:'AETOS',col:'#6ab8ff',fx:'#bfe4ff',form:'✧ FORME ASTRALE',sp:'astral',perk:'heal',atk:.6,hp:92,look:{jacket:'#2a3a6a',tee:'#e8e2d0',pants:'#2a3a6a',boots:'#5a4630',hair:'#5a3a22',hairStyle:'long',skin:'#c8946a'},lock:6}};
+  hawkees:{spd:1.1,en:1,name:'HAWKEES',col:'#ff8a2a',fx:'#ffb347',form:'🔥 PHÉNIX',sp:'fire',perk:'burn',hp:92,look:{jacket:'#b4b8be',tee:'#2a2a30',pants:'#4a4030',boots:'#2a1a10',hair:'#141010',hairStyle:'buzzed+long',skin:'#c8946a'}},
+  phantom:{spd:1.15,en:0.9,name:'PHANTOM',col:'#b48cff',fx:'#d8c4ff',form:'» HYPERVITESSE',sp:'blitz',perk:'speed',atk:1.1,hp:92,look:{jacket:'#2a2238',tee:'#3a2a58',pants:'#2a2238',boots:'#111111',hair:'#111111',hairStyle:'buzzed',skin:'#fff0ea',skinK:1.3}},
+  deadeye:{spd:0.95,en:1.2,name:'DEADEYE',col:'#ff3030',fx:'#ff6a6a',form:'◎ ŒIL DE LYNX',sp:'laser',perk:'zap',look:DEADEYE,lock:3},
+  ares:{spd:1,en:0.9,name:'ARÈS',col:'#ff6a20',fx:'#ffa040',form:'⚔ FUREUR',sp:'spin',perk:'dmg',atk:1.1,look:{jacket:'#c99a20',tee:'#c99a20',skin:'#a0522d',pants:'#811111',boots:'#5a3a1a',hair:'#c99a20'},blade:'#ff8a2a',lock:5},
+  zeus:{spd:0.95,en:1.25,name:'ZEUS',col:'#fff7b0',fx:'#fff7b0',form:'⚡ OLYMPIEN',look:ZEUS_LOOK,lock:7,h:2.4,hp:110},
+  beast:{spd:1.05,en:0.8,name:'THE BEAST',col:'#ff6a50',fx:'#ffb090',form:'🐺 LOUP-GAROU',sp:'beast',perk:'dmg',atk:1.1,hp:110,look:{jacket:'#b07a58',tee:'#b07a58',skin:'#b07a58',pants:'#3a3f52',boots:'#1e1a18',hair:'#1a1412'},lock:2,h:2.35},
+  indigo:{spd:1,en:1.3,name:'INDIGO',col:'#9a8cff',fx:'#c8beff',form:'✦ SURCHARGE',sp:'copy',look:{jacket:'#8a7cff',tee:'#6a5cff',skin:'#b0a4ff',pants:'#6a5cff',boots:'#4a3cc8',gloves:'#8a7cff'},lock:4},
+  karnak:{spd:0.85,en:1,name:'KARNAK',col:'#ffa020',fx:'#ffc860',form:'▣ OVERDRIVE',sp:'armor',perk:'armor',atk:1.1,hp:110,look:{jacket:'#2e3846',tee:'#3a4656',pants:'#2e3846',boots:'#1e242c',gloves:'#2e3846',skin:'#e08a2a'},lock:6},
+  necrosis:{spd:0.95,en:1.15,name:'NECROSIS',col:'#7cff6a',fx:'#b0ff9a',form:'☣ HYDE',sp:'hex',perk:'dmg',look:{jacket:'#1a1a1e',tee:'#3a1a3a',pants:'#1a1a1e',boots:'#0e0e10',hair:'#d8d8d0',skin:'#d8cfc0'},lock:6},
+  aetos:{spd:1,en:1.3,name:'AETOS',col:'#6ab8ff',fx:'#bfe4ff',form:'✧ FORME ASTRALE',sp:'astral',perk:'heal',atk:.6,hp:92,look:{jacket:'#2a3a6a',tee:'#e8e2d0',pants:'#2a3a6a',boots:'#5a4630',hair:'#5a3a22',hairStyle:'long',skin:'#c8946a'},lock:6}};
 // gear of the 3 rebels (campaign heroes who join after the Underworld), shared by the game and the gallery
 function heroGear(R,id){const st=toon('#3a4656',{emissive:'#0c1018'}),dk=toon('#1e242c');
   if(id==='karnak'){bulk(R,1.2);const fur=toon('#e08a2a'),wh=toon('#f4eee0'),blk=toon('#151515'),cy=glowM('#40d8ff');  // tiger-man in tech armour
@@ -484,7 +484,7 @@ function hitRobots(reach,dmg,kb,arc=.9){dmg*=HERO.atk||1;const fx_=Math.sin(P.fa
 const unflash=r=>flash(r.ch,r.boss?L.BOSS_COL[r.state]||r.base||'#000000':r.ally>0&&!r.pris?(r.undead?'#2a5a1a':'#5a1f8a'):'#000000'); // mind-controlled robots keep a violet tint, Indigo glows his telegraph
 // src: 'p' player strike, 'c' player lightning (no link bolt), 'x' side damage (perks, allies): no gauge, no invisibility bonus
 function hurtRobot(r,dmg,nx,nz,kb,src='p'){if(r.hp<=0)return;if(src==='c')L.onLightning?.(r);
-  if(src!=='x'&&src!=='b'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=HERO.perk==='dmg'?2:1.5;kb*=1.3;chainPerk(r,dmg);if(BLITZ&&src==='p')P.echo={r,dmg:dmg*.5,t:6}}P.en=Math.min(100,P.en+6)}
+  if(src!=='x'&&src!=='b'){if(P.invis>0){dmg*=2;setInvis(0)}if(P.pow>0){dmg*=HERO.perk==='dmg'?2:1.5;kb*=1.3;chainPerk(r,dmg);if(BLITZ&&src==='p')P.echo={r,dmg:dmg*.5,t:6}}P.en=Math.min(100,P.en+6*(HERO.en||1))}
   if(src==='p'){strike(P.x,1.5,P.z,r.x,1.4,r.z,HC);if(KARNAK)dmg*=1.25;if(NECRO&&P.pow>0)P.hp=Math.min(100,P.hp+2)} // armoured fists
   if(r.weakT>G.T)dmg*=1.5;if(r.boss&&L.bossDmg)dmg*=L.bossDmg(r);r.hp-=dmg;if(kb>=1)sfx(kb>6||r.boss?'heavy':'hit');if(dmg>=.5)dmgNum(r.x,(r.boss?3:2.3),r.z,Math.round(dmg),kb>6||dmg>=20?'#ffd23a':'#ffffff');flash(r.ch,'#ffffff');r.fl=6;const big=kb>6||r.boss;spark(r.x,1.4,r.z,big?16:9,big?'#fff3a0':HC,big?8:6);glow.position.set(r.x,2,r.z);glow.intensity=big?35:20;G.shake=Math.max(G.shake,big?.3:.15);if(!r.boss)G.hs=Math.max(G.hs,big?6:kb>1?3:0); // shortcut: no hitstop on bosses (felt heavy), retune per boss later
   if(r.hp<=0){if(!r.boss)G.hs=10;G.shake=.4}
@@ -686,7 +686,7 @@ function updatePlayer(){G.T++;
   const dx=(held('right')?1:0)-(held('left')?1:0),dz=(held('down')?1:0)-(held('up')?1:0);
   let dir;if(POV.on&&!G.cine){if(!dx&&!dz)POV.latch=null;else if(POV.latch===null)POV.latch=POV.yaw;const y=POV.latch??POV.yaw,f=V3().set(Math.sin(y),0,Math.cos(y));dir=V3().set(-f.z,0,f.x).multiplyScalar(dx).addScaledVector(f,-dz)}
   else dir=new THREE.Vector3().addScaledVector(RIGHT,dx).addScaledVector(UP,-dz);if(dir.lengthSq())dir.normalize();
-  const spd=P.pow>0?(HERO.perk==='speed'?8.5:7.2):6,face=()=>{if(dir.lengthSq())P.face=Math.atan2(dir.x,dir.z)};
+  const spd=(P.pow>0?(HERO.perk==='speed'?8.5:7.2):6)*(HERO.spd||1),face=()=>{if(dir.lengthSq())P.face=Math.atan2(dir.x,dir.z)};
   P.st++;if(P.grabCd>0)P.grabCd--;if(P.y===0)P.fuel=FLY_T;if(P.invis>0&&--P.invis===0)setInvis(0);
   if(P.kx){P.x+=P.kx*DT;P.z+=P.kz*DT;P.kx*=.85;P.kz*=.85;if(Math.abs(P.kx)+Math.abs(P.kz)<.05)P.kx=P.kz=0}
   if(P.y>0||P.vy){P.vy-=30*DT;P.x+=P.jvx*DT;P.z+=P.jvz*DT;P.y=Math.max(0,P.y+P.vy*DT);if(P.y===0&&P.vy<0){P.vy=0;P.jvx=P.jvz=0;if(P.state==='jump')P.state='idle';if(P.slam){P.slam=0;slam()}}}
@@ -783,7 +783,7 @@ function updatePlayer(){G.T++;
   else if(S==='cast'&&P.st>30)P.state=beamOn?'beam':'idle';
   else if(S==='hit'&&P.st>18)P.state='idle';
   if(P.state!=='beam'){beamCore.visible=false;sight.visible=false;if(twin?.root.visible){twin.root.visible=false;spark(twin.root.position.x,1.4,twin.root.position.z,10,HC,4,.3)}if(spirit?.root.visible){spirit.root.visible=false;spark(spirit.root.position.x,1.4,spirit.root.position.z,10,'#a8ffb0',4,.3)}}
-  keep(P);if(P.state!=='beam')P.en=Math.min(100,P.en+3*DT); // slow passive refill of the blue gauge (not while beaming)
+  keep(P);if(P.state!=='beam')P.en=Math.min(100,P.en+3*DT*(HERO.en||1)); // slow passive refill of the blue gauge (not while beaming)
   if(P.echo&&--P.echo.t<=0){const e=P.echo;P.echo=null;if(alive(e.r)){slash(e.r.x,1.3,e.r.z);hurtRobot(e.r,e.dmg,0,0,1,'x')}}
   if(BLITZ&&G.slow>0&&G.T%2===0)aura();
   for(const o of ghosts)if(o.t<30){const g=o.g,p=g.root.position;o.t++;p.x+=o.vx*DT;p.z+=o.vz*DT;for(const m of g.mats)m.opacity=.5*(1-o.t/30);if(o.t>=30)g.root.visible=false;
