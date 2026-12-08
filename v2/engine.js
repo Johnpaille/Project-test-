@@ -515,7 +515,8 @@ function storm(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.ca
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<(ZEUS?22:10)){bolt(r.x+rand(-1,1),14,r.z+rand(-1,1),r.x,0,r.z,'#fff7b0',.3);bolt(r.x,14,r.z,r.x,0,r.z,'#9df',.3);hurtRobot(r,28,Math.sign(r.x-P.x)||1,0,3,'c')}
   for(let i=0;i<4;i++){const x=P.x+rand(-9,9),z=P.z+rand(-6,6);bolt(x,14,z,x,0,z,'#fff7b0',.25)}}
 // special (L), per hero: storm (Thunderstruck, Zeus), fire fan (Hawkees), shadow strike (Phantom), piercing laser (Deadeye), blade whirl (Ares)
-function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,1.5,P.z);glow.intensity=35;G.shake=.25;sfx('power');
+const SP_COST={fire:40,laser:40,spin:40,hex:40,beast:45,blitz:50,armor:50,astral:50}; // L: crowd-clearers and the heal cost the most
+function special(){if(!HERO.sp)return storm();const c=SP_COST[HERO.sp]||50;if(P.en<c)return;P.en-=c;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,1.5,P.z);glow.intensity=35;G.shake=.25;sfx('power');
   if(HERO.sp==='fire')for(let k=-2;k<=2;k++)shootZap(14,P.face+k*.18);
   else if(HERO.sp==='armor'){const o=podPos();robots.filter(r=>alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<10).slice(0,6).forEach((r,i)=>{for(let j=0;j<2;j++)rockets.push({r,t:-i*4-j*2,p:o.clone(),v:V3().set(rand(-3,3),9,rand(-3,3)),m:null})})} // homing rocket barrage
   else if(HERO.sp==='hex'&&P.pow>0)slam(); // Hyde: ground pound
@@ -529,8 +530,8 @@ function special(){if(!HERO.sp)return storm();if(P.en<50)return;P.en-=50;P.state
     for(const r of robots)if(alive(r)){const dx=r.x-P.x,dz=r.z-P.z,t=dx*fx_+dz*fz;if(HERO.sp==='laser'?t>0&&t<R&&Math.abs(dx*fz-dz*fx_)<.9:Math.hypot(dx,dz)<R)hurtRobot(r,24,Math.sign(dx)||1,Math.sign(dz),HERO.sp==='laser'?5:10,'c')}}}
 // special 2 (M): charged fists for 6 s, every combo hit fires a lightning shot
 const MHOLD=12,BEAM_DRAIN=.35; // frames before a press counts as a hold; gauge per frame (full bar = ~4.8 s of beam)
-function zapFists(){if(P.en<50)return;P.en-=50;P.zap=360;P.fists=1;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,2,P.z);glow.intensity=30}
-function blitzDash(){if(P.en<50)return;P.en-=50;const fx_=Math.sin(P.face),fz=Math.cos(P.face),x0=P.x,z0=P.z;P.x+=fx_*7;P.z+=fz*7;keep(P);trail(x0,z0,P.x,P.z);const len=Math.hypot(P.x-x0,P.z-z0);
+function zapFists(){if(P.en<40)return;P.en-=40;P.zap=360;P.fists=1;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});glow.position.set(P.x,2,P.z);glow.intensity=30}
+function blitzDash(){if(P.en<30)return;P.en-=30;const fx_=Math.sin(P.face),fz=Math.cos(P.face),x0=P.x,z0=P.z;P.x+=fx_*7;P.z+=fz*7;keep(P);trail(x0,z0,P.x,P.z);const len=Math.hypot(P.x-x0,P.z-z0);
   for(const r of robots)if(alive(r)){const dx=r.x-x0,dz=r.z-z0,t=dx*fx_+dz*fz;if(t>-.3&&t<len+.5&&Math.abs(dx*fz-dz*fx_)<1.3){slash(r.x,1.3,r.z);hurtRobot(r,22,fx_,fz,6,'c')}}
   P.inv=Math.max(P.inv,20);P.state='cast';P.st=18;play(H,ANIM.datk,{once:true,speed:1.6});G.shake=.25}
 function shot(dmg,pierce,kb){const h=H.muzzle.getWorldPosition(V3()),fx_=Math.sin(P.face),fz=Math.cos(P.face),R=16;let end=R;const hits=[];
@@ -539,8 +540,8 @@ function shot(dmg,pierce,kb){const h=H.muzzle.getWorldPosition(V3()),fx_=Math.si
   const m=fxMesh(new THREE.BoxGeometry(.05,.05,end),'#fff4d0',[h.x+fx_*end/2,h.y,h.z+fz*end/2],.12,V3(),.9);m.rotation.y=P.face;
   spark(h.x,h.y,h.z,6,'#ffd060',4,.15);sfx('heavy');G.shake=Math.max(G.shake,.2);glow.position.copy(h);glow.intensity=30;
   for(const [,r] of hit){spark(r.x,1.4,r.z,8,'#ff4040',5,.3);hurtRobot(r,dmg,fx_,fz,kb,'c')}P.kx=-fx_*4;P.kz=-fz*4}
-function shieldCharge(){if(P.en<50)return;P.en-=50;P.state='rush';P.st=0;P.hits.clear();play(H,ANIM.dash);sfx('swing');P.inv=Math.max(P.inv,16)}
-function throwSword(){if(P.en<50||G.boomer)return;P.en-=50;const m=new THREE.Mesh(new THREE.BoxGeometry(.17,.05,1.7),glowM('#ff6a20'));m.position.set(P.x,1.3,P.z);scene.add(m);
+function shieldCharge(){if(P.en<30)return;P.en-=30;P.state='rush';P.st=0;P.hits.clear();play(H,ANIM.dash);sfx('swing');P.inv=Math.max(P.inv,16)}
+function throwSword(){if(P.en<35||G.boomer)return;P.en-=35;const m=new THREE.Mesh(new THREE.BoxGeometry(.17,.05,1.7),glowM('#ff6a20'));m.position.set(P.x,1.3,P.z);scene.add(m);
   G.boomer={m,vx:Math.sin(P.face)*16,vz:Math.cos(P.face)*16,t:0,hits:new Set()};P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6});sfx('swing')}
 function raiseAegis(){if(P.en<50||G.aegis>0)return;P.en-=50;G.aegis=AEGIS_T;sfx('power');glow.position.set(P.x,1.5,P.z);glow.intensity=35}
 function warCry(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.2});sfx('power');G.shake=.45;glow.position.set(P.x,2,P.z);glow.intensity=40;
@@ -549,9 +550,9 @@ function warCry(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.c
 function warLeap(dir){if(KARNAK){sfx('power');spark(P.x,.2,P.z,16,'#ffa040',5,.35)}jump(dir.lengthSq()?dir:V3().set(Math.sin(P.face),0,Math.cos(P.face)),4.5);P.vy=13;P.slam=1;P.inv=Math.max(P.inv,20)}
 function slam(){G.shake=.4;sfx('heavy');for(let i=0;i<16;i++){const a=i/16*6.28;spark(P.x+Math.sin(a)*1.5,.2,P.z+Math.cos(a)*1.5,2,'#ff8a2a',4,.35)}
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<3.2)hurtRobot(r,16,Math.sign(r.x-P.x)||1,Math.sign(r.z-P.z),10,'c')}
-function missiles(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6});sfx('power');
+function missiles(){if(P.en<30)return;P.en-=30;P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6});sfx('power');
   for(const k of [-1,0,1]){shootZap(8,P.face+k*.2);const p=proj[proj.length-1],g=rocket();g.position.copy(p.m.position);g.position.y=1.6;g.rotation.y=p.m.rotation.y;scene.remove(p.m);scene.add(g);p.m=g;p.life=45;p.boom=1;p.rk=1}}
-function curseBolt(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(18);const p=proj[proj.length-1];p.m.material=glowM('#7cff6a');p.m.scale.set(1.6,1.6,3);p.curse=1}
+function curseBolt(){if(P.en<20)return;P.en-=20;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(18);const p=proj[proj.length-1];p.m.material=glowM('#7cff6a');p.m.scale.set(1.6,1.6,3);p.curse=1}
 // Hyde, hold M: a wide vortex around Necrosis pulls enemies in and drains them (heals Necrosis)
 function vortex(h,fx_,fz){const st=P.st,c=V3().set(P.x,0,P.z),tg=robots.filter(r=>alive(r)&&Math.hypot(r.x-c.x,r.z-c.z)<4).slice(0,4);
   glow.position.copy(h);glow.intensity=18+rand(0,8);if(st%14===0)sfx('zap');
@@ -576,7 +577,7 @@ function hex(){if(P.en<50)return;if(P.pow>0)return warCry();P.en-=50;P.state='ca
   for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<7){r.weakT=G.T+300;spark(r.x,1.6,r.z,5,'#7cff6a',2,.4);if(!r.boss)r.stun=Math.max(r.stun||0,45)}}
 function spear(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(24);const p=proj[proj.length-1];p.m.material=glowM('#9ad8ff');p.m.scale.set(1.1,1.1,6);p.vx*=1.3;p.vz*=1.3}
 const FLASK=[['#ff7a1a',5,0],['#9aff3a',4,0],['#b05aff',3,20]]; // flame, acid, poison (dmg per tick, poison also staggers)
-function flask(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('swing');
+function flask(){if(P.en<30)return;P.en-=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('swing');
   const [col,dmg,stun]=pick(FLASK),x=P.x+Math.sin(P.face)*3.5,z=P.z+Math.cos(P.face)*3.5;spark(x,.6,z,16,col,5,.4);
   pools.push({x,z,col,dmg,stun,t:180});fxMesh(new THREE.CircleGeometry(2,24).rotateX(-Math.PI/2),col,[x,.04,z],3,V3(),.5)}
 function astralStrike(){const o=ghosts.reduce((a,b)=>b.t>a.t?b:a),g=o.g;o.t=0;o.hits=new Set();o.vx=Math.sin(P.face)*15;o.vz=Math.cos(P.face)*15;
@@ -584,19 +585,19 @@ function astralStrike(){const o=ghosts.reduce((a,b)=>b.t>a.t?b:a),g=o.g;o.t=0;o.
 function potion(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});
   if(P.hp<60){P.hp=Math.min(100,P.hp+30);sfx('power');spark(P.x,1.4,P.z,16,'#7cff6a',3,.5);return} // hurt: drinks a healing potion
   sfx('swing');shootZap(10);const p=proj[proj.length-1];p.m.material=glowM('#c86aff');p.m.scale.set(2,2,2);p.vx*=.6;p.vz*=.6;p.life=50;p.boom=1}
-function pounce(){if(P.en<50)return;P.en-=50;const t=nearestRobot(P.x,P.z,10),d=t?V3().set(t.x-P.x,0,t.z-P.z).normalize():V3().set(Math.sin(P.face),0,Math.cos(P.face));P.face=Math.atan2(d.x,d.z);warLeap(d)}
+function pounce(){if(P.en<25)return;P.en-=25;const t=nearestRobot(P.x,P.z,10),d=t?V3().set(t.x-P.x,0,t.z-P.z).normalize():V3().set(Math.sin(P.face),0,Math.cos(P.face));P.face=Math.atan2(d.x,d.z);warLeap(d)}
 // Indigo: every power is borrowed from another hero at random; in the Surcharge form two fire at once for one cost
 const COPY=[fireball,blitzDash,javelin,missiles,spear,curseBolt,shieldCharge,throwSword];
 function copyPower(){const e=P.en;pick(COPY)();if(P.pow>0&&P.en<e){P.en=e;pick(COPY)()}}
 function copySpecial(){HERO.sp=pick(['','fire','blitz','laser','armor','astral']);special();HERO.sp='copy'}
 function absorb(){if(P.abs>G.T)return;P.abs=G.T+300;sfx('power');for(const r of robots)if(alive(r)&&Math.hypot(r.x-P.x,r.z-P.z)<6){bolt(r.x,1.4,r.z,P.x,1.4,P.z,'#9a8cff',.25,1);P.en=Math.min(100,P.en+15);if(!r.boss)r.stun=Math.max(r.stun||0,30)}} // drains divine sparks, 5 s cooldown
 function armorUp(){if(P.en<50||G.armor>0)return;P.en-=50;G.armor=ARMOR_T;sfx('power');G.shake=.2;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
-function heavyShot(){if(P.en<50)return;P.en-=50;shot(34,false,10);P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6})}
+function heavyShot(){if(P.en<25)return;P.en-=25;shot(34,false,10);P.state='cast';P.st=14;play(H,ANIM.cast,{once:true,speed:1.6})}
 // G for Deadeye: smoke grenade 5 m ahead, enemies inside are blinded (stunned) for 5 s, bosses ignore it
 function smoke(){if(P.en<50||G.smoke)return;P.en-=50;G.smoke={x:P.x+Math.sin(P.face)*5,z:P.z+Math.cos(P.face)*5,t:300};sfx('heavy');G.shake=.15}
-function javelin(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(26);
+function javelin(){if(P.en<30)return;P.en-=30;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('zap');shootZap(26);
   const p=proj[proj.length-1];p.m.material=glowM('#ffe060');p.m.scale.set(1.3,1.3,6);p.vx*=1.2;p.vz*=1.2;p.life=60;p.boom=1}
-function fireball(){if(P.en<50)return;P.en-=50;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('power');shootZap(22);
+function fireball(){if(P.en<20)return;P.en-=20;P.state='cast';P.st=0;play(H,ANIM.cast,{once:true,speed:1.4});sfx('power');shootZap(22);
   const p=proj[proj.length-1];p.m.material=fireM;p.m.scale.setScalar(2.4);p.vx*=.7;p.vz*=.7;p.life=75;p.boom=1}
 function explode(x,z,skip){spark(x,1.2,z,24,ZEUS?'#ffe060':'#ff6a20',7,.5);spark(x,1.2,z,12,ZEUS?'#ffffff':'#ffe14d',4,.4);if(ZEUS){bolt(x,12,z,x,0,z,'#ffe060',.3);bolt(x+.4,12,z,x,0,z,'#ffffff',.2,1)}glow.position.set(x,1.5,z);glow.intensity=45;G.shake=Math.max(G.shake,.3);sfx('heavy');
   for(const o of robots)if(alive(o)&&o!==skip&&Math.hypot(o.x-x,o.z-z)<2.6)hurtRobot(o,12,Math.sign(o.x-x)||1,Math.sign(o.z-z),6,'c')}
@@ -695,9 +696,9 @@ function updatePlayer(){G.T++;
   const beamOn=P.mT>=MHOLD&&P.en>=10;
   const S=P.state;
   if(S==='idle'||S==='walk'){
-    if(P.en>=50&&pressed('special'))return INDIGO?copySpecial():special();
+    if(P.en>=40&&pressed('special'))return INDIGO?copySpecial():special();
     if(beamOn){P.state='beam';P.st=0;return}
-    if(P.en>=50&&P.mTap)return FIRE?fireball():BLITZ?blitzDash():SNIPER?heavyShot():ARES?(P.pow>0?throwSword():shieldCharge()):ZEUS?javelin():BEAST?(P.pow>0?pounce():shieldCharge()):INDIGO?copyPower():KARNAK?missiles():NECRO?(P.pow>0?pounce():curseBolt()):AETOS?flask():zapFists();
+    if(P.en>=20&&P.mTap)return FIRE?fireball():BLITZ?blitzDash():SNIPER?heavyShot():ARES?(P.pow>0?throwSword():shieldCharge()):ZEUS?javelin():BEAST?(P.pow>0?pounce():shieldCharge()):INDIGO?copyPower():KARNAK?missiles():NECRO?(P.pow>0?pounce():curseBolt()):AETOS?flask():zapFists();
     if(pressed('power'))return FIRE?timeStop():BLITZ?speedUp():SNIPER?smoke():ARES?warCry():ZEUS?raiseAegis():BEAST?warCry():INDIGO?absorb():KARNAK?armorUp():NECRO?hex():AETOS?potion():power();
     if(pressed('guard')){if(dir.lengthSq()&&!FIRE)return teleport(dir);P.state='guard';P.st=0;shield.material.color.set('#ffffff');return}
     if(held('charge')){P.state='power';P.st=0;P.pf=0;return}
@@ -771,9 +772,9 @@ function updatePlayer(){G.T++;
     else if(P.st===11)shield.material.color.set(CYAN); // end of the parry window
   }else if(S==='power'){ // hold H: fill the gauge, keep holding at full for the power-up
     if(!held('charge')){P.state='idle';return}
-    if(P.en>=50&&pressed('special'))return INDIGO?copySpecial():special();
+    if(P.en>=40&&pressed('special'))return INDIGO?copySpecial():special();
     if(beamOn){P.state='beam';P.st=0;return}
-    if(P.en>=50&&P.mTap)return FIRE?fireball():BLITZ?blitzDash():SNIPER?heavyShot():ARES?(P.pow>0?throwSword():shieldCharge()):ZEUS?javelin():BEAST?(P.pow>0?pounce():shieldCharge()):INDIGO?copyPower():KARNAK?missiles():NECRO?(P.pow>0?pounce():curseBolt()):AETOS?flask():zapFists();
+    if(P.en>=20&&P.mTap)return FIRE?fireball():BLITZ?blitzDash():SNIPER?heavyShot():ARES?(P.pow>0?throwSword():shieldCharge()):ZEUS?javelin():BEAST?(P.pow>0?pounce():shieldCharge()):INDIGO?copyPower():KARNAK?missiles():NECRO?(P.pow>0?pounce():curseBolt()):AETOS?flask():zapFists();
     const was=P.en;P.en=Math.min(100,P.en+.4);
     if(was<100&&P.en>=100){G.shake=.15;glow.position.set(P.x,1.5,P.z);glow.intensity=30}
     if(P.en>=100&&!(P.pow>0)&&++P.pf>=60)return startForm();
