@@ -391,7 +391,7 @@ function dropChest(x,z,rare){const g=new THREE.Group(),b=new THREE.Mesh(new THRE
   l.position.y=.38;g.add(b,l);g.position.set(x,.3,z);if(rare)g.scale.setScalar(1.4);g.rare=rare;scene.add(g);chests.push(g)}
 
 /* ---------- run state, HUD ---------- */
-let T=0,xp=0,lvl=1,kills=0,pend=0,ui=null,started=false,ended=false,nextElite=40*60,nextHorde=100*60,spawnAcc=0,allyGot=false,egT=0;
+let T=0,xp=0,lvl=1,kills=0,pend=0,ui=null,started=false,ended=false,nextElite=40*60,nextHorde=100*60,spawnAcc=0,allyGot=false,egT=0,autoHeal=false;
 const need=()=>3+lvl*2;
 const $=id=>document.getElementById(id),uiEl=$('ui'),fmt=f=>{const s=Math.floor(f/60);return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 $('help').textContent='ZQSD/flèches : bouger · les attaques partent seules · G, L, M ou H : déclencher la forme quand la barre bleue est pleine · Tab : carte · Échap : pause';
@@ -425,8 +425,10 @@ function apply(c){if(c.k==='heal')P.hp=Math.min(100,P.hp+30);
   else if(c.k==='evo'){const w=weapons.find(w=>w.id===c.id);for(const m of w.ms||[])scene.remove(m);if(w.m)scene.remove(w.m);Object.assign(w,{id:c.to,lvl:1,t:30,ms:null,m:null})}
   else if(c.k==='w'){const w=weapons.find(w=>w.id===c.id);if(w)w.lvl++;else weapons.push({id:c.id,lvl:1,t:30})}
   else{pass[c.id]=(pass[c.id]||0)+1;if(c.id==='vitalite')P.hp=Math.min(100,P.hp+20);recalc()}}
-function levelUp(){pend--;const o=pool().sort(()=>Math.random()-.5).slice(0,3);if(!o.length)o.push({k:'heal'});
-  showUI('NIVEAU '+lvl+' !','Choisis une amélioration',o.map(card),i=>{apply(o[i]);if(pend>0)levelUp()})}
+function levelUp(){pend--;const o=pool().sort(()=>Math.random()-.5).slice(0,3);
+  if(!o.length){if(autoHeal){apply({k:'heal'});msg('','🍗 +30 PV (auto)');G.msgT=60;if(pend>0)levelUp();return} // nothing left to upgrade: skip the pause
+    o.push({k:'heal'},{k:'heal',auto:1})}
+  showUI('NIVEAU '+lvl+' !','Choisis une amélioration',o.map(c=>c.auto?{...card(c),tag:'AUTO POUR CETTE PARTIE',desc:'+30 PV, puis pris sans pause'}:card(c)),i=>{if(o[i].auto)autoHeal=true;apply(o[i]);if(pend>0)levelUp()})}
 function openChest(rare){const got=[],n=rare?3:Math.random()<.2?3:1;
   for(let i=0;i<n;i++){const e=weapons.find(w=>EVO[w.id]&&w.lvl>=W[w.id].max&&pass[EVO[w.id][0]]);let c;
     if(e)c={k:'evo',id:e.id,to:EVO[e.id][1]};
@@ -619,6 +621,6 @@ function intro(){const best=JSON.parse(store('mbSurvBest')||'{}'),lv=+(store('mb
 const L_={explore:true,noShake:true,fxCap:matchMedia('(pointer:coarse)').matches?110:220, // phones: half the particles
   view:VZ,keep:keepIn,music:MB_SONGS.metro.s[0],ZONES:[{u0:-M,u1:M,name:'',hint:'',wave:[]}],gates:[],spawn:spawnGang,spawnBoss(){},bossAI,bossDown,BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],player,update};
 P.x=P.z=0;P.lives=1;start(L_);__v2.POV.on=false;intro();
-window.__surv={SECRET,ITEMS,zoneAt,dropItem,items,toggleMap,eproj,gems,hitShot,W,PS,pass,relics,weapons,apply,BOSSES,spawnBoss,SANCT,get T(){return T},set T(v){T=v},get lvl(){return lvl},spawnEnemy,foes,openChest,dropChest,recalc}; // test hook
+window.__surv={SECRET,ITEMS,zoneAt,dropItem,items,toggleMap,eproj,gems,hitShot,W,PS,pass,relics,weapons,apply,BOSSES,spawnBoss,SANCT,get T(){return T},set T(v){T=v},get lvl(){return lvl},spawnEnemy,foes,openChest,dropChest,recalc,levelUp,get ui(){return ui},get pend(){return pend},set pend(v){pend=v}}; // test hook
 </script>
 </body></html>
