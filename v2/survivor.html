@@ -585,13 +585,17 @@ const ITEMS={poulet:{ic:'🍗',col:'#ff9a6a',name:'Poulet rôti',d:'+30 PV',f:()
   sablier:{ic:'⏳',col:'#9ff4ff',name:'Sablier',d:'les ennemis sont figés 5 s',f:()=>timeStop(300)},cadeau:{ic:'🎁',col:'#ffd040',name:'Trésor',d:'un coffre s’ouvre',f:()=>openChest(false)},
   bombe:{ic:'💣',col:'#ff6a20',name:'Bombe d’Héphaïstos',d:'80 dégâts à tout l’écran',f:()=>{for(const r of onScreen())hit(r,80,6);ring(P.x,P.z,8,'#ff6a20',.5);spark(P.x,1,P.z,30,'#ffb040',9,.6)}}};
 const items=[];
-const itemG=new THREE.OctahedronGeometry(.32);
-function dropItem(id,x,z){const m=new THREE.Mesh(itemG,glowM(ITEMS[id].col));m.position.set(x,.6,z);scene.add(m);items.push({id,m})}
+const itemG=new THREE.RingGeometry(.55,.75,24).rotateX(-Math.PI/2),itemM={},noOut={outlineParameters:{visible:false}};
+function itemMats(id){return itemM[id]||=(()=>{const I=ITEMS[id],c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'); // the item's own emoji on a coloured badge
+  g.fillStyle=I.col;g.beginPath();g.arc(64,64,60,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(64,64,50,0,7);g.fill();g.font='68px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(I.ic,64,70);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  return [Object.assign(new THREE.SpriteMaterial({map:t,depthWrite:false}),{userData:noOut}),Object.assign(new THREE.MeshBasicMaterial({color:I.col,transparent:true,opacity:.7,depthWrite:false}),{userData:noOut})]})()}
+function dropItem(id,x,z){const [sm,rm]=itemMats(id),m=new THREE.Group(),sp=new THREE.Sprite(sm),ring=new THREE.Mesh(itemG,rm);sp.scale.setScalar(1.3);sp.position.y=.9;ring.position.y=.05;m.add(sp,ring);m.position.set(x,0,z);scene.add(m);items.push({id,m,sp,ring})}
 function itemSpot(near){for(let k=0;k<20;k++){let u,w;if(near){const a=rand(0,6.283),d=rand(20,45),[pu,pw]=toUW(P.x,P.z);u=pu+Math.sin(a)*d;w=pw+Math.cos(a)*d}else{u=rand(-M+3,M-3);w=rand(-M+3,M-3)}
   if(Math.abs(u)>M-3||Math.abs(w)>M-3||Math.hypot(u,w)<15||OBST.some(b=>Math.hypot(u-b.u,w-b.w)<b.r+1))continue;return fromUW(u,w)}return null}
 for(let i=0;i<40;i++){const p=itemSpot(false);if(p)dropItem(pick(Object.keys(ITEMS)),...p)}
 function updItems(){if(T%(20*60)===0&&items.length<50){const p=itemSpot(true);if(p)dropItem(pick(Object.keys(ITEMS)),...p)}
-  for(let i=items.length;i--;){const it=items[i],o=it.m.position;it.m.rotation.y+=.05;o.y=.6+Math.sin(G.T/15+i)*.12;
+  for(let i=items.length;i--;){const it=items[i],o=it.m.position;it.sp.position.y=.9+Math.sin(G.T/15+i)*.15;it.ring.scale.setScalar(1+.15*Math.sin(G.T/10+i));
     if(Math.hypot(P.x-o.x,P.z-o.z)<1.2){const I=ITEMS[it.id];I.f();scene.remove(it.m);items.splice(i,1);msg('',I.ic+' '+I.name+' : '+I.d);G.msgT=90;sfx('pickup')}}}
 
 /* ---------- map (Tab or the 🗺 button): pauses, shows chests, relics, items, elites and the boss ---------- */
