@@ -36,27 +36,44 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {OutlineEffect} from 'three/addons/effects/OutlineEffect.js';
-const {heroFx,eproj,fx,DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,lb,glowM,play,P,H,robots,spark,bolt,fxMesh,hurtRobot,hurtPlayer,alive,keep,msg,pressed,held,G,start,spawnGang,GANG,HERO,HID,HEROES,store,sfx,bulk,aura,renderer,eshot,flash,
+const {LV,heroFx,eproj,fx,DT,rand,clamp,scene,hemi,sun,toon,toUW,fromUW,lb,glowM,play,P,H,robots,spark,bolt,fxMesh,hurtRobot,hurtPlayer,alive,keep,msg,pressed,held,G,start,spawnGang,GANG,HERO,HID,HEROES,store,sfx,bulk,aura,renderer,eshot,flash,
   kill,makeWerewolf,makeDeadeye,makeAres,makeCerberus,makeZeus}=await MBEngine({THREE,GLTFLoader,SkeletonUtils,OutlineEffect});
 
 sun.castShadow=false;renderer.setPixelRatio(1); // Survivor perf: no shadow pass (far camera), 1x pixels even on high-DPI screens
 {const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;bottom:4px;z-index:5;font:12px monospace;color:#9ab;pointer-events:none';document.body.appendChild(el);
   let n=0,t0=performance.now();const tick=t=>{n++;if(t-t0>=1000){el.textContent=Math.round(n*1000/(t-t0))+' FPS · '+robots.length+' ennemis';n=0;t0=t}requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 
-/* ---------- map: square plaza, crates and dumpsters to weave around ---------- */
-const M=60,VZ=10; // map half size (m), camera zoom
+/* ---------- map: 300 m square, a city plaza in the middle and four themed quadrants; obstacles are one InstancedMesh ---------- */
+const M=150,VZ=10,PLAZA=40; // map half size (m), camera zoom, half size of the central plaza
 scene.background.set('#1e2238');scene.fog.color.set('#1e2238');scene.fog.near=45;scene.fog.far=130;hemi.intensity=1.15;sun.intensity=1.9;
-Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32});sun.shadow.camera.updateProjectionMatrix();
-{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#4a4f5c';g.fillRect(0,0,256,256);
-  for(let i=0;i<40;i++){g.fillStyle=`rgba(${rand(20,60)|0},${rand(20,60)|0},${rand(30,70)|0},.25)`;g.fillRect(rand(0,256),rand(0,256),rand(8,40),rand(8,40))}
-  g.strokeStyle='#363a46';g.lineWidth=4;for(let i=0;i<=256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(32,32);t.colorSpace=THREE.SRGBColorSpace;lb(2*M+6,1,2*M+6,toon('#ffffff',{map:t}),0,-.5,0)}
-for(const s of [-1,1]){lb(2*M+8,4,1,toon('#2a2f3e'),0,2,s*(M+3.5));lb(1,4,2*M+8,toon('#2a2f3e'),s*(M+3.5),2,0)}
-const OBST=[],SPOTS=[[38,38],[-38,38],[38,-38],[-38,-38]]; // sanctuaries in the corners
-{const C=[['#8a6a48',1.4],['#3a6a4a',1.6],['#9a9aa0',1]];for(let i=0;i<30;i++){const u=rand(-M+4,M-4),w=rand(-M+4,M-4);if(Math.hypot(u,w)<10||SPOTS.some(([a,b])=>Math.hypot(u-a,w-b)<8))continue;
-  const [col,h]=C[i%3],s=rand(1.4,2.6);lb(s,h,s,toon(col),u,h/2,w);if(i%3===0)lb(s*.7,h*.8,s*.7,toon(col),u+rand(-.3,.3),h*1.4,w+rand(-.3,.3));OBST.push({u,w,r:s*.62})}}
+// zones in u,w (screen right = +u, down = +w); pref = enemy kinds that show up more there
+const ZN=[{id:'ville',name:'La Ville',ground:['#4a4f5c','#363a46'],map:'#3a3f4c',pref:[]},
+  {id:'olympe',name:'Marches de l’Olympe',ground:['#b8b4aa','#9a968c'],map:'#7a7870',pref:['ol','ln','ho','gm']},
+  {id:'temple',name:'Temple des sables',ground:['#a8885a','#8a6a40'],map:'#7a6040',pref:['sk','mg','se','ho']},
+  {id:'foret',name:'Forêt maudite',ground:['#3a5a34','#2a4426'],map:'#2e4a2a',pref:['v','p','cr','hr']},
+  {id:'enfers',name:'Portes des Enfers',ground:['#4a1c18','#2a0e0c'],map:'#3a1410',pref:['de','hr','bm','cr']}];
+const zoneAt=(u,w)=>Math.abs(u)<PLAZA&&Math.abs(w)<PLAZA?ZN[0]:ZN[w<0?(u<0?1:2):(u<0?3:4)];
+const tile=([base,line],rep,size)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
+  for(let i=0;i<20;i++){g.fillStyle=`rgba(${rand(0,60)|0},${rand(0,60)|0},${rand(0,60)|0},.18)`;g.fillRect(rand(0,128),rand(0,128),rand(4,20),rand(4,20))}
+  g.strokeStyle=line;g.lineWidth=3;for(let i=0;i<=128;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,128);g.moveTo(0,i);g.lineTo(128,i);g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(size/4,size/4);t.colorSpace=THREE.SRGBColorSpace;return toon('#ffffff',{map:t})};
+for(const [i,su,sw] of [[1,-1,-1],[2,1,-1],[3,-1,1],[4,1,1]])lb(M+3,1,M+3,tile(ZN[i].ground,0,M+3),su*(M+3)/2,-.5,sw*(M+3)/2);
+lb(2*PLAZA,1,2*PLAZA,tile(ZN[0].ground,0,2*PLAZA),0,-.48,0);
+for(const s_ of [-1,1]){lb(2*M+8,4,1,toon('#2a2f3e'),0,2,s_*(M+3.5));lb(1,4,2*M+8,toon('#2a2f3e'),s_*(M+3.5),2,0)}
+const OBST=[],SPOTS=[[-95,-95],[95,-95],[-95,95],[95,95]]; // sanctuaries in the middle of each quadrant
+// obstacle kits per zone: [colour, width, height, top piece?]
+const KIT={ville:[['#8a6a48',2,1.4,1],['#3a6a4a',2.4,1.6],['#9a9aa0',1.8,1]],olympe:[['#ece8de',.9,4.2],['#ece8de',1,1.6],['#d8b040',1.6,1.2,1]],
+  temple:[['#c8a060',2.2,1.4,1],['#a8804a',1,3.6],['#b89058',2.6,.9]],foret:[['#5a3a1a',.6,2.2,2],['#4a3018',.5,1.8,2],['#5a6a50',1.8,.8]],enfers:[['#4a1a14',2,1.6,1],['#2a0a08',1.2,3],['#ff5020',.5,.5]]};
+const obI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),toon('#ffffff'),1400),_om=new THREE.Matrix4(),_oc=new THREE.Color();let obN=0;
+const ob=(u,w,sx,h,sz,y,col)=>{if(obN>=1400)return;_om.makeScale(sx,h,sz).setPosition(u,y,w);obI.setMatrixAt(obN,_om);obI.setColorAt(obN++,_oc.set(col))};
+{let n=0;for(let i=0;i<4000&&n<420;i++){const u=rand(-M+4,M-4),w=rand(-M+4,M-4);if(Math.hypot(u,w)<12||SPOTS.some(([a,b])=>Math.hypot(u-a,w-b)<10)||OBST.some(o=>Math.hypot(u-o.u,w-o.w)<o.r+3))continue;
+  const Z=zoneAt(u,w),[col,sz,h,top]=KIT[Z.id][rand(0,3)|0],s_=sz*rand(.85,1.2);ob(u,w,s_,h,s_,h/2,col);
+  if(top===1)ob(u+rand(-.3,.3),w+rand(-.3,.3),s_*.7,h*.8,s_*.7,h*1.4,col);
+  if(top===2)ob(u,w,2.4,1.8,2.4,h+.8,Z.id==="foret"?["#2f6a32","#3a7a2a","#28522a"][rand(0,3)|0]:col); // tree canopy
+  OBST.push({u,w,r:Math.max(s_*.62,.5)});n++}}
+obI.count=obN;obI.instanceMatrix.needsUpdate=true;obI.material.userData.outlineParameters={visible:false};LV.add(obI); // same rotated group as lb() boxes, so u,w line up
 function keepIn(o){let [u,w]=toUW(o.x,o.z);u=clamp(u,-M,M);w=clamp(w,-M,M);
-  for(const b of OBST){const du=u-b.u,dw=w-b.w,d=Math.hypot(du,dw);if(d<b.r+.35&&d>0){u=b.u+du/d*(b.r+.35);w=b.w+dw/d*(b.r+.35)}}[o.x,o.z]=fromUW(u,w)}
+  for(const b of OBST){const du=u-b.u,dw=w-b.w;if(du>3||du<-3||dw>3||dw<-3)continue;const d=Math.hypot(du,dw);if(d<b.r+.35&&d>0){u=b.u+du/d*(b.r+.35);w=b.w+dw/d*(b.r+.35)}}[o.x,o.z]=fromUW(u,w)}
 
 /* ---------- enemies: the roster grows with time (gang, then temple, Olympus, horrors); newest kinds come most often ---------- */
 GANG.sk={look:()=>({jacket:'#e8e4d0',tee:'#d8d2bc',skin:'#e8e4d0',pants:'#e8e4d0',boots:'#cfcab4'}),hp:28,spd:2.4,dmg:6};
@@ -147,6 +164,7 @@ function edgePos(){const [w0,d0]=view(),hw=w0+2,hd=d0+2,[pu,pw]=toUW(P.x,P.z); /
 const plain=r=>r.ch.root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material.userData.outlineParameters={visible:false}}}); // ink outline + shadow on the hero, elites and bosses only: measured ~1 ms per inked enemy on this PC
 function goldRing(r){const g=new THREE.Mesh(new THREE.RingGeometry(.9,1.15,32),glowM('#ffc030'));g.rotation.x=-Math.PI/2;g.position.y=.05;r.ch.root.add(g)}
 function spawnEnemy(elite,at,kind){const t=T/60,ks=ROSTER.filter(([s])=>t>=s).map(([,k])=>k);let k=kind||(Math.random()<.7?pick(ks.slice(-5)):pick(ks));if(!kind&&HEAVY[k]&&Math.random()<.5)k=pick(ks.slice(-5));
+  {const zp=zoneAt(...toUW(P.x,P.z)).pref.filter(z=>ks.includes(z));if(!kind&&!elite&&zp.length&&Math.random()<.4)k=pick(zp)} // each zone favours its own kinds
   if(elite)k=pick(ks.filter(k=>!GANG[k].gun&&k!=='bm'&&k!=='cr').slice(-4));const [sx,sz]=at||edgePos(),r=elite?spawnGang(sx,sz,k):spawnLite(sx,sz,k);r.kind=k;r.ai=SAI[k];r.lcd=rand(60,200);r.fan=k==='gm';
   r.hp*=.5*(1+t/140);r.dmg=(r.dmg||8)*.6*(1+t/500); // tougher with time: past the 40-enemy cap, difficulty comes from sturdier foes
   if(elite){r.hp*=7;r.elite=1;r.dmg*=1.5;r.ch.root.scale.multiplyScalar(1.3);goldRing(r)}else plain(r);
@@ -350,6 +368,12 @@ const W={
 // weapon at max + passive owned -> evolution in the next chest
 const EVO={poings:['hate','vivante'],boule:['multi','meteores'],boomerang:['etendue','acier'],rafale:['bottes','mille'],tirlourd:['force','fantome'],foudre:['duree','courroux'],
   griffes:['vitalite','frenesie'],missiles:['cuirasse','forteresse'],releve:['duree','armee'],fioles:['etendue','alchimie']};
+Object.assign(W,{
+  trident:{hero:'secret',secret:1,name:'Trident de Poséidon',max:1,desc:()=>'Arme secrète : 3 tridents qui transpercent tout · 30 dégâts',cd:()=>50,fire:w=>{if(!nearest(P.x,P.z,16))return false;fan(3+S.amt,aimAt(16),.22,a=>shot(a,{spd:17,d:30,col:'#3ad0ff',s:.3,pierce:8,life:60,trail:'#9ff4ff'}))}},
+  marteau:{hero:'secret',secret:1,name:'Marteau d’Héphaïstos',max:1,desc:()=>'Arme secrète : onde de choc autour de toi · 45 dégâts',cd:()=>140,fire:w=>{if(!nearest(P.x,P.z,8))return false;wave(P.x,P.z,8*S.area,45,'#ff8a2a',36,7);spark(P.x,.4,P.z,14,'#ffb040',6,.4);sfx('heavy')}},
+  arc:{hero:'secret',secret:1,name:'Arc d’Artémis',max:1,desc:()=>'Arme secrète : 5 flèches qui traquent les ennemis · 20 dégâts',cd:()=>45,fire:w=>{if(!nearest(P.x,P.z,16))return false;for(let i=0;i<5+S.amt;i++)shot(rand(0,6.283),{spd:12,d:20,col:'#c8ff9a',s:.16,home:1,life:100,trail:'#e8ffc8'})}},
+  meduse:{hero:'secret',secret:1,name:'Tête de Méduse',max:1,desc:()=>'Arme secrète : pétrifie les ennemis devant toi 3 s · 25 dégâts',cd:()=>300,fire:w=>{if(!nearest(P.x,P.z,9))return false;const a=aimAt(9),R_=9*S.area;cone(a,R_,.7,25,2,'#7aff9a');
+    for(const r of foes())if(!r.boss&&Math.hypot(r.x-P.x,r.z-P.z)<R_&&angTo(a,r.x-P.x,r.z-P.z)<.7){r.stun=Math.max(r.stun||0,180);r.weakT=G.T+180;flash(r.ch,'#3a5a3a');r.fl=180}}}});
 const START={thunder:'poings',hawkees:'boule',phantom:'lames',deadeye:'tirlourd',zeus:'foudre',beast:'sol',karnak:'missiles',necrosis:'trait',aetos:'fioles',ares:'moulinet'};
 START.indigo=pick(Object.values(START)); // Indigo starts with a power copied from another hero
 const weapons=[{id:START[HID],lvl:1,t:30}];
@@ -373,7 +397,7 @@ const $=id=>document.getElementById(id),uiEl=$('ui'),fmt=f=>{const s=Math.floor(
 $('help').textContent='ZQSD/flèches : bouger · les attaques partent seules · G, L, M ou H : déclencher la forme quand la barre bleue est pleine · Tab : carte · Échap : pause';
 function hud(){$('xp').firstChild.style.width=Math.min(100,xp/need()*100)+'%';$('wave').textContent='⏱ '+fmt(T)+' · ☠ '+kills+' · NIV '+lvl;
   $('pow').textContent=[FORM()?HERO.form+' '+Math.ceil(P.pow/60)+' s':P.en>=100?'FORME PRÊTE (G)':'',relics.egide&&egT<=0?'◈ ÉGIDE':''].filter(Boolean).join(' · ');
-  $('inv').innerHTML=weapons.map(w=>'⚔ '+W[w.id].name+(W[w.id].evo?' ★':' '+w.lvl)).join('<br>')+'<br>'+Object.entries(pass).map(([k,v])=>'◆ '+PS[k].name+' '+v).join('<br>')
+  $('inv').innerHTML=weapons.map(w=>(W[w.id].secret?'? ':'⚔ ')+W[w.id].name+(W[w.id].secret?'':W[w.id].evo?' ★':' '+w.lvl)).join('<br>')+'<br>'+Object.entries(pass).map(([k,v])=>'◆ '+PS[k].name+' '+v).join('<br>')
     +Object.keys(relics).map(k=>'<br>✦ '+RELIC[k].name).join('')}
 
 /* ---------- overlay: cards picked with arrows + J/Espace/Entrée, 1-5, or a click ---------- */
@@ -387,10 +411,10 @@ function uiInput(){const n=ui.cards.length,mv=(pressed('right')||pressed('down')
 addEventListener('keydown',e=>{if(!ui)return;if(e.key==='Enter'){e.preventDefault();pickUI(ui.sel)}else if(/^[1-9]$/.test(e.key))pickUI(+e.key-1)});
 
 /* ---------- level-up choices and chests ---------- */
-const mine=id=>W[id].hero===HID||HID==='indigo'&&W[id].hero!=='indigo'||id==='absorb'&&HID==='indigo'; // Indigo draws from every hero's kit
+const nW=()=>weapons.filter(w=>!W[w.id].secret).length,mine=id=>W[id].hero===HID||HID==='indigo'&&W[id].hero!=='indigo'&&!W[id].secret||id==='absorb'&&HID==='indigo'; // Indigo draws from every hero's kit
 function pool(){const o=[],owned=id=>weapons.some(w=>w.id===id||W[w.id].from===id);
   for(const w of weapons)if(w.lvl<W[w.id].max)o.push({k:'w',id:w.id,lv:w.lvl+1});
-  if(weapons.length<4)for(const id in W)if(mine(id)&&!W[id].evo&&!owned(id))o.push({k:'w',id,lv:1});
+  if(nW()<4)for(const id in W)if(mine(id)&&!W[id].evo&&!owned(id))o.push({k:'w',id,lv:1});
   for(const id in pass)if(pass[id]<PS[id].max)o.push({k:'p',id,lv:pass[id]+1});
   if(Object.keys(pass).length<4)for(const id in PS)if(!(id in pass))o.push({k:'p',id,lv:1});return o}
 const evoHint=id=>EVO[id]?' · évolue au niv. 5 avec '+PS[EVO[id][0]].name+' (dans un coffre)':'';
@@ -406,7 +430,7 @@ function levelUp(){pend--;const o=pool().sort(()=>Math.random()-.5).slice(0,3);i
 function openChest(rare){const got=[],n=rare?3:Math.random()<.2?3:1;
   for(let i=0;i<n;i++){const e=weapons.find(w=>EVO[w.id]&&w.lvl>=W[w.id].max&&pass[EVO[w.id][0]]);let c;
     if(e)c={k:'evo',id:e.id,to:EVO[e.id][1]};
-    else if(!allyGot&&HID!=='indigo'&&weapons.length<4&&Math.random()<.15){const ids=Object.keys(W).filter(id=>!W[id].evo&&W[id].hero!==HID&&W[id].hero!=='indigo');allyGot=true;c={k:'w',id:pick(ids),lv:1,ally:1}} // coffre d'allié: once per run
+    else if(!allyGot&&HID!=='indigo'&&nW()<4&&Math.random()<.15){const ids=Object.keys(W).filter(id=>!W[id].evo&&!W[id].secret&&W[id].hero!==HID&&W[id].hero!=='indigo');allyGot=true;c={k:'w',id:pick(ids),lv:1,ally:1}} // coffre d'allié: once per run
     else{const o=pool(),up=o.filter(c=>c.lv>1);c=(up.length?up:o)[rand(0,(up.length?up:o).length)|0]||{k:'heal'}}
     apply(c);got.push(card(c))}
   showUI('TRÉSOR !',n>1?(rare?'Coffre de boss : 3 objets':'Coffre rare : 3 objets'):'Le coffre contient :',[...got.map(c=>({...c,off:1})),{name:'Continuer',desc:'Entrée, J ou clic'}],()=>{})}
@@ -416,6 +440,14 @@ const RELIC={phenix:{name:'Plume de phénix',d:'Une résurrection à 60 PV',col:
   sablier:{name:'Sablier de Chronos',d:'Fige l’écran 2 s toutes les 30 s',col:'#9ff4ff'},aimant:{name:'Aimant d’Héphaïstos',d:'Rayon de ramassage ×2, aspire tout l’écran toutes les 60 s',col:'#c8d0ff'}};
 const SANCT=SPOTS.map(([u,w],i)=>{const id=Object.keys(RELIC)[i],[x,z]=fromUW(u,w);lb(3,.4,3,toon('#c8c0a8'),u,.2,w);lb(1.2,2,1.2,toon('#e8e0c8'),u,1.2,w);
   const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.45),glowM(RELIC[id].col));orb.position.set(x,2.8,z);scene.add(orb);OBST.push({u,w,r:1.6});return {id,x,z,orb,st:0}});
+/* ---------- secret altars: one per quadrant, away from its sanctuary; on the map once you came within 35 m ---------- */
+const SECRET=['trident','marteau','arc','meduse'].map((id,i)=>{const su=i%2?1:-1,sw=i<2?-1:1;let u=su*120,w=sw*60;
+  for(let k=0;k<60;k++){const a=su*rand(50,138),b=sw*rand(50,138);if(Math.hypot(a-su*95,b-sw*95)>28&&!OBST.some(o=>Math.hypot(a-o.u,b-o.w)<o.r+3)){u=a;w=b;break}}
+  const [x,z]=fromUW(u,w);lb(2.6,.3,2.6,toon('#3a2a4a'),u,.15,w);const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.45),glowM('#c070ff'));orb.position.set(x,1.7,z);scene.add(orb);return {id,x,z,orb,st:0,seen:0}});
+function updSecret(){for(const s of SECRET){if(s.st===2)continue;s.orb.rotation.y+=.06;s.orb.position.y=1.7+Math.sin(G.T/18)*.2;const d=Math.hypot(P.x-s.x,P.z-s.z);if(d<35)s.seen=1;
+  if(s.st===0&&d<5){s.st=1;for(let i=0;i<2;i++)spawnEnemy(true,[s.x+rand(-4,4),s.z+rand(-4,4)]).guard=s;msg('','? Autel secret : bats ses deux gardiens dorés');G.msgT=150}
+  if(s.st===1&&!robots.some(r=>r.guard===s&&alive(r))){s.st=2;scene.remove(s.orb);weapons.push({id:s.id,lvl:1,t:30});const D=W[s.id];
+    showUI('ARME SECRÈTE !',D.desc(),[{name:D.name,tag:'? ARME SECRÈTE',col:'#c070ff',desc:D.desc(),off:1},{name:'Continuer',desc:'Entrée, J ou clic'}],()=>{})}}}
 function updSanct(){for(const s of SANCT){if(s.st===2)continue;s.orb.rotation.y+=.04;s.orb.position.y=2.8+Math.sin(G.T/20)*.15;
   if(s.st===0&&Math.hypot(P.x-s.x,P.z-s.z)<6){s.st=1;const g=spawnEnemy(true,[s.x+3,s.z+3]);g.guard=s;g.hp*=1.5;for(let i=0;i<6;i++)spawnEnemy(false,[s.x+rand(-6,6),s.z+rand(-6,6)]);msg('','✦ Sanctuaire : bats son gardien doré pour la relique');G.msgT=150}
   if(s.st===1&&!robots.some(r=>r.guard===s&&alive(r))){s.st=2;scene.remove(s.orb);relics[s.id]=1;recalc();showUI('RELIQUE !',RELIC[s.id].d,[{name:RELIC[s.id].name,tag:'✦ RELIQUE',col:RELIC[s.id].col,desc:RELIC[s.id].d,off:1},{name:'Continuer',desc:'Entrée, J ou clic'}],()=>{})}}}
@@ -530,29 +562,36 @@ function update(){hud();drawLite();drawGems();if(!started||ended||ui||mapOpen)re
     if(d<.6){xp+=g.v;gems.splice(i,1);sfx('pickup');while(xp>=need()){xp-=need();lvl++;pend++}}}
   for(let i=chests.length;i--;){const c=chests[i];c.rotation.y+=.03;if(G.T%8===0)spark(c.position.x,.9,c.position.z,1,'#ffd040',1.5,.4);
     if(Math.hypot(P.x-c.position.x,P.z-c.position.z)<1.3){scene.remove(c);chests.splice(i,1);openChest(c.rare);return}}
-  updSanct();updItems();
-  const B=robots.find(r=>r.boss&&alive(r));mark(0,B?B.x:null,B?.z,'#ff4040','☠');SANCT.forEach((s,i)=>mark(i+1,s.st===2?null:s.x,s.z,RELIC[s.id].col,'✦'));
+  updSanct();updSecret();updItems();{const zn=zoneAt(...toUW(P.x,P.z));if(zn!==curZone){if(curZone&&!G.msgT){msg('',zn.name);G.msgT=110}curZone=zn}}
+  const B=robots.find(r=>r.boss&&alive(r));mark(0,B?B.x:null,B?.z,'#ff4040','☠');SANCT.forEach((s,i)=>mark(i+1,s.st===2?null:s.x,s.z,RELIC[s.id].col,'✦'));SECRET.forEach((s,i)=>mark(i+5,s.seen&&s.st!==2?s.x:null,s.z,'#c070ff','?'));
   L_.animEvery=robots.length>25?3:2;__v2.POV.on=false} // Survivor needs the far camera (X would switch to the shoulder view)
 
 /* ---------- floor items (on the map): roast chicken, magnet, Hephaestus bomb ---------- */
 const ITEMS={poulet:{ic:'🍗',col:'#ff9a6a',name:'Poulet rôti',d:'+30 PV',f:()=>{P.hp=Math.min(100,P.hp+30)}},aimant:{ic:'🧲',col:'#c8d0ff',name:'Aimant',d:'tous les éclats arrivent',f:()=>{for(const g of gems)g.fly=1}},
+  etoile:{ic:'⭐',col:'#fff07a',name:'Étoile',d:'invincible 8 s',f:()=>{P.inv=Math.max(P.inv,480)}},eclair:{ic:'⚡',col:'#7ad8ff',name:'Éclair',d:'forme prête',f:()=>{P.en=100}},
+  sablier:{ic:'⏳',col:'#9ff4ff',name:'Sablier',d:'les ennemis sont figés 5 s',f:()=>timeStop(300)},cadeau:{ic:'🎁',col:'#ffd040',name:'Trésor',d:'un coffre s’ouvre',f:()=>openChest(false)},
   bombe:{ic:'💣',col:'#ff6a20',name:'Bombe d’Héphaïstos',d:'80 dégâts à tout l’écran',f:()=>{for(const r of onScreen())hit(r,80,6);ring(P.x,P.z,8,'#ff6a20',.5);spark(P.x,1,P.z,30,'#ffb040',9,.6)}}};
 const items=[];
-function dropItem(id,x,z){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.32),glowM(ITEMS[id].col));m.position.set(x,.6,z);scene.add(m);items.push({id,m})}
-function updItems(){if(T%(45*60)===0&&items.length<5){for(let k=0;k<10;k++){const u=rand(-M+3,M-3),w=rand(-M+3,M-3),[x,z]=fromUW(u,w);if(Math.hypot(x-P.x,z-P.z)<15||OBST.some(b=>Math.hypot(u-b.u,w-b.w)<b.r+1))continue;dropItem(pick(Object.keys(ITEMS)),x,z);break}}
+const itemG=new THREE.OctahedronGeometry(.32);
+function dropItem(id,x,z){const m=new THREE.Mesh(itemG,glowM(ITEMS[id].col));m.position.set(x,.6,z);scene.add(m);items.push({id,m})}
+function itemSpot(near){for(let k=0;k<20;k++){let u,w;if(near){const a=rand(0,6.283),d=rand(20,45),[pu,pw]=toUW(P.x,P.z);u=pu+Math.sin(a)*d;w=pw+Math.cos(a)*d}else{u=rand(-M+3,M-3);w=rand(-M+3,M-3)}
+  if(Math.abs(u)>M-3||Math.abs(w)>M-3||Math.hypot(u,w)<15||OBST.some(b=>Math.hypot(u-b.u,w-b.w)<b.r+1))continue;return fromUW(u,w)}return null}
+for(let i=0;i<40;i++){const p=itemSpot(false);if(p)dropItem(pick(Object.keys(ITEMS)),...p)}
+function updItems(){if(T%(20*60)===0&&items.length<50){const p=itemSpot(true);if(p)dropItem(pick(Object.keys(ITEMS)),...p)}
   for(let i=items.length;i--;){const it=items[i],o=it.m.position;it.m.rotation.y+=.05;o.y=.6+Math.sin(G.T/15+i)*.12;
     if(Math.hypot(P.x-o.x,P.z-o.z)<1.2){const I=ITEMS[it.id];I.f();scene.remove(it.m);items.splice(i,1);msg('',I.ic+' '+I.name+' : '+I.d);G.msgT=90;sfx('pickup')}}}
 
 /* ---------- map (Tab or the 🗺 button): pauses, shows chests, relics, items, elites and the boss ---------- */
-document.body.insertAdjacentHTML('beforeend','<div id="map" role="dialog" aria-label="Carte" style="position:fixed;inset:0;z-index:14;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0a0820cc;font:13px system-ui,sans-serif;color:#dde"><b style="color:#ffe14d;letter-spacing:4px;font-size:22px">CARTE</b><canvas id="mapC" width="420" height="420" style="max-width:86vmin;max-height:70vmin;border:2px solid #556;border-radius:8px;background:#2a2f3e"></canvas><div>⬤ toi · <span style="color:#ffd040">■</span> coffre · <span style="color:#b070ff">■</span> coffre de boss · ✦ sanctuaire · <span style="color:#ffc030">●</span> élite · <span style="color:#ff4040">☠</span> boss · 🍗 🧲 💣 objets</div><div style="color:#aab">Tab, J ou clic pour fermer</div></div>');
-const mapEl=$('map'),mg=$('mapC').getContext('2d');let mapOpen=false;
+document.body.insertAdjacentHTML('beforeend','<div id="map" role="dialog" aria-label="Carte" style="position:fixed;inset:0;z-index:14;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0a0820cc;font:13px system-ui,sans-serif;color:#dde"><b style="color:#ffe14d;letter-spacing:4px;font-size:22px">CARTE</b><canvas id="mapC" width="420" height="420" style="max-width:86vmin;max-height:70vmin;border:2px solid #556;border-radius:8px;background:#2a2f3e"></canvas><div>⬤ toi · <span style="color:#ffd040">■</span> coffre · <span style="color:#b070ff">■</span> coffre de boss · ✦ sanctuaire · <span style="color:#ffc030">●</span> élite · <span style="color:#ff4040">☠</span> boss · 🍗 🧲 💣 ⭐ ⚡ ⏳ 🎁 objets · <span style="color:#d090ff">?</span> autel secret</div><div style="color:#aab">Tab, J ou clic pour fermer</div></div>');
+let curZone=null;const mapEl=$('map'),mg=$('mapC').getContext('2d');let mapOpen=false;
 function toggleMap(on=!mapOpen){if(on&&(!started||ended||ui))return;mapOpen=on;mapEl.style.display=on?'flex':'none';if(on)drawMap()}
 mapEl.onclick=()=>toggleMap(false);
 addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();toggleMap()}});
 function drawMap(){const W_=420,k=W_/(2*M+8),X=u=>(u+M+4)*k,Y=w=>(w+M+4)*k,at=(x,z)=>{const [u,w]=toUW(x,z);return [X(u),Y(w)]}; // screen right = +u, screen down = +w, as in the game
-  mg.clearRect(0,0,W_,W_);mg.fillStyle='#3a3f4c';mg.fillRect(X(-M),Y(-M),2*M*k,2*M*k);mg.fillStyle='#5a5f6a';for(const b of OBST)mg.fillRect(X(b.u-b.r),Y(b.w-b.r),2*b.r*k,2*b.r*k);
+  mg.clearRect(0,0,W_,W_);for(const [i,u0,w0] of [[1,-M,-M],[2,0,-M],[3,-M,0],[4,0,0]]){mg.fillStyle=ZN[i].map;mg.fillRect(X(u0),Y(w0),M*k,M*k)}mg.fillStyle=ZN[0].map;mg.fillRect(X(-PLAZA),Y(-PLAZA),2*PLAZA*k,2*PLAZA*k);mg.fillStyle='#5a5f6a';for(const b of OBST)mg.fillRect(X(b.u-b.r),Y(b.w-b.r),2*b.r*k,2*b.r*k);
   mg.textAlign='center';mg.textBaseline='middle';const icon=(t,x,y,col,sz=16)=>{mg.font='bold '+sz+'px system-ui,sans-serif';mg.fillStyle=col;mg.fillText(t,x,y)};
   for(const s of SANCT){const [x,y]=at(s.x,s.z);icon('✦',x,y,s.st===2?'#666a78':RELIC[s.id].col,20)}
+  for(const s of SECRET)if(s.seen&&s.st!==2){const [x,y]=at(s.x,s.z);icon('?',x,y,'#d090ff',20)}
   for(const c of chests){const [x,y]=at(c.position.x,c.position.z),z=c.rare?10:7;mg.fillStyle=c.rare?'#b070ff':'#ffd040';mg.fillRect(x-z/2,y-z/2,z,z)}
   for(const it of items){const [x,y]=at(it.m.position.x,it.m.position.z);icon(ITEMS[it.id].ic,x,y,'#fff',15)}
   for(const r of robots)if(alive(r)&&(r.elite||r.boss)){const [x,y]=at(r.x,r.z);if(r.boss)icon('☠',x,y,'#ff4040',20);else{mg.fillStyle='#ffc030';mg.beginPath();mg.arc(x,y,4,0,7);mg.fill()}}
@@ -580,6 +619,6 @@ function intro(){const best=JSON.parse(store('mbSurvBest')||'{}'),lv=+(store('mb
 const L_={explore:true,noShake:true,fxCap:matchMedia('(pointer:coarse)').matches?110:220, // phones: half the particles
   view:VZ,keep:keepIn,music:MB_SONGS.metro.s[0],ZONES:[{u0:-M,u1:M,name:'',hint:'',wave:[]}],gates:[],spawn:spawnGang,spawnBoss(){},bossAI,bossDown,BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],player,update};
 P.x=P.z=0;P.lives=1;start(L_);__v2.POV.on=false;intro();
-window.__surv={dropItem,items,toggleMap,eproj,gems,hitShot,W,PS,pass,relics,weapons,apply,BOSSES,spawnBoss,SANCT,get T(){return T},set T(v){T=v},get lvl(){return lvl},spawnEnemy,foes,openChest,dropChest,recalc}; // test hook
+window.__surv={SECRET,ITEMS,zoneAt,dropItem,items,toggleMap,eproj,gems,hitShot,W,PS,pass,relics,weapons,apply,BOSSES,spawnBoss,SANCT,get T(){return T},set T(v){T=v},get lvl(){return lvl},spawnEnemy,foes,openChest,dropChest,recalc}; // test hook
 </script>
 </body></html>
