@@ -371,9 +371,16 @@ const EVO={poings:['hate','vivante'],boule:['multi','meteores'],boomerang:['eten
 Object.assign(W,{
   trident:{hero:'secret',secret:1,name:'Trident de Poséidon',max:1,desc:()=>'Arme secrète : 3 tridents qui transpercent tout · 30 dégâts',cd:()=>50,fire:w=>{if(!nearest(P.x,P.z,16))return false;fan(3+S.amt,aimAt(16),.22,a=>shot(a,{spd:17,d:30,col:'#3ad0ff',s:.3,pierce:8,life:60,trail:'#9ff4ff'}))}},
   marteau:{hero:'secret',secret:1,name:'Marteau d’Héphaïstos',max:1,desc:()=>'Arme secrète : onde de choc autour de toi · 45 dégâts',cd:()=>140,fire:w=>{if(!nearest(P.x,P.z,8))return false;wave(P.x,P.z,8*S.area,45,'#ff8a2a',36,7);spark(P.x,.4,P.z,14,'#ffb040',6,.4);sfx('heavy')}},
-  arc:{hero:'secret',secret:1,name:'Arc d’Artémis',max:1,desc:()=>'Arme secrète : 5 flèches qui traquent les ennemis · 20 dégâts',cd:()=>45,fire:w=>{if(!nearest(P.x,P.z,16))return false;for(let i=0;i<5+S.amt;i++)shot(rand(0,6.283),{spd:12,d:20,col:'#c8ff9a',s:.16,home:1,life:100,trail:'#e8ffc8'})}},
+  artemis:{hero:'secret',secret:1,name:'Arc d’Artémis',max:1,desc:()=>'Arme secrète : 5 flèches qui traquent les ennemis · 20 dégâts',cd:()=>45,fire:w=>{if(!nearest(P.x,P.z,16))return false;for(let i=0;i<5+S.amt;i++)shot(rand(0,6.283),{spd:12,d:20,col:'#c8ff9a',s:.16,home:1,life:100,trail:'#e8ffc8'})}},
   meduse:{hero:'secret',secret:1,name:'Tête de Méduse',max:1,desc:()=>'Arme secrète : pétrifie les ennemis devant toi 3 s · 25 dégâts',cd:()=>300,fire:w=>{if(!nearest(P.x,P.z,9))return false;const a=aimAt(9),R_=9*S.area;cone(a,R_,.7,25,2,'#7aff9a');
     for(const r of foes())if(!r.boss&&Math.hypot(r.x-P.x,r.z-P.z)<R_&&angTo(a,r.x-P.x,r.z-P.z)<.7){r.stun=Math.max(r.stun||0,180);r.weakT=G.T+180;flash(r.ch,'#3a5a3a');r.fl=180}}}});
+const FUSE={tonnerre:['thunder','arc','tempete','Tonnerre roulant'],brasier:['hawkees','gerbe','trainee','Brasier'],spectres:['phantom','lames','blitz','Danse des spectres'],
+  prisme:['deadeye','laser','ricochet','Prisme mortel'],cieux:['zeus','nuage','colere','Ciel en furie'],seisme:['beast','sol','onde','Séisme'],bastion:['karnak','barrage','champ','Bastion'],
+  fleau:['necrosis','trait','malediction','Fléau'],nova:['aetos','double','explosive','Supernova'],rage:['ares','moulinet','cri','Rage d’Arès'],
+  abysses:['secret','trident','marteau','Fureur des abysses'],chasse:['secret','artemis','meduse','Chasse pétrifiante']};
+for(const [id,[hero,a,b,name]] of Object.entries(FUSE))W[id]={hero,evo:1,secret:hero==='secret'?1:0,of:[a,b],name,max:1,desc:()=>'Fusion de '+W[a].name+' et '+W[b].name+' : les deux au niveau 6, recharge −25 % · libère un emplacement',
+  tick(w){w.parts||=[{id:a,lvl:6,t:20},{id:b,lvl:6,t:40}];for(const q of w.parts){const D=W[q.id];D.tick?.(q);if(D.cd&&--q.t<=0)q.t=D.fire(q)===false?10:D.cd(6)*S.cd*.75}}};
+const fuseReady=()=>Object.keys(FUSE).find(id=>W[id].of.every(x=>weapons.some(w=>w.id===x&&w.lvl>=W[x].max)));
 const START={thunder:'poings',hawkees:'boule',phantom:'lames',deadeye:'tirlourd',zeus:'foudre',beast:'sol',karnak:'missiles',necrosis:'trait',aetos:'fioles',ares:'moulinet'};
 START.indigo=pick(Object.values(START)); // Indigo starts with a power copied from another hero
 const weapons=[{id:START[HID],lvl:1,t:30}];
@@ -394,7 +401,7 @@ function dropChest(x,z,rare){const g=new THREE.Group(),b=new THREE.Mesh(new THRE
 let T=0,xp=0,lvl=1,kills=0,pend=0,ui=null,started=false,ended=false,nextElite=40*60,nextHorde=100*60,spawnAcc=0,allyGot=false,egT=0,autoHeal=false;
 const need=()=>3+lvl*2;
 const $=id=>document.getElementById(id),uiEl=$('ui'),fmt=f=>{const s=Math.floor(f/60);return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-$('help').textContent='ZQSD/flèches : bouger · les attaques partent seules · G, L, M ou H : déclencher la forme quand la barre bleue est pleine · Tab : carte · Échap : pause';
+$('help').textContent='ZQSD/flèches : bouger · les attaques partent seules · G, L, M ou H : déclencher la forme quand la barre bleue est pleine · Tab : carte · B : grimoire · Échap : pause';
 function hud(){$('xp').firstChild.style.width=Math.min(100,xp/need()*100)+'%';$('wave').textContent='⏱ '+fmt(T)+' · ☠ '+kills+' · NIV '+lvl;
   $('pow').textContent=[FORM()?HERO.form+' '+Math.ceil(P.pow/60)+' s':P.en>=100?'FORME PRÊTE (G)':'',relics.egide&&egT<=0?'◈ ÉGIDE':''].filter(Boolean).join(' · ');
   $('inv').innerHTML=weapons.map(w=>(W[w.id].secret?'? ':'⚔ ')+W[w.id].name+(W[w.id].secret?'':W[w.id].evo?' ★':' '+w.lvl)).join('<br>')+'<br>'+Object.entries(pass).map(([k,v])=>'◆ '+PS[k].name+' '+v).join('<br>')
@@ -412,17 +419,19 @@ addEventListener('keydown',e=>{if(!ui)return;if(e.key==='Enter'){e.preventDefaul
 
 /* ---------- level-up choices and chests ---------- */
 const nW=()=>weapons.filter(w=>!W[w.id].secret).length,mine=id=>W[id].hero===HID||HID==='indigo'&&W[id].hero!=='indigo'&&!W[id].secret||id==='absorb'&&HID==='indigo'; // Indigo draws from every hero's kit
-function pool(){const o=[],owned=id=>weapons.some(w=>w.id===id||W[w.id].from===id);
+function pool(){const o=[],owned=id=>weapons.some(w=>w.id===id||W[w.id].from===id||W[w.id].of?.includes(id));
   for(const w of weapons)if(w.lvl<W[w.id].max)o.push({k:'w',id:w.id,lv:w.lvl+1});
   if(nW()<4)for(const id in W)if(mine(id)&&!W[id].evo&&!owned(id))o.push({k:'w',id,lv:1});
   for(const id in pass)if(pass[id]<PS[id].max)o.push({k:'p',id,lv:pass[id]+1});
   if(Object.keys(pass).length<4)for(const id in PS)if(!(id in pass))o.push({k:'p',id,lv:1});return o}
 const evoHint=id=>EVO[id]?' · évolue au niv. 5 avec '+PS[EVO[id][0]].name+' (dans un coffre)':'';
 function card(c){if(c.k==='heal')return {name:'Poulet rôti',tag:'SOIN',desc:'+30 PV',col:'#ff8a8a'};
+  if(c.k==='fuse')return {name:W[c.to].name,tag:'✦ FUSION',desc:W[c.to].desc(),col:'#ff9af0'};
   if(c.k==='evo')return {name:W[c.to].name,tag:'★ ÉVOLUTION',desc:W[c.to].desc(1),col:'#ffe14d'};
   const D=c.k==='w'?W[c.id]:PS[c.id];return {name:D.name,tag:c.ally?'POUVOIR D’ALLIÉ · '+HEROES[W[c.id].hero].name:c.lv===1?'NOUVEAU':'Niv. '+c.lv,desc:c.k==='w'?D.desc(c.lv)+(c.lv===1?evoHint(c.id):''):D.d,col:c.k==='w'?(c.ally?HEROES[W[c.id].hero].col:HC):'#c8d0ff'}}
 function apply(c){if(c.k==='heal')P.hp=Math.min(100,P.hp+30);
   else if(c.k==='evo'){const w=weapons.find(w=>w.id===c.id);for(const m of w.ms||[])scene.remove(m);if(w.m)scene.remove(w.m);Object.assign(w,{id:c.to,lvl:1,t:30,ms:null,m:null})}
+  else if(c.k==='fuse'){for(const id of W[c.to].of){const i=weapons.findIndex(w=>w.id===id),w=weapons[i];for(const m of w.ms||[])scene.remove(m);if(w.m)scene.remove(w.m);weapons.splice(i,1)}weapons.push({id:c.to,lvl:1,t:30})}
   else if(c.k==='w'){const w=weapons.find(w=>w.id===c.id);if(w)w.lvl++;else weapons.push({id:c.id,lvl:1,t:30})}
   else{pass[c.id]=(pass[c.id]||0)+1;if(c.id==='vitalite')P.hp=Math.min(100,P.hp+20);recalc()}}
 function levelUp(){pend--;const o=pool().sort(()=>Math.random()-.5).slice(0,3);
@@ -431,7 +440,7 @@ function levelUp(){pend--;const o=pool().sort(()=>Math.random()-.5).slice(0,3);
   showUI('NIVEAU '+lvl+' !','Choisis une amélioration',o.map(c=>c.auto?{...card(c),tag:'AUTO POUR CETTE PARTIE',desc:'+30 PV, puis pris sans pause'}:card(c)),i=>{if(o[i].auto)autoHeal=true;apply(o[i]);if(pend>0)levelUp()})}
 function openChest(rare){const got=[],n=rare?3:Math.random()<.2?3:1;
   for(let i=0;i<n;i++){const e=weapons.find(w=>EVO[w.id]&&w.lvl>=W[w.id].max&&pass[EVO[w.id][0]]);let c;
-    if(e)c={k:'evo',id:e.id,to:EVO[e.id][1]};
+    const f=!e&&fuseReady();if(e)c={k:'evo',id:e.id,to:EVO[e.id][1]};else if(f)c={k:'fuse',to:f};
     else if(!allyGot&&HID!=='indigo'&&nW()<4&&Math.random()<.15){const ids=Object.keys(W).filter(id=>!W[id].evo&&!W[id].secret&&W[id].hero!==HID&&W[id].hero!=='indigo');allyGot=true;c={k:'w',id:pick(ids),lv:1,ally:1}} // coffre d'allié: once per run
     else{const o=pool(),up=o.filter(c=>c.lv>1);c=(up.length?up:o)[rand(0,(up.length?up:o).length)|0]||{k:'heal'}}
     apply(c);got.push(card(c))}
@@ -443,7 +452,7 @@ const RELIC={phenix:{name:'Plume de phénix',d:'Une résurrection à 60 PV',col:
 const SANCT=SPOTS.map(([u,w],i)=>{const id=Object.keys(RELIC)[i],[x,z]=fromUW(u,w);lb(3,.4,3,toon('#c8c0a8'),u,.2,w);lb(1.2,2,1.2,toon('#e8e0c8'),u,1.2,w);
   const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.45),glowM(RELIC[id].col));orb.position.set(x,2.8,z);scene.add(orb);OBST.push({u,w,r:1.6});return {id,x,z,orb,st:0}});
 /* ---------- secret altars: one per quadrant, away from its sanctuary; on the map once you came within 35 m ---------- */
-const SECRET=['trident','marteau','arc','meduse'].map((id,i)=>{const su=i%2?1:-1,sw=i<2?-1:1;let u=su*120,w=sw*60;
+const SECRET=['trident','marteau','artemis','meduse'].map((id,i)=>{const su=i%2?1:-1,sw=i<2?-1:1;let u=su*120,w=sw*60;
   for(let k=0;k<60;k++){const a=su*rand(50,138),b=sw*rand(50,138);if(Math.hypot(a-su*95,b-sw*95)>28&&!OBST.some(o=>Math.hypot(a-o.u,b-o.w)<o.r+3)){u=a;w=b;break}}
   const [x,z]=fromUW(u,w);lb(2.6,.3,2.6,toon('#3a2a4a'),u,.15,w);const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.45),glowM('#c070ff'));orb.position.set(x,1.7,z);scene.add(orb);return {id,x,z,orb,st:0,seen:0}});
 function updSecret(){for(const s of SECRET){if(s.st===2)continue;s.orb.rotation.y+=.06;s.orb.position.y=1.7+Math.sin(G.T/18)*.2;const d=Math.hypot(P.x-s.x,P.z-s.z);if(d<35)s.seen=1;
@@ -519,7 +528,7 @@ function bossAI(r){if(r.lt===G.T)return;r.lt=G.T;bDm=r.dm;bTier=r.tier;const B=r
     if(r.st>=70)endAtk(r)}
   keep(r)}
 function bossDown(r){r.hp=0;r.state='dead';r.st=0;r.drop=1;kills++;anim(r,'Death01',{once:true});if(r.def.id==='cerb')r.ch.root.rotation.z=1.4;
-  dropChest(r.x,r.z,true);for(let i=0;i<14;i++)drop(r.x+rand(-2,2),r.z+rand(-2,2),5);L_.bossMusic=L_.bossMusic2=null;MBMusic.music(L_.music);G.shake=.6;spark(r.x,1.5,r.z,40,r.def.col[0],8,.8);
+  dropChest(r.x,r.z,true);for(let i=0;i<14;i++)drop(r.x+rand(-2,2),r.z+rand(-2,2),5);if(!robots.some(o=>o!==r&&o.boss&&alive(o))){L_.bossMusic=L_.bossMusic2=null;MBMusic.music(L_.music)}G.shake=.6;spark(r.x,1.5,r.z,40,r.def.col[0],8,.8);
   bossBack.push({B:r.def,at:T/60+BACK,tier:r.tier+1});if(r.def.final&&!endless){later(90,()=>end(true));msg('ZEUS EST TOMBÉ !');G.msgT=120}else{msg(L_.bossName+' VAINCU !','Un coffre de boss est tombé · il reviendra dans '+BACK/60+' min, plus fort');G.msgT=160}}
 
 /* ---------- player: movement only, attacks are automatic ---------- */
@@ -554,7 +563,7 @@ function update(){hud();drawLite();drawGems();if(!started||ended||ui||mapOpen)re
   if(pend>0)return levelUp();
   const ts=T/60,boss=robots.some(r=>r.boss&&alive(r));
   if(bossIx<BOSSES.length&&ts>=BOSSES[bossIx].t*60)spawnBoss(BOSSES[bossIx++]);
-  else if(!boss){const i=bossBack.findIndex(b=>ts>=b.at);if(i>=0){const b=bossBack.splice(i,1)[0];spawnBoss(b.B,b.tier)}} // one boss at a time for returns
+  else if(!boss||endless&&robots.filter(r=>r.boss&&alive(r)).length<3){const i=bossBack.findIndex(b=>ts>=b.at);if(i>=0){const b=bossBack.splice(i,1)[0];spawnBoss(b.B,b.tier)}} // one boss at a time for returns
   spawnAcc+=(.6+ts/50)*DT*(boss?.5:1)*Math.min(3,inf());while(spawnAcc>=1){spawnAcc--;const n=foes().length,cap=Math.min(MAXE,10+ts/6),at=edgePos();for(let i=0;i<1+(ts/100|0)&&n+i<cap;i++){spawnAcc-=i?1:0;spawnEnemy(false,[at[0]+rand(-1.5,1.5),at[1]+rand(-1.5,1.5)])}} // packs from one point; rate grows with time, halved during a boss
   if(T>=nextHorde){nextHorde+=110*60;const n=Math.min(22*Math.min(2,inf()),10+ts/40|0);for(let i=0;i<n;i++){const a=i/n*6.283,[u,w]=toUW(P.x+Math.sin(a)*12,P.z+Math.cos(a)*12);if(Math.abs(u)<M&&Math.abs(w)<M)spawnEnemy(false,[P.x+Math.sin(a)*12,P.z+Math.cos(a)*12])}msg('','⚠ Encerclement !');G.msgT=120}
   if(T>=nextElite){nextElite+=Math.max(25,50-ts/30)*60;spawnEnemy(true);msg('','⚠ Une élite dorée approche : elle garde un trésor');G.msgT=150}
@@ -606,7 +615,8 @@ for(const b of document.querySelectorAll('#touch [data-k]'))if(b.dataset.k!=='g'
 {const g=document.querySelector('#touch [data-k="g"]');if(g){g.textContent='FORME';g.style.cssText+=';right:24px;bottom:30px;width:76px;height:76px'}
   const t=document.createElement('div');t.textContent='CARTE';t.style.cssText='right:88px;top:40px;width:60px;height:30px;border-radius:8px';t.addEventListener('pointerdown',e=>{e.preventDefault();toggleMap()});$('touch').appendChild(t);
   const mb=document.createElement('button');mb.textContent='🗺';mb.title='Carte (Tab)';mb.setAttribute('aria-label','Afficher la carte');mb.style.cssText=$('mute').style.cssText+';right:162px';
-  mb.addEventListener('pointerdown',e=>e.stopPropagation());mb.addEventListener('click',()=>toggleMap());document.body.appendChild(mb)}
+  mb.addEventListener('pointerdown',e=>e.stopPropagation());mb.addEventListener('click',()=>toggleMap());document.body.appendChild(mb);
+  const gb=mb.cloneNode();gb.textContent='📖';gb.title='Grimoire (B)';gb.setAttribute('aria-label','Ouvrir le grimoire');gb.style.right='202px';gb.addEventListener('pointerdown',e=>e.stopPropagation());gb.addEventListener('click',grimoire);document.body.appendChild(gb)}
 
 /* ---------- start and end screens; best run kept per hero (a win beats any loss, then time, then kills) ---------- */
 function end(win){if(ended)return;toggleMap(false);ended=true;G.over=true;msg('');for(const m of marks)if(m)m.style.display='none';
@@ -615,6 +625,11 @@ function end(win){if(ended)return;toggleMap(false);ended=true;G.over=true;msg(''
   showUI(win?'VICTOIRE !':'GAME OVER',`${HERO.name} · ${fmt(T)} · ${kills} ennemis · niveau ${lvl}`+(rec?' · ★ NOUVEAU RECORD':b?` · record : ${b.w?'victoire, ':''}${fmt(b.t)}, ${b.k} ennemis`:''),
     [{name:'Rejouer',desc:'Entrée'},{name:'Menu',desc:'Retour au menu principal'},...win?[{name:'Continuer',desc:'Mode infini : les boss reviennent, toujours plus forts',col:'#ffe14d'}]:[]],
     i=>i===2?(endless=true,endT=T,ended=false,G.over=false,msg('MODE INFINI','Les ennemis se renforcent sans cesse · les boss reviennent toutes les '+BACK/60+' min'),G.msgT=140):i?location.href='../index.html':location.reload())}
+function grimoire(){if(!started||ended||ui||mapOpen)return;const has=id=>weapons.some(w=>w.id===id),ok=x=>has(x)?'✓ ':'',me=h=>h===HID||HID==='indigo'&&h!=='secret'&&h!=='indigo'||h==='secret';
+  const ev=Object.entries(EVO).filter(([a])=>me(W[a].hero)).map(([a,[ps,to]])=>({name:(has(to)?'✓ ':'')+W[to].name,tag:'★ ÉVOLUTION',desc:ok(a)+W[a].name+' niv. '+W[a].max+' + '+(pass[ps]?'✓ ':'')+PS[ps].name+' · dans un coffre',col:'#ffe14d',off:1}));
+  const fu=Object.entries(FUSE).filter(([,[h]])=>me(h)).map(([id,[,a,b]])=>({name:(has(id)?'✓ ':'')+W[id].name,tag:'✦ FUSION',desc:ok(a)+(W[a].secret?'? ':'')+W[a].name+' + '+ok(b)+(W[b].secret?'? ':'')+W[b].name+(W[a].secret?'':' (niv. max)')+' · dans un coffre',col:'#ff9af0',off:1}));
+  showUI('📖 GRIMOIRE','Combinaisons : arme au niveau max + bonus = évolution · deux armes au max = fusion (libère un emplacement)',[...ev,...fu,{name:'Fermer',desc:'Entrée ou clic'}],()=>{},true)}
+addEventListener('keydown',e=>{if(e.key==='b'||e.key==='B')grimoire()});
 function intro(){const best=JSON.parse(store('mbSurvBest')||'{}'),lv=+(store('mbLevel')||1),ids=Object.keys(HEROES);
   showUI('SURVIVOR','Tu ne fais que bouger : les pouvoirs partent seuls. Éclats bleus = niveaux, élites dorées = trésors, sanctuaires dans les coins = reliques. Un boss toutes les 2 min, Zeus à 10 min : bats-le pour gagner.',
     ids.map(id=>{const h=HEROES[id],b=best[id],off=(h.lock||0)>lv;return {name:h.name,col:h.col,tag:id===HID?'▶ JOUER':'Choisir',off,desc:(off?'Débloqué au niveau '+h.lock:id==='indigo'?'Pouvoirs copiés':W[START[id]].name)+(b?' · record '+(b.w?'★ ':'')+fmt(b.t):'')}}),
@@ -624,6 +639,6 @@ function intro(){const best=JSON.parse(store('mbSurvBest')||'{}'),lv=+(store('mb
 const L_={explore:true,noShake:true,fxCap:matchMedia('(pointer:coarse)').matches?110:220, // phones: half the particles
   view:VZ,keep:keepIn,music:MB_SONGS.metro.s[0],ZONES:[{u0:-M,u1:M,name:'',hint:'',wave:[]}],gates:[],spawn:spawnGang,spawnBoss(){},bossAI,bossDown,BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],player,update};
 P.x=P.z=0;P.lives=1;start(L_);__v2.POV.on=false;intro();
-window.__surv={SECRET,ITEMS,zoneAt,dropItem,items,toggleMap,eproj,gems,hitShot,W,PS,pass,relics,weapons,apply,BOSSES,spawnBoss,SANCT,get T(){return T},set T(v){T=v},get lvl(){return lvl},spawnEnemy,foes,openChest,dropChest,recalc,bossBack,bossDown,end,levelUp,get ui(){return ui},get pend(){return pend},set pend(v){pend=v}}; // test hook
+window.__surv={SECRET,ITEMS,zoneAt,dropItem,items,toggleMap,eproj,gems,hitShot,W,PS,pass,relics,weapons,apply,BOSSES,spawnBoss,SANCT,get T(){return T},set T(v){T=v},get lvl(){return lvl},spawnEnemy,foes,openChest,dropChest,recalc,FUSE,grimoire,bossBack,bossDown,end,levelUp,get ui(){return ui},get pend(){return pend},set pend(v){pend=v}}; // test hook
 </script>
 </body></html>
