@@ -393,10 +393,10 @@ function metroCar(len,wid=2.6,hgt=2.6){const g=new THREE.Group(),add=(w,h,d,c,x,
 
 
 /* ---------- effects ---------- */
-const fx=[];
+const fx=[],sparkG=new THREE.SphereGeometry(.08,6,4),sparkM={};
 function spark(x,y,z,n,col,sp=6,life=.4){if(L?.fxCap){if(fx.length>L.fxCap)return;n=Math.min(n,4)} // L.fxCap: crowd modes cap particles
-  const g=new THREE.SphereGeometry(.08,6,4),m=new THREE.MeshBasicMaterial({color:col});if(L?.fxCap)noInk(m);
-  for(let i=0;i<n;i++){const s=new THREE.Mesh(g,m);s.position.set(x,y,z);s.userData={v:new THREE.Vector3(rand(-sp,sp),rand(0,sp),rand(-sp,sp)),life,max:life};scene.add(s);fx.push(s)}}
+  const k=col+(L?.fxCap?1:0),m=sparkM[k]||=(L?.fxCap?noInk:o=>o)(new THREE.MeshBasicMaterial({color:col})); // shared geometry and one material per colour: no allocation churn (sparks are the most frequent effect)
+  for(let i=0;i<n;i++){const s=new THREE.Mesh(sparkG,m);s.position.set(x,y,z);s.userData={v:new THREE.Vector3(rand(-sp,sp),rand(0,sp),rand(-sp,sp)),life,max:life,shared:1};scene.add(s);fx.push(s)}}
 // player-strike link: lightning, or a flame trail for a fire hero (Hawkees)
 function strike(x0,y0,z0,x1,y1,z1,col,life,quiet){if(REBELS)return spark(x1,y1,z1,5,NECRO&&P.pow>0?'#c8e0a0':HC,4,.2);if(BLITZ)return slash(x1,y1,z1);if(SNIPER)return spark(x1,y1,z1,5,'#ff5040',4,.2);if(ARES)return spark(x1,y1,z1,5,P.pow>0?'#ff6a20':'#ffe0a0',4,.2);if(ZEUS)return bolt(x1+rand(-.4,.4),10,z1,x1,y1,z1,'#ffe060',.15,quiet);if(!FIRE)return bolt(x0,y0,z0,x1,y1,z1,col,life,quiet);for(let k=0;k<=6;k++)spark(x0+(x1-x0)*k/6,y0+(y1-y0)*k/6,z0+(z1-z0)*k/6,1,k%2?'#ff8a2a':'#ffd060',1.5,.25)}
 // Phantom fx: a white slash across the target, speed streaks flying backward, afterimage ghosts along a dash
@@ -440,7 +440,7 @@ function dmgNum(x,y,z,n,col){if(L?.fxCap&&fx.length>L.fxCap*.6)return;const k=n+
     t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;numTex.set(k,t)}
   const m=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));m.renderOrder=10;m.scale.set(1.8,.9,1);m.position.set(x+rand(-.3,.3),y,z+rand(-.3,.3));m.userData={life:1,max:1,v:new THREE.Vector3(0,1.6,0),ng:1,txt:1};scene.add(m);fx.push(m)}
 function updateFx(){updateAmbient();auraLight.intensity*=.8;for(let i=fx.length;i--;){const o=fx[i],u=o.userData;u.life-=DT;if(u.v){if(!u.ng)u.v.y-=15*DT;o.position.addScaledVector(u.v,DT);const k=Math.max(.01,u.life/u.max);if(u.txt)o.material.opacity=Math.min(1,k*2);else o.scale.setScalar(k)}
-  if(u.life<=0){scene.remove(o);if(u.txt)o.material.dispose();else o.geometry.dispose?.();fx.splice(i,1)}}glow.intensity=Math.max(0,glow.intensity-60*DT)}
+  if(u.life<=0){scene.remove(o);if(u.txt)o.material.dispose();else if(!u.shared)o.geometry.dispose?.();fx.splice(i,1)}}glow.intensity=Math.max(0,glow.intensity-60*DT)}
 
 /* ---------- input: same actions as V1 (keyboard + gamepad); movement also on ZQSD/WASD ---------- */
 const keys={},prev={},pad={};
@@ -786,14 +786,12 @@ function updatePlayer(){G.T++;
   else if(S==='hit'&&P.st>18)P.state='idle';
   if(P.state!=='beam'){beamCore.visible=false;sight.visible=false;if(twin?.root.visible){twin.root.visible=false;spark(twin.root.position.x,1.4,twin.root.position.z,10,HC,4,.3)}if(spirit?.root.visible){spirit.root.visible=false;spark(spirit.root.position.x,1.4,spirit.root.position.z,10,'#a8ffb0',4,.3)}}
   keep(P);if(P.state!=='beam')P.en=Math.min(100,P.en+3*DT*(HERO.en||1)); // slow passive refill of the blue gauge (not while beaming)
-  if(P.echo&&--P.echo.t<=0){const e=P.echo;P.echo=null;if(alive(e.r)){slash(e.r.x,1.3,e.r.z);hurtRobot(e.r,e.dmg,0,0,1,'x')}}
+  heroFx();
   if(BLITZ&&G.slow>0&&G.T%2===0)aura();
   for(const o of ghosts)if(o.t<30){const g=o.g,p=g.root.position;o.t++;p.x+=o.vx*DT;p.z+=o.vz*DT;for(const m of g.mats)m.opacity=.5*(1-o.t/30);if(o.t>=30)g.root.visible=false;
     for(const r of robots)if(alive(r)&&!o.hits.has(r)&&Math.hypot(r.x-p.x,r.z-p.z)<1.3){o.hits.add(r);spark(r.x,1.3,r.z,8,HC,5,.3);hurtRobot(r,14,Math.sin(P.face),Math.cos(P.face),4,'x')}}
   for(let i=pools.length;i--;){const q=pools[i];if(--q.t<=0){pools.splice(i,1);continue}if(G.T%6===0)spark(q.x+rand(-1.6,1.6),.2,q.z+rand(-1.6,1.6),1,q.col,1.5,.5);
     if(q.t%15===0)for(const r of robots)if(alive(r)&&Math.hypot(r.x-q.x,r.z-q.z)<2){hurtRobot(r,q.dmg,0,0,0,'x');if(q.stun&&!r.boss)r.stun=Math.max(r.stun||0,q.stun)}}
-  for(let i=souls.length;i--;){const m=souls[i],d=V3().set(P.x,1.4,P.z).sub(m.position),l=d.length();m.position.addScaledVector(d,Math.min(1,10*DT/l));m.position.y+=Math.sin(G.T*.3+i)*.02;if(G.T%3===0)spark(m.position.x,m.position.y,m.position.z,1,'#7cff6a',1,.3);
-    if(l<.6){P.hp=Math.min(100,P.hp+6);P.en=Math.min(100,P.en+10);spark(P.x,1.4,P.z,10,'#b0ff9a',3,.4);sfx('zap');scene.remove(m);souls.splice(i,1)}}
   for(let i=rockets.length;i--;){const k=rockets[i];if(++k.t<0)continue;if(!k.m){k.m=rocket();scene.add(k.m);sfx('swing')}
     if(k.t>10&&alive(k.r))k.v.lerp(V3().set(k.r.x,1.2,k.r.z).sub(k.p).normalize().multiplyScalar(20),.12);
     k.p.addScaledVector(k.v,DT);k.m.position.copy(k.p);k.m.lookAt(V3().copy(k.p).add(k.v));spark(k.p.x,k.p.y,k.p.z,1,k.t%2?'#b8b8b8':'#ffa040',1,.35);
@@ -867,15 +865,21 @@ function updateWaves(){if(G.msgT>0&&--G.msgT===0&&!G.over)msg('');if(L.explore)r
 // short-lived mesh effect (no gravity)
 function fxMesh(geo,col,o,life,v,op=.8){const m=new THREE.Mesh(geo,noInk(new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide})));
   m.position.set(...o);m.userData={life,max:life,ng:1,v};scene.add(m);fx.push(m);return m}
+// Phantom echo hit and Necrosis souls; also called by modes that replace updatePlayer (Survivor), or souls pile up forever
+function heroFx(){
+  if(P.echo&&--P.echo.t<=0){const e=P.echo;P.echo=null;if(alive(e.r)){slash(e.r.x,1.3,e.r.z);hurtRobot(e.r,e.dmg,0,0,1,'x')}}
+  for(let i=souls.length;i--;){const m=souls[i],d=V3().set(P.x,1.4,P.z).sub(m.position),l=d.length();m.position.addScaledVector(d,Math.min(1,10*DT/l));m.position.y+=Math.sin(G.T*.3+i)*.02;if(G.T%3===0)spark(m.position.x,m.position.y,m.position.z,1,'#7cff6a',1,.3);
+    if(l<.6){P.hp=Math.min(100,P.hp+6);P.en=Math.min(100,P.en+10);spark(P.x,1.4,P.z,10,'#b0ff9a',3,.4);sfx('zap');scene.remove(m);souls.splice(i,1)}}
+}
 function kill(r){if(P.held===r)releaseGrab();r.hp=0;r.state='dead';r.st=0;r.ally=0;play(r.ch,'Death',{once:true})}
 
 const eproj=[];
 function eshot(x,z,nx,nz,col,spd,dmg,s=.18){const m=new THREE.Mesh(new THREE.SphereGeometry(s,10,8),glowM(col));m.position.set(x+nx*.7,1.3,z+nz*.7);scene.add(m);eproj.push({m,vx:nx*spd,vz:nz*spd,life:150,dmg})}
 function updateEproj(){for(let i=eproj.length;i--;){const p=eproj[i],m=p.m;m.position.x+=p.vx*DT;m.position.z+=p.vz*DT;
   const hit=P.hp>0&&P.y<1.5&&Math.hypot(P.x-m.position.x,P.z-m.position.z)<.7,v=Math.hypot(p.vx,p.vz);
-  if(hit&&ZEUS&&G.aegis>0){shootZap(p.dmg*1.5,Math.atan2(-p.vx,-p.vz));spark(m.position.x,1.3,m.position.z,6,'#ffe060');scene.remove(m);eproj.splice(i,1);continue} // Aegis reflects the shot
+  if(hit&&ZEUS&&G.aegis>0){shootZap(p.dmg*1.5,Math.atan2(-p.vx,-p.vz));spark(m.position.x,1.3,m.position.z,6,'#ffe060');scene.remove(m);m.geometry.dispose();eproj.splice(i,1);continue} // Aegis reflects the shot
   if(hit)hurtPlayer(p.dmg,p.vx/v,p.vz/v,{x:m.position.x-p.vx*.05,z:m.position.z-p.vz*.05}); // src = where it came from, so the guard can block it
-  if(hit||--p.life<=0){scene.remove(m);eproj.splice(i,1)}}}
+  if(hit||--p.life<=0){scene.remove(m);m.geometry.dispose();eproj.splice(i,1)}}}
 
 
 function step(){
@@ -952,5 +956,5 @@ function start(level){L=level;resize();{const n={rue:1,metro:2,index:3,temple:4,
   const b=document.querySelector('#boss b');b.textContent=L.bossName;b.style.color=L.bossColor[0];document.querySelector('#boss i').style.background=L.bossColor[1];
   requestAnimationFrame(frame);window.__v2={P,H,robots,step,G,ZONES,fromUW,toUW,render:()=>{placeCam();outline.render(scene,view())},cam,L,POV}} // test hook
 return {DT,rand,clamp,renderer,scene,hemi,sun,toon,S2,toUW,fromUW,WD,LV,noInk,glowM,fieldM,lb,lc,ual,HEADY,makeChar,play,flash,CYAN,P,H,robots,fx,spark,bolt,glow,fxMesh,kill,
-  hurtRobot,hurtPlayer,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,makeIndigo,makeUBC,makeRig,THUNDER,HEROES,handBlade,katana,rifle,aresGear,zeusGear,heroGear,held,sfx,ambient,decal,HERO,HID,store};
+  hurtRobot,hurtPlayer,heroFx,releaseGrab,alive,nearestRobot,unflash,keep,msg,pressed,G,UB,eshot,eproj,start,aura,handArc,say,fade,startCine,dress,bulk,spawnGang,metroCar,V3,SKIN,makeDeadeye,aimLaser,GANG,makeAres,makeZeus,makeWerewolf,makeCerberus,makeIndigo,makeUBC,makeRig,THUNDER,HEROES,handBlade,katana,rifle,aresGear,zeusGear,heroGear,held,sfx,ambient,decal,HERO,HID,store};
 };
