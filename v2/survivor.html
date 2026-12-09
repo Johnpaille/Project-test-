@@ -31,7 +31,7 @@ addEventListener('error',e=>showErr(e.message));addEventListener('unhandledrejec
 <script type="module">
 // Survivor: open square map, far camera, endless waves. Attacks fire on their own; the player only moves and triggers the hero's form.
 // Kills drop energy shards (XP): each level offers 3 upgrades. Golden elites guard chests (upgrades, or an evolution: power at max + its passive).
-// Bosses at 3, 6, 9, 12 min, Zeus at 15 min (beating him wins). Four sanctuaries in the corners give a relic once their guardian falls.
+// Bosses at 2, 4, 6, 8 min, Zeus at 10 min (beating him wins). Four sanctuaries in the corners give a relic once their guardian falls.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -166,7 +166,7 @@ function goldRing(r){const g=new THREE.Mesh(new THREE.RingGeometry(.9,1.15,32),g
 function spawnEnemy(elite,at,kind){const t=T/60,ks=ROSTER.filter(([s])=>t>=s).map(([,k])=>k);let k=kind||(Math.random()<.7?pick(ks.slice(-5)):pick(ks));if(!kind&&HEAVY[k]&&Math.random()<.5)k=pick(ks.slice(-5));
   {const zp=zoneAt(...toUW(P.x,P.z)).pref.filter(z=>ks.includes(z));if(!kind&&!elite&&zp.length&&Math.random()<.4)k=pick(zp)} // each zone favours its own kinds
   if(elite)k=pick(ks.filter(k=>!GANG[k].gun&&k!=='bm'&&k!=='cr').slice(-4));const [sx,sz]=at||edgePos(),r=elite?spawnGang(sx,sz,k):spawnLite(sx,sz,k);r.kind=k;r.ai=SAI[k];r.lcd=rand(60,200);r.fan=k==='gm';
-  r.hp*=.5*(1+t/140);r.dmg=(r.dmg||8)*.6*(1+t/500); // tougher with time: past the 40-enemy cap, difficulty comes from sturdier foes
+  r.hp*=.5*(1+t/140)*inf();r.dmg=(r.dmg||8)*.6*(1+t/500)*(1+inf())/2; // tougher with time: past the 40-enemy cap, difficulty comes from sturdier foes
   if(elite){r.hp*=7;r.elite=1;r.dmg*=1.5;r.ch.root.scale.multiplyScalar(1.3);goldRing(r)}else plain(r);
   keep(r);return r}
 const foes=()=>robots.filter(r=>alive(r)&&!(r.ally>0));
@@ -463,14 +463,14 @@ function mark(i,x,z,col,txt){let el=marks[i];if(!el){el=marks[i]=document.create
 
 /* ---------- bosses: one shared state machine, each boss picks from its own moves. Every move is telegraphed and stays within one screen of the hero ---------- */
 const BOSSES=[
-  {t:3,id:'beast',name:'THE BEAST',col:['#c040ff','#6a1a8a'],song:'rue',hp:1500,spd:3.2,mk:()=>makeWerewolf(),moves:['charge','leap','pound','charge']},
-  {t:6,id:'deadeye',name:'DEADEYE',col:['#ff6a6a','#a01818'],song:'metro',hp:2000,spd:2.8,range:8,mk:()=>makeDeadeye().ch,moves:['volley','laser','roll','volley','laser']},
-  {t:9,id:'ares',name:'ARÈS',col:['#ff8a2a','#a04010'],song:'temple',hp:2800,spd:2.8,mk:()=>makeAres(),moves:['charge','swords','pound','summon','swords']},
-  {t:12,id:'cerb',name:'CERBÈRE',col:['#ff6a50','#a01818'],song:'enfers',hp:3600,spd:3.2,mk:()=>makeCerberus(['#ff6a20','#6ad8ff','#a040ff']),moves:['breath','leap','charge','breath']},
-  {t:15,id:'zeus',name:'ZEUS',col:['#fff7b0','#c8a020'],song:'olympe',hp:5000,spd:2.6,mk:()=>makeZeus(),moves:['storm','volley','leap','summon','storm'],final:1}];
+  {t:2,id:'beast',name:'THE BEAST',col:['#c040ff','#6a1a8a'],song:'rue',hp:1500,spd:3.2,mk:()=>makeWerewolf(),moves:['charge','leap','pound','charge']},
+  {t:4,id:'deadeye',name:'DEADEYE',col:['#ff6a6a','#a01818'],song:'metro',hp:2000,spd:2.8,range:8,mk:()=>makeDeadeye().ch,moves:['volley','laser','roll','volley','laser']},
+  {t:6,id:'ares',name:'ARÈS',col:['#ff8a2a','#a04010'],song:'temple',hp:2800,spd:2.8,mk:()=>makeAres(),moves:['charge','swords','pound','summon','swords']},
+  {t:8,id:'cerb',name:'CERBÈRE',col:['#ff6a50','#a01818'],song:'enfers',hp:3600,spd:3.2,mk:()=>makeCerberus(['#ff6a20','#6ad8ff','#a040ff']),moves:['breath','leap','charge','breath']},
+  {t:10,id:'zeus',name:'ZEUS',col:['#fff7b0','#c8a020'],song:'olympe',hp:5000,spd:2.6,mk:()=>makeZeus(),moves:['storm','volley','leap','summon','storm'],final:1}];
 let bossIx=0,bDm=1;const bossBack=[],BACK=4*60; // beaten bosses return BACK seconds later, one tier stronger
-const eshotB=(x,z,nx,nz,c,v,d,s)=>eshot(x,z,nx,nz,c,v*(1+.1*bTier),Math.round(d*bDm),s);let bTier=0,endless=false;
-function spawnBoss(B,tier=0){const R=B.mk(),[x,z]=edgePos(),hp=Math.round(B.hp*(1.3+.7*tier)),r={ch:R,x,z,face:0,hp,max:hp,tier,dm:1.3+.3*tier,sp:1+.1*tier,boss:1,def:B,state:'idle',st:0,cd:90,kx:0,kz:0,base:'#000000'};R.root.position.set(x,0,z);robots.push(r);
+const eshotB=(x,z,nx,nz,c,v,d,s)=>eshot(x,z,nx,nz,c,v*(1+.1*bTier),Math.round(d*bDm),s);let bTier=0,endless=false,endT=0;const inf=()=>endless?1+(T-endT)/(90*60):1; // endless mode: foes gain +100 % hp every 90 s past Zeus
+function spawnBoss(B,tier=0){const R=B.mk(),[x,z]=edgePos(),hp=Math.round(B.hp*(6.5+3.5*tier)),r={ch:R,x,z,face:0,hp,max:hp,tier,dm:1.3+.3*tier,sp:1+.1*tier,boss:1,def:B,state:'idle',st:0,cd:90,kx:0,kz:0,base:'#000000'};R.root.position.set(x,0,z);robots.push(r);
   const b=document.querySelector('#boss b');const nm=B.name+(tier?' +'+tier:'');b.textContent=nm;b.style.color=B.col[0];document.querySelector('#boss i').style.background=B.col[1];L_.bossName=nm;
   L_.bossMusic=MB_SONGS[B.song].s[1];L_.bossMusic2=B.final?MB_SONGS.olympe.s[2]:null;msg(nm,tier?'Il revient, plus fort !':B.final?'Le maître de l’Olympe descend : bats-le pour gagner':'Boss en approche (flèche rouge)');G.msgT=160;sfx('power');return r}
 const anim=(r,n,o)=>{if(r.def.id!=='cerb')play(r.ch,n,o)};
@@ -555,8 +555,8 @@ function update(){hud();drawLite();drawGems();if(!started||ended||ui||mapOpen)re
   const ts=T/60,boss=robots.some(r=>r.boss&&alive(r));
   if(bossIx<BOSSES.length&&ts>=BOSSES[bossIx].t*60)spawnBoss(BOSSES[bossIx++]);
   else if(!boss){const i=bossBack.findIndex(b=>ts>=b.at);if(i>=0){const b=bossBack.splice(i,1)[0];spawnBoss(b.B,b.tier)}} // one boss at a time for returns
-  spawnAcc+=(.6+ts/50)*DT*(boss?.5:1);while(spawnAcc>=1){spawnAcc--;const n=foes().length,cap=Math.min(MAXE,10+ts/6),at=edgePos();for(let i=0;i<1+(ts/100|0)&&n+i<cap;i++){spawnAcc-=i?1:0;spawnEnemy(false,[at[0]+rand(-1.5,1.5),at[1]+rand(-1.5,1.5)])}} // packs from one point; rate grows with time, halved during a boss
-  if(T>=nextHorde){nextHorde+=110*60;const n=Math.min(22,10+ts/40|0);for(let i=0;i<n;i++){const a=i/n*6.283,[u,w]=toUW(P.x+Math.sin(a)*12,P.z+Math.cos(a)*12);if(Math.abs(u)<M&&Math.abs(w)<M)spawnEnemy(false,[P.x+Math.sin(a)*12,P.z+Math.cos(a)*12])}msg('','⚠ Encerclement !');G.msgT=120}
+  spawnAcc+=(.6+ts/50)*DT*(boss?.5:1)*Math.min(3,inf());while(spawnAcc>=1){spawnAcc--;const n=foes().length,cap=Math.min(MAXE,10+ts/6),at=edgePos();for(let i=0;i<1+(ts/100|0)&&n+i<cap;i++){spawnAcc-=i?1:0;spawnEnemy(false,[at[0]+rand(-1.5,1.5),at[1]+rand(-1.5,1.5)])}} // packs from one point; rate grows with time, halved during a boss
+  if(T>=nextHorde){nextHorde+=110*60;const n=Math.min(22*Math.min(2,inf()),10+ts/40|0);for(let i=0;i<n;i++){const a=i/n*6.283,[u,w]=toUW(P.x+Math.sin(a)*12,P.z+Math.cos(a)*12);if(Math.abs(u)<M&&Math.abs(w)<M)spawnEnemy(false,[P.x+Math.sin(a)*12,P.z+Math.cos(a)*12])}msg('','⚠ Encerclement !');G.msgT=120}
   if(T>=nextElite){nextElite+=Math.max(25,50-ts/30)*60;spawnEnemy(true);msg('','⚠ Une élite dorée approche : elle garde un trésor');G.msgT=150}
   if(relics.sablier&&T%1800===0)timeStop(120);
   if(relics.aimant&&T%3600===0)for(const g of gems)g.fly=1;
@@ -614,11 +614,11 @@ function end(win){if(ended)return;toggleMap(false);ended=true;G.over=true;msg(''
   if(rec){best[HID]=cur;store('mbSurvBest',JSON.stringify(best))}if(win)for(const r of foes())hit(r,9999,6);
   showUI(win?'VICTOIRE !':'GAME OVER',`${HERO.name} · ${fmt(T)} · ${kills} ennemis · niveau ${lvl}`+(rec?' · ★ NOUVEAU RECORD':b?` · record : ${b.w?'victoire, ':''}${fmt(b.t)}, ${b.k} ennemis`:''),
     [{name:'Rejouer',desc:'Entrée'},{name:'Menu',desc:'Retour au menu principal'},...win?[{name:'Continuer',desc:'Mode infini : les boss reviennent, toujours plus forts',col:'#ffe14d'}]:[]],
-    i=>i===2?(endless=true,ended=false,G.over=false,msg('MODE INFINI','Les boss reviennent toutes les '+BACK/60+' min'),G.msgT=140):i?location.href='../index.html':location.reload())}
+    i=>i===2?(endless=true,endT=T,ended=false,G.over=false,msg('MODE INFINI','Les ennemis se renforcent sans cesse · les boss reviennent toutes les '+BACK/60+' min'),G.msgT=140):i?location.href='../index.html':location.reload())}
 function intro(){const best=JSON.parse(store('mbSurvBest')||'{}'),lv=+(store('mbLevel')||1),ids=Object.keys(HEROES);
-  showUI('SURVIVOR','Tu ne fais que bouger : les pouvoirs partent seuls. Éclats bleus = niveaux, élites dorées = trésors, sanctuaires dans les coins = reliques. Un boss toutes les 3 min, Zeus à 15 min : bats-le pour gagner.',
+  showUI('SURVIVOR','Tu ne fais que bouger : les pouvoirs partent seuls. Éclats bleus = niveaux, élites dorées = trésors, sanctuaires dans les coins = reliques. Un boss toutes les 2 min, Zeus à 10 min : bats-le pour gagner.',
     ids.map(id=>{const h=HEROES[id],b=best[id],off=(h.lock||0)>lv;return {name:h.name,col:h.col,tag:id===HID?'▶ JOUER':'Choisir',off,desc:(off?'Débloqué au niveau '+h.lock:id==='indigo'?'Pouvoirs copiés':W[START[id]].name)+(b?' · record '+(b.w?'★ ':'')+fmt(b.t):'')}}),
-    i=>{if(ids[i]!==HID){store('mbSurvHero',ids[i]);location.reload()}else{started=true;msg('SURVIVOR','Premier boss dans 3 minutes');G.msgT=120}},true)
+    i=>{if(ids[i]!==HID){store('mbSurvHero',ids[i]);location.reload()}else{started=true;msg('SURVIVOR','Premier boss dans 2 minutes');G.msgT=120}},true)
   selUI(ids.indexOf(HID))}
 
 const L_={explore:true,noShake:true,fxCap:matchMedia('(pointer:coarse)').matches?110:220, // phones: half the particles
