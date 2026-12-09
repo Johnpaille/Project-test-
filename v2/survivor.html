@@ -468,15 +468,16 @@ const BOSSES=[
   {t:9,id:'ares',name:'ARÈS',col:['#ff8a2a','#a04010'],song:'temple',hp:2800,spd:2.8,mk:()=>makeAres(),moves:['charge','swords','pound','summon','swords']},
   {t:12,id:'cerb',name:'CERBÈRE',col:['#ff6a50','#a01818'],song:'enfers',hp:3600,spd:3.2,mk:()=>makeCerberus(['#ff6a20','#6ad8ff','#a040ff']),moves:['breath','leap','charge','breath']},
   {t:15,id:'zeus',name:'ZEUS',col:['#fff7b0','#c8a020'],song:'olympe',hp:5000,spd:2.6,mk:()=>makeZeus(),moves:['storm','volley','leap','summon','storm'],final:1}];
-let bossIx=0;
-function spawnBoss(B){const R=B.mk(),[x,z]=edgePos(),r={ch:R,x,z,face:0,hp:B.hp,max:B.hp,boss:1,def:B,state:'idle',st:0,cd:90,kx:0,kz:0,base:'#000000'};R.root.position.set(x,0,z);robots.push(r);
-  const b=document.querySelector('#boss b');b.textContent=B.name;b.style.color=B.col[0];document.querySelector('#boss i').style.background=B.col[1];L_.bossName=B.name;
-  L_.bossMusic=MB_SONGS[B.song].s[1];L_.bossMusic2=B.final?MB_SONGS.olympe.s[2]:null;msg(B.name,B.final?'Le maître de l’Olympe descend : bats-le pour gagner':'Boss en approche (flèche rouge)');G.msgT=160;sfx('power');return r}
+let bossIx=0,bDm=1;const bossBack=[],BACK=4*60; // beaten bosses return BACK seconds later, one tier stronger
+const eshotB=(x,z,nx,nz,c,v,d,s)=>eshot(x,z,nx,nz,c,v*(1+.1*bTier),Math.round(d*bDm),s);let bTier=0,endless=false;
+function spawnBoss(B,tier=0){const R=B.mk(),[x,z]=edgePos(),hp=Math.round(B.hp*(1.3+.7*tier)),r={ch:R,x,z,face:0,hp,max:hp,tier,dm:1.3+.3*tier,sp:1+.1*tier,boss:1,def:B,state:'idle',st:0,cd:90,kx:0,kz:0,base:'#000000'};R.root.position.set(x,0,z);robots.push(r);
+  const b=document.querySelector('#boss b');const nm=B.name+(tier?' +'+tier:'');b.textContent=nm;b.style.color=B.col[0];document.querySelector('#boss i').style.background=B.col[1];L_.bossName=nm;
+  L_.bossMusic=MB_SONGS[B.song].s[1];L_.bossMusic2=B.final?MB_SONGS.olympe.s[2]:null;msg(nm,tier?'Il revient, plus fort !':B.final?'Le maître de l’Olympe descend : bats-le pour gagner':'Boss en approche (flèche rouge)');G.msgT=160;sfx('power');return r}
 const anim=(r,n,o)=>{if(r.def.id!=='cerb')play(r.ch,n,o)};
-function endAtk(r){r.state='idle';r.st=0;r.cd=rand(50,90)*(r.enr?.6:1);anim(r,'Idle_Loop');r.ch.root.position.y=0}
+function endAtk(r){r.state='idle';r.st=0;r.cd=rand(40,70)*(r.enr?.6:1)/(1+.2*r.tier);anim(r,'Idle_Loop');r.ch.root.position.y=0}
 function edgeDist(x,z,a){const [hw,hd]=view(),[pu,pw]=toUW(P.x,P.z),[u,w]=toUW(x,z),[du,dw]=toUW(Math.sin(a),Math.cos(a)); // how far the boss can go along a before leaving the screen
   let t=99;if(du)t=Math.min(t,((du>0?pu+hw:pu-hw)-u)/du);if(dw)t=Math.min(t,((dw>0?pw+hd:pw-hd)-w)/dw);return Math.max(0,t)}
-function bossAI(r){if(r.lt===G.T)return;r.lt=G.T;const B=r.def,R=r.ch,dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1;
+function bossAI(r){if(r.lt===G.T)return;r.lt=G.T;bDm=r.dm;bTier=r.tier;const B=r.def,R=r.ch,dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||1;
   if(r.kx||r.kz){r.x+=r.kx*DT;r.z+=r.kz*DT;r.kx*=.85;r.kz*=.85;if(Math.abs(r.kx)+Math.abs(r.kz)<.1)r.kx=r.kz=0}
   if(B.id==='cerb'){const mv=r.state==='idle'||r.state==='charge';R.legs.forEach((l,i)=>l.rotation.x=mv?Math.sin(G.T/(r.state==='charge'?3:6)+i*1.6)*.5:0);R.heads.forEach((h,i)=>h.rotation.x=Math.sin(G.T/15+i)*.1)}
   if(B.final&&!r.p2&&r.hp<r.max/2){r.p2=1;msg('ZEUS SE DÉCHAÎNE !');G.msgT=90;flash(R,'#ffe060')}
@@ -484,42 +485,42 @@ function bossAI(r){if(r.lt===G.T)return;r.lt=G.T;const B=r.def,R=r.ch,dx=P.x-r.x
   const S_=r.state;
   if(S_==='idle'){r.face=Math.atan2(dx,dz);r.cd--;
     if(d>view()[1]*.85){Object.assign(r,{state:'bound',st:0,fx:r.x,fz:r.z});const a=Math.atan2(-dx,-dz);[r.tx,r.tz]=[P.x+Math.sin(a)*6,P.z+Math.cos(a)*6];ring(r.tx,r.tz,2,'#ff3020',.6,.6);anim(r,'Jump_Start',{once:true});return} // leash: never more than one screen away
-    const want=B.range||2.6,k=d>want+1.5?1:B.range&&d<want-2?-1:0;if(k){const v=B.spd*(r.enr?1.25:1);r.x+=dx/d*k*v*DT;r.z+=dz/d*k*v*DT;anim(r,'Walk_Loop')}else anim(r,'Idle_Loop');
+    const want=B.range||2.6,k=d>want+1.5?1:B.range&&d<want-2?-1:0;if(k){const v=B.spd*r.sp*(r.enr?1.25:1);r.x+=dx/d*k*v*DT;r.z+=dz/d*k*v*DT;anim(r,'Walk_Loop')}else anim(r,'Idle_Loop');
     if(r.cd<=0){let m=pick(B.moves);if((m==='pound'||m==='breath')&&d>7)m='leap';if(m==='leap'&&!B.moves.includes('leap'))m=B.moves[0];Object.assign(r,{state:m,st:0,hit:0,a:Math.atan2(dx,dz)});
       anim(r,{charge:'Crouch_Idle_Loop',leap:'Jump_Start',pound:'Jump_Start',volley:'Spell_Simple_Shoot',laser:'Spell_Simple_Idle_Loop',swords:'Sword_Attack',summon:'Spell_Simple_Enter',storm:'Spell_Simple_Idle_Loop',roll:'Sprint_Loop',breath:'Idle_Loop'}[m],{once:m!=='charge'&&m!=='laser'&&m!=='storm'})}}
   else if(S_==='bound'){const t=Math.min(1,r.st/30);r.x=r.fx+(r.tx-r.fx)*t;r.z=r.fz+(r.tz-r.fz)*t;R.root.position.y=Math.sin(t*Math.PI)*3;
-    if(r.st>=30){spark(r.x,.4,r.z,14,'#c8c0b0',6,.5);G.shake=.3;if(Math.hypot(P.x-r.x,P.z-r.z)<2)hurtPlayer(10,Math.sign(dx)||1,Math.sign(dz),r);endAtk(r)}}
+    if(r.st>=30){spark(r.x,.4,r.z,14,'#c8c0b0',6,.5);G.shake=.3;if(Math.hypot(P.x-r.x,P.z-r.z)<2)hurtPlayer(bDm*10,Math.sign(dx)||1,Math.sign(dz),r);endAtk(r)}}
   else if(S_==='charge'){ // red line = the whole run, it stops at the screen edge and he skids, open to hits
     if(r.st===1){r.len=clamp(Math.min(edgeDist(r.x,r.z,r.a)+2,18),5,18);line(r.x,r.z,r.a,r.len,'#ff3020',.6);r.face=r.a;r.ox=r.x;r.oz=r.z}
     if(r.st===36)anim(r,'Sprint_Loop');
     if(r.st>36){const v=r.enr?19:16;r.x+=Math.sin(r.a)*v*DT;r.z+=Math.cos(r.a)*v*DT;if(r.st%3===0)spark(r.x,.2,r.z,2,'#c8c0b0',3,.3);
-      if(!r.hit&&Math.hypot(P.x-r.x,P.z-r.z)<1.6){r.hit=1;hurtPlayer(16,Math.sin(r.a),Math.cos(r.a),r)}
+      if(!r.hit&&Math.hypot(P.x-r.x,P.z-r.z)<1.6){r.hit=1;hurtPlayer(bDm*16,Math.sin(r.a),Math.cos(r.a),r)}
       if(Math.hypot(r.x-r.ox,r.z-r.oz)>=r.len){r.state='skid';r.st=0;r.weakT=G.T+50;anim(r,'Hit_Head',{once:true});spark(r.x,.3,r.z,12,'#c8c0b0',5,.4)}}}
   else if(S_==='skid'){if(r.st%12===0)spark(r.x,2.6,r.z,3,'#ffe14d',1.5,.5);if(r.st>=(r.enr?40:60))endAtk(r)}
   else if(S_==='leap'){if(r.st===13){Object.assign(r,{tx:P.x,tz:P.z,fx:r.x,fz:r.z});ring(P.x,P.z,2.1,'#c040ff',.7,.7)}if(r.st<14)r.face=Math.atan2(dx,dz);
     else if(r.st<38){const t=(r.st-14)/24;r.x=r.fx+(r.tx-r.fx)*t;r.z=r.fz+(r.tz-r.fz)*t;R.root.position.y=Math.sin(t*Math.PI)*2.4}
-    if(r.st===38){R.root.position.y=0;anim(r,'Sword_Attack',{once:true});G.shake=.4;spark(r.x,.4,r.z,18,'#c8c0b0',6,.5);if(Math.hypot(P.x-r.x,P.z-r.z)<2.2)hurtPlayer(14,Math.sign(dx)||1,Math.sign(dz),r)}
+    if(r.st===38){R.root.position.y=0;anim(r,'Sword_Attack',{once:true});G.shake=.4;spark(r.x,.4,r.z,18,'#c8c0b0',6,.5);if(Math.hypot(P.x-r.x,P.z-r.z)<2.2)hurtPlayer(bDm*14,Math.sign(dx)||1,Math.sign(dz),r)}
     if(r.st>=60)endAtk(r)}
   else if(S_==='pound'){R.root.position.y=r.st<24?Math.sin(r.st/24*Math.PI)*1.6:0;if(r.st===4)ring(r.x,r.z,3.3,'#ffb020',.35,.4);
-    if(r.st===24){anim(r,'Jump_Land',{once:true});G.shake=.45;ring(r.x,r.z,3.3,'#ffb020',.4,.85);spark(r.x,.3,r.z,16,'#c8c0b0',6,.5);if(d<3.3)hurtPlayer(12,dx/d,dz/d,null)}if(r.st>=50)endAtk(r)}
-  else if(S_==='volley'){r.face=Math.atan2(dx,dz);if(r.st===22){const n=r.enr||r.p2?7:5,col=B.id==='zeus'?'#fff7b0':'#ff3040';for(let i=0;i<n;i++){const a=r.face+(i-(n-1)/2)*.2;eshot(r.x,r.z,Math.sin(a),Math.cos(a),col,10,7,.22)}sfx('zap')}if(r.st>=50)endAtk(r)}
+    if(r.st===24){anim(r,'Jump_Land',{once:true});G.shake=.45;ring(r.x,r.z,3.3,'#ffb020',.4,.85);spark(r.x,.3,r.z,16,'#c8c0b0',6,.5);if(d<3.3)hurtPlayer(bDm*12,dx/d,dz/d,null)}if(r.st>=50)endAtk(r)}
+  else if(S_==='volley'){r.face=Math.atan2(dx,dz);if(r.st===22){const n=r.enr||r.p2?7:5,col=B.id==='zeus'?'#fff7b0':'#ff3040';for(let i=0;i<n;i++){const a=r.face+(i-(n-1)/2)*.2;eshotB(r.x,r.z,Math.sin(a),Math.cos(a),col,10,7,.22)}sfx('zap')}if(r.st>=50)endAtk(r)}
   else if(S_==='laser'){if(r.st===1){r.face=r.a;line(r.x,r.z,r.a,22,'#ff3030',.7,.12,.8)}
-    if(r.st>=42&&r.st<56){if(r.st===42){line(r.x,r.z,r.a,22,'#ff6060',.25,.5,.9);sfx('zap')}const t=(P.x-r.x)*Math.sin(r.a)+(P.z-r.z)*Math.cos(r.a),off=Math.abs((P.x-r.x)*Math.cos(r.a)-(P.z-r.z)*Math.sin(r.a));if(!r.hit&&t>0&&t<22&&off<.8){r.hit=1;hurtPlayer(18,Math.sin(r.a),Math.cos(r.a),null)}}
+    if(r.st>=42&&r.st<56){if(r.st===42){line(r.x,r.z,r.a,22,'#ff6060',.25,.5,.9);sfx('zap')}const t=(P.x-r.x)*Math.sin(r.a)+(P.z-r.z)*Math.cos(r.a),off=Math.abs((P.x-r.x)*Math.cos(r.a)-(P.z-r.z)*Math.sin(r.a));if(!r.hit&&t>0&&t<22&&off<.8){r.hit=1;hurtPlayer(bDm*18,Math.sin(r.a),Math.cos(r.a),null)}}
     if(r.st>=70)endAtk(r)}
   else if(S_==='roll'){const a=r.a+Math.PI*(Math.random()<.5?.5:-.5);if(r.st===1)r.ra=a;r.x+=Math.sin(r.ra)*9*DT;r.z+=Math.cos(r.ra)*9*DT;if(r.st>=30)endAtk(r)}
-  else if(S_==='swords'){r.face=Math.atan2(dx,dz);if(r.st===20||r.st===34){for(const k of [-.35,0,.35])eshot(r.x,r.z,Math.sin(r.face+k),Math.cos(r.face+k),'#ff8a2a',9,10,.3);sfx('swing')}if(r.st>=56)endAtk(r)}
+  else if(S_==='swords'){r.face=Math.atan2(dx,dz);if(r.st===20||r.st===34){for(const k of [-.35,0,.35])eshotB(r.x,r.z,Math.sin(r.face+k),Math.cos(r.face+k),'#ff8a2a',9,10,.3);sfx('swing')}if(r.st>=56)endAtk(r)}
   else if(S_==='summon'){if(r.st===20){for(let i=0;i<4;i++){const a=i/4*6.283;spawnEnemy(false,[r.x+Math.sin(a)*3,r.z+Math.cos(a)*3],B.final?pick(['se','ar','ho']):'ho')}spark(r.x,1.5,r.z,20,B.col[0],6,.6);msg('','Il appelle des renforts !');G.msgT=80}if(r.st>=50)endAtk(r)}
   else if(S_==='breath'){if(r.st===1){r.face=r.a;[-.55,0,.55].forEach((k,i)=>coneFx(r.x,r.z,r.a+k,6,.28,['#ff6a20','#6ad8ff','#a040ff'][i],.7,.25))}
     if(r.st>=40&&r.st<64&&r.st%3===0)R.heads.forEach((h,i)=>{const p=h.getWorldPosition(new THREE.Vector3()),a=r.a+(i-1)*.55;for(let j=0;j<2;j++){const k=rand(1,6);spark(r.x+Math.sin(a)*k,1,r.z+Math.cos(a)*k,1,['#ff6a20','#6ad8ff','#a040ff'][i],2,.4)}});
-    if(r.st===44&&!r.hit)for(const k of [-.55,0,.55]){const px=P.x-r.x,pz=P.z-r.z;if(Math.hypot(px,pz)<6&&angTo(r.a+k,px,pz)<.3){r.hit=1;hurtPlayer(14,px/(Math.hypot(px,pz)||1),pz/(Math.hypot(px,pz)||1),null);break}}
+    if(r.st===44&&!r.hit)for(const k of [-.55,0,.55]){const px=P.x-r.x,pz=P.z-r.z;if(Math.hypot(px,pz)<6&&angTo(r.a+k,px,pz)<.3){r.hit=1;hurtPlayer(bDm*14,px/(Math.hypot(px,pz)||1),pz/(Math.hypot(px,pz)||1),null);break}}
     if(r.st>=70)endAtk(r)}
   else if(S_==='storm'){if(r.st===1){r.zs=[[P.x,P.z],...[...Array(r.p2?7:5)].map(()=>[P.x+rand(-5,5),P.z+rand(-5,5)])];for(const [x,z] of r.zs)ring(x,z,1.6,'#fff7b0',.9,.6)}
-    if(r.st===52){for(const [x,z] of r.zs){bolt(x,14,z,x,.2,z,'#fff7b0',.3,true);spark(x,.3,z,6,'#fff7b0',5,.4)}sfx('zap');G.shake=.3;if(r.zs.some(([x,z])=>Math.hypot(P.x-x,P.z-z)<1.6))hurtPlayer(14,0,0,null)}
+    if(r.st===52){for(const [x,z] of r.zs){bolt(x,14,z,x,.2,z,'#fff7b0',.3,true);spark(x,.3,z,6,'#fff7b0',5,.4)}sfx('zap');G.shake=.3;if(r.zs.some(([x,z])=>Math.hypot(P.x-x,P.z-z)<1.6))hurtPlayer(bDm*14,0,0,null)}
     if(r.st>=70)endAtk(r)}
   keep(r)}
 function bossDown(r){r.hp=0;r.state='dead';r.st=0;r.drop=1;kills++;anim(r,'Death01',{once:true});if(r.def.id==='cerb')r.ch.root.rotation.z=1.4;
   dropChest(r.x,r.z,true);for(let i=0;i<14;i++)drop(r.x+rand(-2,2),r.z+rand(-2,2),5);L_.bossMusic=L_.bossMusic2=null;MBMusic.music(L_.music);G.shake=.6;spark(r.x,1.5,r.z,40,r.def.col[0],8,.8);
-  if(r.def.final){later(90,()=>end(true));msg('ZEUS EST TOMBÉ !');G.msgT=120}else{msg(r.def.name+' VAINCU !','Un coffre de boss est tombé');G.msgT=140}}
+  bossBack.push({B:r.def,at:T/60+BACK,tier:r.tier+1});if(r.def.final&&!endless){later(90,()=>end(true));msg('ZEUS EST TOMBÉ !');G.msgT=120}else{msg(L_.bossName+' VAINCU !','Un coffre de boss est tombé · il reviendra dans '+BACK/60+' min, plus fort');G.msgT=160}}
 
 /* ---------- player: movement only, attacks are automatic ---------- */
 const RIGHT=new THREE.Vector3(1,0,-1).normalize(),UP=new THREE.Vector3(-1,0,-1).normalize();
@@ -553,6 +554,7 @@ function update(){hud();drawLite();drawGems();if(!started||ended||ui||mapOpen)re
   if(pend>0)return levelUp();
   const ts=T/60,boss=robots.some(r=>r.boss&&alive(r));
   if(bossIx<BOSSES.length&&ts>=BOSSES[bossIx].t*60)spawnBoss(BOSSES[bossIx++]);
+  else if(!boss){const i=bossBack.findIndex(b=>ts>=b.at);if(i>=0){const b=bossBack.splice(i,1)[0];spawnBoss(b.B,b.tier)}} // one boss at a time for returns
   spawnAcc+=(.6+ts/50)*DT*(boss?.5:1);while(spawnAcc>=1){spawnAcc--;const n=foes().length,cap=Math.min(MAXE,10+ts/6),at=edgePos();for(let i=0;i<1+(ts/100|0)&&n+i<cap;i++){spawnAcc-=i?1:0;spawnEnemy(false,[at[0]+rand(-1.5,1.5),at[1]+rand(-1.5,1.5)])}} // packs from one point; rate grows with time, halved during a boss
   if(T>=nextHorde){nextHorde+=110*60;const n=Math.min(22,10+ts/40|0);for(let i=0;i<n;i++){const a=i/n*6.283,[u,w]=toUW(P.x+Math.sin(a)*12,P.z+Math.cos(a)*12);if(Math.abs(u)<M&&Math.abs(w)<M)spawnEnemy(false,[P.x+Math.sin(a)*12,P.z+Math.cos(a)*12])}msg('','⚠ Encerclement !');G.msgT=120}
   if(T>=nextElite){nextElite+=Math.max(25,50-ts/30)*60;spawnEnemy(true);msg('','⚠ Une élite dorée approche : elle garde un trésor');G.msgT=150}
@@ -611,7 +613,8 @@ function end(win){if(ended)return;toggleMap(false);ended=true;G.over=true;msg(''
   const best=JSON.parse(store('mbSurvBest')||'{}'),cur={w:win?1:0,t:T,k:kills,l:lvl},b=best[HID],rec=!b||cur.w>(b.w||0)||cur.w===(b.w||0)&&(cur.t>b.t||cur.t===b.t&&cur.k>b.k);
   if(rec){best[HID]=cur;store('mbSurvBest',JSON.stringify(best))}if(win)for(const r of foes())hit(r,9999,6);
   showUI(win?'VICTOIRE !':'GAME OVER',`${HERO.name} · ${fmt(T)} · ${kills} ennemis · niveau ${lvl}`+(rec?' · ★ NOUVEAU RECORD':b?` · record : ${b.w?'victoire, ':''}${fmt(b.t)}, ${b.k} ennemis`:''),
-    [{name:'Rejouer',desc:'Entrée'},{name:'Menu',desc:'Retour au menu principal'}],i=>i?location.href='../index.html':location.reload())}
+    [{name:'Rejouer',desc:'Entrée'},{name:'Menu',desc:'Retour au menu principal'},...win?[{name:'Continuer',desc:'Mode infini : les boss reviennent, toujours plus forts',col:'#ffe14d'}]:[]],
+    i=>i===2?(endless=true,ended=false,G.over=false,msg('MODE INFINI','Les boss reviennent toutes les '+BACK/60+' min'),G.msgT=140):i?location.href='../index.html':location.reload())}
 function intro(){const best=JSON.parse(store('mbSurvBest')||'{}'),lv=+(store('mbLevel')||1),ids=Object.keys(HEROES);
   showUI('SURVIVOR','Tu ne fais que bouger : les pouvoirs partent seuls. Éclats bleus = niveaux, élites dorées = trésors, sanctuaires dans les coins = reliques. Un boss toutes les 3 min, Zeus à 15 min : bats-le pour gagner.',
     ids.map(id=>{const h=HEROES[id],b=best[id],off=(h.lock||0)>lv;return {name:h.name,col:h.col,tag:id===HID?'▶ JOUER':'Choisir',off,desc:(off?'Débloqué au niveau '+h.lock:id==='indigo'?'Pouvoirs copiés':W[START[id]].name)+(b?' · record '+(b.w?'★ ':'')+fmt(b.t):'')}}),
@@ -621,6 +624,6 @@ function intro(){const best=JSON.parse(store('mbSurvBest')||'{}'),lv=+(store('mb
 const L_={explore:true,noShake:true,fxCap:matchMedia('(pointer:coarse)').matches?110:220, // phones: half the particles
   view:VZ,keep:keepIn,music:MB_SONGS.metro.s[0],ZONES:[{u0:-M,u1:M,name:'',hint:'',wave:[]}],gates:[],spawn:spawnGang,spawnBoss(){},bossAI,bossDown,BOSS_COL:{},bossName:'',bossColor:['#fff','#fff'],player,update};
 P.x=P.z=0;P.lives=1;start(L_);__v2.POV.on=false;intro();
-window.__surv={SECRET,ITEMS,zoneAt,dropItem,items,toggleMap,eproj,gems,hitShot,W,PS,pass,relics,weapons,apply,BOSSES,spawnBoss,SANCT,get T(){return T},set T(v){T=v},get lvl(){return lvl},spawnEnemy,foes,openChest,dropChest,recalc,levelUp,get ui(){return ui},get pend(){return pend},set pend(v){pend=v}}; // test hook
+window.__surv={SECRET,ITEMS,zoneAt,dropItem,items,toggleMap,eproj,gems,hitShot,W,PS,pass,relics,weapons,apply,BOSSES,spawnBoss,SANCT,get T(){return T},set T(v){T=v},get lvl(){return lvl},spawnEnemy,foes,openChest,dropChest,recalc,bossBack,bossDown,end,levelUp,get ui(){return ui},get pend(){return pend},set pend(v){pend=v}}; // test hook
 </script>
 </body></html>
