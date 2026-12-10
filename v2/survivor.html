@@ -4,9 +4,9 @@
 <script src="models/ual1.js"></script>
 <script src="models/ubc.js"></script>
 <script>// Survivor keeps its own hero, the campaign's pick is untouched. Locks mirror HEROES[].lock (the engine is not loaded yet)
-{const LOCK={beast:2,deadeye:3,indigo:4,ares:5,karnak:6,necrosis:6,aetos:6,zeus:7},ok=['thunder','hawkees','phantom',...Object.keys(LOCK)];let id=null,lvl=1;
-  try{id=localStorage.getItem('mbSurvHero');lvl=+(localStorage.getItem('mbLevel')||1)}catch(_){}
-  if(!ok.includes(id)||(LOCK[id]||0)>lvl)id='thunder';window.MB_HERO=id}
+{const LOCK={beast:2,deadeye:3,indigo:4,ares:5,karnak:6,necrosis:6,aetos:6,zeus:7},ok=['thunder','hawkees','phantom',...Object.keys(LOCK)];let id=null,lvl=1,free=[];
+  try{id=localStorage.getItem('mbSurvHero');lvl=+(localStorage.getItem('mbLevel')||1);free=JSON.parse(localStorage.getItem('mbSurvFree')||'[]')}catch(_){}
+  if(!ok.includes(id)||(LOCK[id]||0)>lvl&&!free.includes(id)&&!free.includes('zeus'))id='thunder';window.MB_HERO=id}
 document.write('<script src="music.js?'+Date.now()+'"><\/script><script src="engine.js?'+Date.now()+'"><\/script>');
 const showErr=m=>{const l=document.getElementById('load');if(l)l.textContent='Erreur : '+m+' · Ctrl+F5 pour recharger'};
 addEventListener('error',e=>showErr(e.message));addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason))</script>
@@ -527,7 +527,8 @@ function bossAI(r){if(r.lt===G.T)return;r.lt=G.T;bDm=r.dm;bTier=r.tier;const B=r
     if(r.st===52){for(const [x,z] of r.zs){bolt(x,14,z,x,.2,z,'#fff7b0',.3,true);spark(x,.3,z,6,'#fff7b0',5,.4)}sfx('zap');G.shake=.3;if(r.zs.some(([x,z])=>Math.hypot(P.x-x,P.z-z)<1.6))hurtPlayer(bDm*14,0,0,null)}
     if(r.st>=70)endAtk(r)}
   keep(r)}
-function bossDown(r){r.hp=0;r.state='dead';r.st=0;r.drop=1;kills++;anim(r,'Death01',{once:true});if(r.def.id==='cerb')r.ch.root.rotation.z=1.4;
+const freed=id=>{const f=JSON.parse(store('mbSurvFree')||'[]');return f.includes(id)||f.includes('zeus')}; // beaten boss = playable hero, Zeus frees everyone
+function bossDown(r){if(!freed(r.def.id)){const f=JSON.parse(store('mbSurvFree')||'[]');f.push(r.def.id);store('mbSurvFree',JSON.stringify(f));if(r.def.final||HEROES[r.def.id])later(200,()=>{msg(r.def.final?'TOUS LES HÉROS':r.def.name,r.def.final?'sont maintenant jouables en Survivor':'est maintenant jouable en Survivor');G.msgT=140})}r.hp=0;r.state='dead';r.st=0;r.drop=1;kills++;anim(r,'Death01',{once:true});if(r.def.id==='cerb')r.ch.root.rotation.z=1.4;
   dropChest(r.x,r.z,true);for(let i=0;i<14;i++)drop(r.x+rand(-2,2),r.z+rand(-2,2),5);if(!robots.some(o=>o!==r&&o.boss&&alive(o))){L_.bossMusic=L_.bossMusic2=null;MBMusic.music(L_.music)}G.shake=.6;spark(r.x,1.5,r.z,40,r.def.col[0],8,.8);
   bossBack.push({B:r.def,at:T/60+BACK,tier:r.tier+1});if(r.def.final&&!endless){later(90,()=>end(true));msg('ZEUS EST TOMBÉ !');G.msgT=120}else{msg(L_.bossName+' VAINCU !','Un coffre de boss est tombé · il reviendra dans '+BACK/60+' min, plus fort');G.msgT=160}}
 
@@ -636,7 +637,7 @@ function grimoire(){if(!started||ended||ui||mapOpen)return;const has=id=>weapons
 addEventListener('keydown',e=>{if(e.key==='b'||e.key==='B')grimoire()});
 function intro(){const best=JSON.parse(store('mbSurvBest')||'{}'),lv=+(store('mbLevel')||1),ids=Object.keys(HEROES);
   showUI('SURVIVOR','Tu ne fais que bouger : les pouvoirs partent seuls. Éclats bleus = niveaux, élites dorées = trésors, sanctuaires dans les coins = reliques. Un boss toutes les 2 min, Zeus à 10 min : bats-le pour gagner.',
-    ids.map(id=>{const h=HEROES[id],b=best[id],off=(h.lock||0)>lv;return {name:h.name,col:h.col,tag:id===HID?'▶ JOUER':'Choisir',off,desc:(off?'Débloqué au niveau '+h.lock:id==='indigo'?'Pouvoirs copiés':W[START[id]].name)+(b?' · record '+(b.w?'★ ':'')+fmt(b.t):'')}}),
+    ids.map(id=>{const h=HEROES[id],b=best[id],off=(h.lock||0)>lv&&!freed(id);return {name:h.name,col:h.col,tag:id===HID?'▶ JOUER':'Choisir',off,desc:(off?'Niveau '+h.lock+(BOSSES.some(B=>B.id===id)?' ou bats-le en Survivor':'')+' ou bats Zeus':id==='indigo'?'Pouvoirs copiés':W[START[id]].name)+(b?' · record '+(b.w?'★ ':'')+fmt(b.t):'')}}),
     i=>{if(ids[i]!==HID){store('mbSurvHero',ids[i]);location.reload()}else{started=true;msg('SURVIVOR','Premier boss dans 2 minutes');G.msgT=120}},true)
   selUI(ids.indexOf(HID))}
 
