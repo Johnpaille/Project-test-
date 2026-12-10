@@ -47,29 +47,29 @@ sun.castShadow=false;renderer.setPixelRatio(1); // Survivor perf: no shadow pass
 const M=150,VZ=10,PLAZA=40; // map half size (m), camera zoom, half size of the central plaza
 scene.background.set('#1e2238');scene.fog.color.set('#1e2238');scene.fog.near=45;scene.fog.far=130;hemi.intensity=1.15;sun.intensity=1.9;
 // zones in u,w (screen right = +u, down = +w); pref = enemy kinds that show up more there
-const ZN=[{id:'ville',name:'La Ville',ground:['#4a4f5c','#363a46'],map:'#3a3f4c',pref:[]},
-  {id:'olympe',name:'Marches de l’Olympe',ground:['#b8b4aa','#9a968c'],map:'#7a7870',pref:['ol','ln','ho','gm']},
-  {id:'temple',name:'Temple des sables',ground:['#a8885a','#8a6a40'],map:'#7a6040',pref:['sk','mg','se','ho']},
-  {id:'foret',name:'Forêt maudite',ground:['#3a5a34','#2a4426'],map:'#2e4a2a',pref:['v','p','cr','hr']},
-  {id:'enfers',name:'Portes des Enfers',ground:['#4a1c18','#2a0e0c'],map:'#3a1410',pref:['de','hr','bm','cr']}];
-const zoneAt=(u,w)=>Math.abs(u)<PLAZA&&Math.abs(w)<PLAZA?ZN[0]:ZN[w<0?(u<0?1:2):(u<0?3:4)];
-const tile=([base,line],rep,size)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
-  for(let i=0;i<20;i++){g.fillStyle=`rgba(${rand(0,60)|0},${rand(0,60)|0},${rand(0,60)|0},.18)`;g.fillRect(rand(0,128),rand(0,128),rand(4,20),rand(4,20))}
-  g.strokeStyle=line;g.lineWidth=3;for(let i=0;i<=128;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,128);g.moveTo(0,i);g.lineTo(128,i);g.stroke()}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(size/4,size/4);t.colorSpace=THREE.SRGBColorSpace;return toon('#ffffff',{map:t})};
-for(const [i,su,sw] of [[1,-1,-1],[2,1,-1],[3,-1,1],[4,1,1]])lb(M+3,1,M+3,tile(ZN[i].ground,0,M+3),su*(M+3)/2,-.5,sw*(M+3)/2);
-lb(2*PLAZA,1,2*PLAZA,tile(ZN[0].ground,0,2*PLAZA),0,-.48,0);
+// one zone per story level, with its music: Rue in the middle, the five others as slices around it (clockwise from the top)
+const ZN=[{id:'rue',song:'rue',name:'Niveau 1 · Rue de nuit',ground:['#3a3e4a','#2a2d36'],map:'#34384a',pref:['v','p','b']},
+  {id:'olympe',song:'olympe',name:'Niveau 6 · L’Olympe',ground:['#c8c4b8','#a8a498'],map:'#8a877e',pref:['ol','ln','ho','gm']},
+  {id:'index',song:'index',name:'Niveau 3 · SkyCell',ground:['#22304a','#3a7ad8'],map:'#2a3e66',pref:['gm','se','mg','ln']},
+  {id:'enfers',song:'enfers',name:'Niveau 5 · Les Enfers',ground:['#4a1c18','#2a0e0c'],map:'#5a1a14',pref:['de','hr','bm','cr']},
+  {id:'temple',song:'temple',name:'Niveau 4 · Temple en ruines',ground:['#a8885a','#8a6a40'],map:'#8a6e48',pref:['sk','mg','se','ho']},
+  {id:'metro',song:'metro',name:'Niveau 2 · Toit du métro',ground:['#4e5660','#6a7480'],map:'#4a525e',pref:['v','p','ar','b']}];
+const zoneAt=(u,w)=>Math.hypot(u,w)<PLAZA?ZN[0]:ZN[1+(Math.floor((Math.atan2(u,-w)/6.2832+1.1)*5)%5)];
+{const S_=2*M+6,K=7,c=document.createElement('canvas');c.width=c.height=S_*K;const g=c.getContext('2d'); // whole ground painted once, zone by zone
+  for(let y=0;y<S_;y+=2)for(let x=0;x<S_;x+=2){const z=zoneAt(x-S_/2+1,y-S_/2+1);g.fillStyle=z.ground[0];g.fillRect(x*K,y*K,2*K,2*K);if(Math.random()<.15){g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x*K,y*K,2*K,2*K)}}
+  for(let y=0;y<S_;y+=4)for(let x=0;x<S_;x+=4){const z=zoneAt(x-S_/2+2,y-S_/2+2);g.strokeStyle=z.ground[1];g.lineWidth=2;g.strokeRect(x*K,y*K,4*K,4*K)}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;lb(S_,1,S_,toon('#ffffff',{map:t}),0,-.5,0)}
 for(const s_ of [-1,1]){lb(2*M+8,4,1,toon('#2a2f3e'),0,2,s_*(M+3.5));lb(1,4,2*M+8,toon('#2a2f3e'),s_*(M+3.5),2,0)}
 const OBST=[],SPOTS=[[-95,-95],[95,-95],[-95,95],[95,95]]; // sanctuaries in the middle of each quadrant
 // obstacle kits per zone: [colour, width, height, top piece?]
-const KIT={ville:[['#8a6a48',2,1.4,1],['#3a6a4a',2.4,1.6],['#9a9aa0',1.8,1]],olympe:[['#ece8de',.9,4.2],['#ece8de',1,1.6],['#d8b040',1.6,1.2,1]],
-  temple:[['#c8a060',2.2,1.4,1],['#a8804a',1,3.6],['#b89058',2.6,.9]],foret:[['#5a3a1a',.6,2.2,2],['#4a3018',.5,1.8,2],['#5a6a50',1.8,.8]],enfers:[['#4a1a14',2,1.6,1],['#2a0a08',1.2,3],['#ff5020',.5,.5]]};
+const KIT={rue:[['#8a6a48',2,1.4,1],['#3a4a8a',2.4,1.4],['#2a2a30',.4,3.6]],metro:[['#5a7a6a',5,1.6],['#8a9098',1.4,.8],['#c8a020',1.2,1.2]],index:[['#3a4a6a',2.4,2.6,1],['#40d8ff',.6,.6],['#2a3450',1.6,1.8]],olympe:[['#ece8de',.9,4.2],['#ece8de',1,1.6],['#d8b040',1.6,1.2,1]],
+  temple:[['#c8a060',2.2,1.4,1],['#a8804a',1,3.6],['#b89058',2.6,.9]],enfers:[['#4a1a14',2,1.6,1],['#2a0a08',1.2,3],['#ff5020',.5,.5]]};
 const obI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),toon('#ffffff'),1400),_om=new THREE.Matrix4(),_oc=new THREE.Color();let obN=0;
 const ob=(u,w,sx,h,sz,y,col)=>{if(obN>=1400)return;_om.makeScale(sx,h,sz).setPosition(u,y,w);obI.setMatrixAt(obN,_om);obI.setColorAt(obN++,_oc.set(col))};
 {let n=0;for(let i=0;i<4000&&n<420;i++){const u=rand(-M+4,M-4),w=rand(-M+4,M-4);if(Math.hypot(u,w)<12||SPOTS.some(([a,b])=>Math.hypot(u-a,w-b)<10)||OBST.some(o=>Math.hypot(u-o.u,w-o.w)<o.r+3))continue;
   const Z=zoneAt(u,w),[col,sz,h,top]=KIT[Z.id][rand(0,3)|0],s_=sz*rand(.85,1.2);ob(u,w,s_,h,s_,h/2,col);
   if(top===1)ob(u+rand(-.3,.3),w+rand(-.3,.3),s_*.7,h*.8,s_*.7,h*1.4,col);
-  if(top===2)ob(u,w,2.4,1.8,2.4,h+.8,Z.id==="foret"?["#2f6a32","#3a7a2a","#28522a"][rand(0,3)|0]:col); // tree canopy
+  if(top===2)ob(u,w,2.4,1.8,2.4,h+.8,col); // tree canopy
   OBST.push({u,w,r:Math.max(s_*.62,.5)});n++}}
 obI.count=obN;obI.instanceMatrix.needsUpdate=true;obI.material.userData.outlineParameters={visible:false};LV.add(obI); // same rotated group as lb() boxes, so u,w line up
 function keepIn(o){let [u,w]=toUW(o.x,o.z);u=clamp(u,-M,M);w=clamp(w,-M,M);
@@ -575,7 +575,7 @@ function update(){hud();drawLite();drawGems();if(!started||ended||ui||mapOpen)re
     if(d<.6){xp+=g.v;gems.splice(i,1);sfx('pickup');while(xp>=need()){xp-=need();lvl++;pend++}}}
   for(let i=chests.length;i--;){const c=chests[i];c.rotation.y+=.03;if(G.T%8===0)spark(c.position.x,.9,c.position.z,1,'#ffd040',1.5,.4);
     if(Math.hypot(P.x-c.position.x,P.z-c.position.z)<1.3){scene.remove(c);chests.splice(i,1);openChest(c.rare);return}}
-  updSanct();updSecret();updItems();{const zn=zoneAt(...toUW(P.x,P.z));if(zn!==curZone){if(curZone&&!G.msgT){msg('',zn.name);G.msgT=110}curZone=zn}}
+  updSanct();updSecret();updItems();{const zn=zoneAt(...toUW(P.x,P.z));if(zn!==curZone){if(curZone&&!G.msgT){msg('',zn.name);G.msgT=110}curZone=zn;L_.music=MB_SONGS[zn.song].s[0];if(!robots.some(r=>r.boss&&alive(r)))MBMusic.music(L_.music)}}
   const B=robots.find(r=>r.boss&&alive(r));mark(0,B?B.x:null,B?.z,'#ff4040','☠');SANCT.forEach((s,i)=>mark(i+1,s.st===2?null:s.x,s.z,RELIC[s.id].col,'✦'));SECRET.forEach((s,i)=>mark(i+5,s.seen&&s.st!==2?s.x:null,s.z,'#c070ff','?'));
   L_.animEvery=robots.length>25?3:2;__v2.POV.on=false} // Survivor needs the far camera (X would switch to the shoulder view)
 
@@ -605,7 +605,7 @@ function toggleMap(on=!mapOpen){if(on&&(!started||ended||ui))return;mapOpen=on;m
 mapEl.onclick=()=>toggleMap(false);
 addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();toggleMap()}});
 function drawMap(){const W_=420,k=W_/(2*M+8),X=u=>(u+M+4)*k,Y=w=>(w+M+4)*k,at=(x,z)=>{const [u,w]=toUW(x,z);return [X(u),Y(w)]}; // screen right = +u, screen down = +w, as in the game
-  mg.clearRect(0,0,W_,W_);for(const [i,u0,w0] of [[1,-M,-M],[2,0,-M],[3,-M,0],[4,0,0]]){mg.fillStyle=ZN[i].map;mg.fillRect(X(u0),Y(w0),M*k,M*k)}mg.fillStyle=ZN[0].map;mg.fillRect(X(-PLAZA),Y(-PLAZA),2*PLAZA*k,2*PLAZA*k);mg.fillStyle='#5a5f6a';for(const b of OBST)mg.fillRect(X(b.u-b.r),Y(b.w-b.r),2*b.r*k,2*b.r*k);
+  mg.clearRect(0,0,W_,W_);for(let w=-M;w<M;w+=5)for(let u=-M;u<M;u+=5){mg.fillStyle=zoneAt(u+2.5,w+2.5).map;mg.fillRect(X(u),Y(w),5*k+1,5*k+1)}mg.fillStyle='#5a5f6a';for(const b of OBST)mg.fillRect(X(b.u-b.r),Y(b.w-b.r),2*b.r*k,2*b.r*k);
   mg.textAlign='center';mg.textBaseline='middle';const icon=(t,x,y,col,sz=16)=>{mg.font='bold '+sz+'px system-ui,sans-serif';mg.fillStyle=col;mg.fillText(t,x,y)};
   for(const s of SANCT){const [x,y]=at(s.x,s.z);icon('✦',x,y,s.st===2?'#666a78':RELIC[s.id].col,20)}
   for(const s of SECRET)if(s.seen&&s.st!==2){const [x,y]=at(s.x,s.z);icon('?',x,y,'#d090ff',20)}

@@ -889,7 +889,7 @@ function step(){
   if(P.hp<=0&&P.lives>0&&!G.cine&&G.T-P.deadT>40&&(pressed('attack')||keys.enter))revive();
   if(L.bossMusic&&robots.some(r=>r.boss&&r.hp>0))music(L.bossMusic2&&robots.some(r=>r.boss&&r.p2)?L.bossMusic2:L.bossMusic); // optional 2nd-phase theme
   if(G.cine)updateCine();else{if(L.player){G.T++;L.player()}else updatePlayer();G.frz=G.stop>0||G.slow>0&&G.T%2===1;if(G.slow>0&&--G.slow===0)renderer.domElement.style.filter='';if(G.stop>0){if(--G.stop===0)renderer.domElement.style.filter=''}else if(!G.frz)updateRobots();updateWaves()}L.update(performance.now());updateFx();updateProj();if(!G.frz)updateEproj();
-  {const B=robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
+  {const B=robots.find(r=>r.boss&&r.hp>0)||robots.find(r=>r.boss),el=document.getElementById('boss');el.style.display=B&&B.hp>0?'block':'none';if(B)el.querySelector('i').style.width=Math.max(0,B.hp/B.max*100)+'%'}
   shield.visible=P.state==='guard';shield.position.set(P.x+Math.sin(P.face)*.7,1.2,P.z+Math.cos(P.face)*.7);shield.rotation.y=P.face;
   H.mixer.update(DT);if(twin?.root.visible)twin.mixer.update(DT);if(spirit?.root.visible)spirit.mixer.update(DT);for(const o of ghosts)if(o.g.root.visible)o.g.mixer.update(DT);if(ZEUS&&H.post)H.post({hp:1,p2:1,enr:P.pow>0});if(!(G.stop>0))robots.forEach((r,i)=>{const k=r.boss?1:L.animEvery||1;if((i+G.T)%k===0)r.ch.mixer.update((G.slow>0?DT/2:DT)*k);if(r.ch.post)r.ch.post(r)}); // L.animEvery: crowd modes animate each enemy every k frames (skeleton sync is the main CPU cost)
   H.root.position.set(P.x,P.y,P.z);
